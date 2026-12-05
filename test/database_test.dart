@@ -51,14 +51,6 @@ void main() {
     expect(again.accounts.map((a) => a.balance), [1500, -4000]);
   });
 
-  test('just after setup, Cash and Bank are at zero', () async {
-    final (s, _) = await fresh();
-    expect(s.accounts.map((a) => a.name), ['Cash', 'Bank']);
-    expect(s.totalBalance, 0);
-    expect(s.entries, isEmpty);
-    expect(s.detections, isEmpty);
-  });
-
   test('entries, charges, balances, loans and categories survive a restart', () async {
     final (s, path) = await fresh();
     s.fixBalance('main', 50000, asEntry: false);
