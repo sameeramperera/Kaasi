@@ -437,7 +437,6 @@ class _DraftCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (d.on)
-                      // The name is typed right where it shows, e.g. Bank → the bank's own name.
                       Container(
                         height: 40,
                         padding: const EdgeInsets.only(left: 10, right: 6),

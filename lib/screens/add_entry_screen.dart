@@ -45,7 +45,6 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   final _chargeKey = GlobalKey();
   Timer? _keyboardSettled;
   String? _categoryId;
-  // Set in initState.
   late String _from;
   late String _to;
   int _swaps = 0;

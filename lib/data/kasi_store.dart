@@ -868,8 +868,6 @@ class KasiStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void settleLoan(String loanId, {String accountId = 'cash'}) => repayLoan(loanId, account(loanId).balance.abs(), accountId: accountId);
-
   /// [title] and [amount] replace what the message said.
   void acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0, String? title, double? amount}) {
     addEntry(
