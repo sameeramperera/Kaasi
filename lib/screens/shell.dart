@@ -1,0 +1,393 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:kasi/widgets/app_icon.dart';
+import 'package:provider/provider.dart';
+
+import '../data/kasi_store.dart';
+import '../data/models.dart';
+import '../theme/kasi_theme.dart';
+import '../data/bill_parser.dart';
+import '../platform/platform.dart';
+import '../services/notification_capture.dart';
+import '../widgets/common.dart';
+import '../widgets/layout.dart';
+import 'accounts_screen.dart';
+import 'add_entry_screen.dart';
+import 'analytics_screen.dart';
+import 'desktop_shell.dart';
+import 'history_screen.dart';
+import 'home_screen.dart';
+import 'review_screen.dart';
+import 'settings_screen.dart';
+
+const navClearance = 120.0;
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
+  int _tab = 0;
+  bool _menu = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _takeNotices();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Bring in payments caught while Kasi was in the background.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _takeNotices();
+  }
+
+  Future<void> _takeNotices() async {
+    if (isBrowser) return;
+    final raw = await NotificationCapture.take();
+    if (raw.isEmpty || !mounted) return;
+    context.read<KasiStore>().importNotices(raw);
+  }
+
+  void _open(Widget screen) {
+    setState(() => _menu = false);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen, fullscreenDialog: true));
+  }
+
+  Future<void> _scan() async {
+    setState(() => _menu = false);
+    var reading = false;
+    ScannedBill? bill;
+    try {
+      bill = await scanBill(
+        onReading: () {
+          reading = true;
+          showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const _ReadingCard());
+        },
+      );
+    } catch (_) {
+      if (reading && mounted) Navigator.of(context).pop();
+      if (mounted) showToast(context, "The scanner couldn't open. Check that Google Play services is up to date.");
+      return;
+    }
+    if (!mounted) return;
+    if (reading) Navigator.of(context).pop();
+    if (bill == null) return;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddEntryScreen(bill: bill), fullscreenDialog: true));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    if (isDesktop(context)) return const DesktopShell();
+    final reviewCount = context.watch<KasiStore>().detections.length;
+    return Scaffold(
+      body: Stack(
+        children: [
+          IndexedStack(index: _tab, children: const [HomeScreen(), AnalyticsScreen(), AccountsScreen(), ReviewScreen()]),
+          if (_menu) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => _menu = false),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+                  child: ColoredBox(color: c.scrim),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 112,
+              child: _AddMenu(onPick: _open, onScan: _scan),
+            ),
+          ],
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 18,
+            child: SafeArea(
+              top: false,
+              child: _NavBar(
+                tab: _tab,
+                menuOpen: _menu,
+                reviewCount: reviewCount,
+                onTab: (i) => setState(() {
+                  _tab = i;
+                  _menu = false;
+                }),
+                onAdd: () => setState(() => _menu = !_menu),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavBar extends StatelessWidget {
+  const _NavBar({required this.tab, required this.menuOpen, required this.reviewCount, required this.onTab, required this.onAdd});
+  final int tab;
+  final bool menuOpen;
+  final int reviewCount;
+  final ValueChanged<int> onTab;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget item(int i, String icon, String label, {int badge = 0}) {
+      final on = tab == i;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          label: label,
+          child: InkResponse(
+            onTap: () => onTab(i),
+            containedInkWell: true,
+            highlightShape: BoxShape.rectangle,
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              height: 56,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppIcon(icon, size: 22, color: on ? c.link : c.inactive),
+                      const SizedBox(height: 3),
+                      Text(label, style: ts(11, on ? 700 : 600, on ? c.text : c.inactive)),
+                    ],
+                  ),
+                  if (badge > 0)
+                    Positioned(
+                      top: 4,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Transform.translate(
+                          offset: const Offset(14, 0),
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 18),
+                            height: 18,
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            decoration: BoxDecoration(color: const Color(0xFFFF6B4A), borderRadius: BorderRadius.circular(9)),
+                            // No Container alignment: it would stretch the badge to the tab width.
+                            child: Text(
+                              '$badge',
+                              textAlign: TextAlign.center,
+                              style: ts(11, 800, const Color(0xFF1A0A05), height: 18 / 11),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      clipBehavior: Clip.none,
+      child: Container(
+        height: 68,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: c.nav,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: c.border),
+          boxShadow: [BoxShadow(color: c.isDark ? const Color(0x8C000000) : const Color(0x29101228), blurRadius: 36, offset: const Offset(0, 16))],
+        ),
+        // Its own ink layer, so ripples draw on the bar.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Row(
+            children: [
+              item(0, ms('home'), 'Home'),
+              item(1, ms('bar_chart'), 'Analytics'),
+              Expanded(
+                child: Transform.translate(
+                  offset: const Offset(0, -13),
+                  child: Center(
+                    child: Semantics(
+                      button: true,
+                      label: menuOpen ? 'Close add menu' : 'Add',
+                      child: GestureDetector(
+                        onTap: onAdd,
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          width: 68,
+                          height: 68,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: c.bg, shape: BoxShape.circle),
+                          child: Container(
+                            width: 58,
+                            height: 58,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: c.accent,
+                              shape: BoxShape.circle,
+                              boxShadow: const [BoxShadow(color: Color(0x33101228), blurRadius: 16, offset: Offset(0, 6))],
+                            ),
+                            child: AnimatedRotation(
+                              turns: menuOpen ? 0.125 : 0,
+                              duration: const Duration(milliseconds: 200),
+                              child: AppIcon(ms('add'), size: 26, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              item(2, ms('account_balance_wallet'), 'Accounts'),
+              item(3, ms('inbox'), 'Review', badge: reviewCount),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddMenu extends StatelessWidget {
+  const _AddMenu({required this.onPick, required this.onScan});
+  final ValueChanged<Widget> onPick;
+  final VoidCallback onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget row(String icon, Swatch sw, String title, String sub, VoidCallback onTap) => Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              IconTile(icon: icon, swatch: sw, size: 44, circle: true),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: ts(16, 700, c.text)),
+                    const SizedBox(height: 2),
+                    Text(sub, style: ts(13, 500, c.muted)),
+                  ],
+                ),
+              ),
+              AppIcon(ms('chevron_right'), size: 16, color: c.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: c.border),
+        boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 60, offset: Offset(0, 24))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          row(ms('north_east'), c.swatch(Hue.orange), 'Add expense', 'Money you spent', () => onPick(const AddEntryScreen(kind: EntryKind.expense))),
+          row(ms('south_west'), c.swatch(Hue.green), 'Add income', 'Money you received', () => onPick(const AddEntryScreen(kind: EntryKind.income))),
+          row(ms('swap_horiz'), c.swatch(Hue.purple), 'Transfer', 'Move money between your accounts', () => onPick(const AddEntryScreen(kind: EntryKind.transfer))),
+          if (!isBrowser) row(ms('photo_camera'), Swatch(c.link, c.accentTint), 'Scan a bill', 'Take a photo, we fill in the details', onScan),
+        ],
+      ),
+    );
+  }
+}
+
+class ScreenHeader extends StatelessWidget {
+  const ScreenHeader({super.key, required this.title, this.overline});
+  final String title;
+  final String? overline;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (overline != null) Text(overline!, style: ts(13, 500, c.muted)),
+                Text(title, style: ts(26, 800, c.text, spacing: -0.6)),
+              ],
+            ),
+          ),
+          RoundIconButton(
+            icon: ms('search'),
+            label: 'Search entries',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen(focusSearch: true))),
+          ),
+          const SizedBox(width: 8),
+          RoundIconButton(
+            icon: ms('settings'),
+            label: 'Settings',
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReadingCard extends StatelessWidget {
+  const _ReadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Center(
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3, color: c.link)),
+              const SizedBox(height: 14),
+              Text('Reading your bill…', style: ts(15, 700, c.text)),
+              const SizedBox(height: 2),
+              Text('On your phone, nothing is uploaded', style: ts(12, 500, c.muted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
