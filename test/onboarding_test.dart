@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -53,6 +54,9 @@ void main() {
       ('HNB', AccountGroup.bank, 250000.5),
       ('Credit card', AccountGroup.credit, -4000),
     ]);
+    expect(find.text('Smart capture'), findsOneWidget);
+    await t.tap(find.text('Not now'));
+    await t.pumpAndSettle();
     expect(find.text("You're all set"), findsOneWidget);
     await t.tap(find.text('Start using Kasi'));
     expect(s.needsSetup, isFalse);
@@ -106,8 +110,54 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Continue'));
     await t.pumpAndSettle();
+    // Accounts are made by now, so Smart capture doesn't swipe back.
+    expect(find.text('Smart capture'), findsOneWidget);
+    await t.fling(find.text('Smart capture'), const Offset(400, 0), 1000);
+    await t.pumpAndSettle();
+    expect(find.text('Smart capture'), findsOneWidget);
+    await t.tap(find.text('Not now'));
+    await t.pumpAndSettle();
     expect(find.text("You're all set"), findsOneWidget);
     await t.fling(find.text("You're all set"), const Offset(400, 0), 1000);
+    await t.pumpAndSettle();
+    expect(find.text("You're all set"), findsOneWidget);
+  });
+
+  testWidgets('smart capture can be turned on from setup', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    var allowed = false, opened = 0;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('kasi/notifications'), (call) async {
+      if (call.method == 'openSettings') opened++;
+      return call.method == 'isEnabled' ? allowed : null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('kasi/notifications'), null));
+    final s = KasiStore()
+      ..accounts.clear()
+      ..needsSetup = true;
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const OnboardingScreen()),
+      ),
+    );
+    await t.tap(find.text('Get started'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Continue'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Continue'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Turn on smart capture'));
+    await t.pump();
+    expect(opened, 1);
+
+    // The user allows it in Android settings and comes back.
+    allowed = true;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Smart capture is on.'), findsOneWidget);
+    expect(find.text('Not now'), findsNothing);
+    await t.tap(find.text('Continue'));
     await t.pumpAndSettle();
     expect(find.text("You're all set"), findsOneWidget);
   });

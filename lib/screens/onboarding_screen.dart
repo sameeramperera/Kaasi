@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../data/kasi_store.dart';
 import '../data/models.dart';
+import '../platform/platform.dart';
+import '../services/notification_capture.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
@@ -28,9 +31,13 @@ class _Draft {
   bool on;
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const _steps = 4;
+class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBindingObserver {
+  /// Reading notifications needs Android.
+  static final _askCapture = !isBrowser && defaultTargetPlatform == TargetPlatform.android;
+  static final _steps = _askCapture ? 5 : 4;
+  static final _done = _steps - 1;
   int _step = 0;
+  bool _captureOn = false;
   int _pages = 1;
   bool _tried = false;
   final _pager = PageController();
@@ -44,7 +51,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  // Back from Android's notification access screen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _askCapture) _checkCapture();
+  }
+
+  Future<void> _checkCapture() async {
+    final on = await NotificationCapture.isEnabled();
+    if (mounted && on != _captureOn) setState(() => _captureOn = on);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pager.dispose();
     for (final d in _drafts) {
       d.name.dispose();
@@ -80,6 +105,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       store.addAccount(name: d.name.text, group: d.group, iconName: d.icon, hue: d.hue, balance: parseAmount(d.amount.text) ?? 0);
       d.on = false; // Created: going back won't add it twice.
     }
+    if (_askCapture) _checkCapture();
     _go(3);
   }
 
@@ -92,8 +118,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       0 => ('Get started', () => _go(1)),
       1 => ('Continue', () => _go(2)),
       2 => ('Continue', _createAccounts),
+      3 when _askCapture && !_captureOn => ('Turn on smart capture', NotificationCapture.openSettings),
+      3 when _askCapture => ('Continue', () => _go(4)),
       _ => ('Start using Kasi', store.finishSetup),
     };
+    final skipCapture = _askCapture && _step == 3 && !_captureOn;
 
     return PopScope(
       canPop: _step == 0,
@@ -145,7 +174,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: PageView.builder(
                         controller: _pager,
                         itemCount: _pages,
-                        physics: _step == 3 ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+                        physics: _step >= 3 ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
                         onPageChanged: (i) {
                           FocusManager.instance.primaryFocus?.unfocus();
                           setState(() => _step = i);
@@ -154,6 +183,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           0 => const _Welcome(),
                           1 => const _CurrencyStep(),
                           2 => _AccountsStep(drafts: _drafts, tried: _tried, nameProblem: (d) => _nameProblem(store, d), onChanged: () => setState(() {})),
+                          3 when _askCapture => _CaptureStep(on: _captureOn),
                           _ => const _DoneStep(),
                         },
                       ),
@@ -166,6 +196,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: PillButton(label: label, height: 58, onTap: canContinue ? onTap : null),
                     ),
                   ),
+                  if (skipCapture)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TextButton(
+                        onPressed: () => _go(_done),
+                        child: Text('Not now', style: ts(15, 700, c.muted)),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -517,6 +555,60 @@ class _SelectCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CaptureStep extends StatelessWidget {
+  const _CaptureStep({required this.on});
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget point(String icon, Hue hue, String title, String sub) => Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconTile(icon: ms(icon), swatch: c.swatch(hue), size: 40, iconSize: 20),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ts(15, 700, c.text)),
+                const SizedBox(height: 2),
+                Text(sub, style: ts(13, 500, c.muted, height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+      children: [
+        const _Heading('Smart capture', 'Let Kasi spot payments for you, so you type less.'),
+        if (on) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: c.posTint, borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              children: [
+                AppIcon(ms('check'), size: 20, color: c.pos),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Smart capture is on.', style: ts(14, 700, c.pos))),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
+        point('inbox', Hue.blue, 'Reads payment notifications', 'When your bank, card or wallet app tells you about a payment, Kasi picks out the amount and the shop.'),
+        point('preview', Hue.orange, 'You check before it counts', 'Found payments wait in Review. Nothing is added until you tap Add.'),
+        point('lock', Hue.teal, 'Stays on this phone', 'Messages are read on this phone, with no internet. Kasi keeps only the ones that look like payments.'),
+        point('settings', Hue.gray, 'Your choice', "Android will ask you to allow notification access for Kasi. You can turn it on or off later in Settings."),
+      ],
     );
   }
 }
