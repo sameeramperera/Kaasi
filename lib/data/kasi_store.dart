@@ -1,0 +1,996 @@
+import 'dart:convert';
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+import 'package:kasi/widgets/app_icon.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../theme/kasi_theme.dart';
+import 'bill_parser.dart';
+import 'kasi_data.dart';
+import 'notice_parser.dart';
+import 'models.dart';
+import 'storage.dart';
+
+/// App state. Changes are written to [db]; without one (tests) it starts with sample data.
+class KasiStore extends ChangeNotifier {
+  KasiStore({this.db}) {
+    if (db == null) _seed();
+  }
+
+  final KasiStorage? db;
+
+  /// Browser only: sends shared settings to the phone.
+  void Function(Map<String, Object?> settings)? pushSettings;
+
+  /// Loads everything from [db]. No accounts means the first run.
+  Future<void> loadData() async {
+    final d = db;
+    if (d == null) return;
+    accounts
+      ..clear()
+      ..addAll(await d.accounts());
+    entries
+      ..clear()
+      ..addAll(await d.entries());
+    detections
+      ..clear()
+      ..addAll(await d.detections());
+    final cats = await d.categories();
+    if (cats.isEmpty && customCategories.isNotEmpty) {
+      await d.save(categories: customCategories); // Moved over from preferences.
+    } else {
+      customCategories
+        ..clear()
+        ..addAll(cats);
+    }
+    needsSetup = accounts.isEmpty;
+    notifyListeners();
+  }
+
+  /// Writes run in order.
+  Future<void> _write({List<Entry> newEntries = const [], List<String> removedAccounts = const [], List<String> deletedEntries = const []}) {
+    final d = db;
+    if (d == null) return Future.value();
+    final snapshot = List<Account>.of(accounts);
+    return _queue(
+      () =>
+          d.save(accounts: snapshot, positions: [for (var i = 0; i < snapshot.length; i++) i], entries: newEntries, deleteAccounts: removedAccounts, deleteEntries: deletedEntries),
+    );
+  }
+
+  KasiData get snapshot => KasiData(
+    accounts: List.of(accounts),
+    entries: List.of(entries),
+    categories: List.of(customCategories),
+    detections: List.of(detections),
+    settings: sharedSettings,
+    created: DateTime.now(),
+  );
+
+  /// Replaces everything with [data].
+  Future<void> restore(KasiData data) async {
+    final d = db;
+    if (d != null) {
+      // A failure reaches the caller and changes nothing.
+      final job = _pending.then((_) => d.replaceAll(data));
+      _pending = job.catchError((Object _) {});
+      await job;
+      await loadData();
+    } else {
+      accounts
+        ..clear()
+        ..addAll(data.accounts);
+      entries
+        ..clear()
+        ..addAll(data.entries);
+      customCategories
+        ..clear()
+        ..addAll(data.categories);
+      detections
+        ..clear()
+        ..addAll(data.detections);
+      needsSetup = accounts.isEmpty;
+    }
+    for (final loan in accounts.where((a) => a.isLoan)) {
+      loan.subtitle = loanLine(loan);
+    }
+    applySharedSettings({
+      ...data.settings,
+      'loanPeople': data.settings['loanPeople'] ?? const <String>[],
+      'mutedApps': data.settings['mutedApps'] ?? const <String>[],
+    }, replace: true);
+  }
+
+  /// Theme, currency and time format stay.
+  Future<void> deleteAll() => restore(KasiData(accounts: [], entries: [], categories: [], settings: {'currency': currencyCode, 'use24h': use24h}));
+
+  /// Phone only: lets the background backup include the settings.
+  void Function(Map<String, Object?> settings)? onSettingsSaved;
+
+  /// True until first-run setup is done.
+  bool needsSetup = false;
+
+  void finishSetup() {
+    needsSetup = false;
+    notifyListeners();
+  }
+
+  Future<void> _pending = Future.value();
+  Future<void> _queue(Future<void> Function() job) => _pending = _pending.then((_) => job()).catchError((Object e) => debugPrint('Kasi could not save: $e'));
+
+  /// Waits for pending writes.
+  Future<void> flush() => _pending;
+
+  ThemeMode themeMode = ThemeMode.system;
+  String currencyCode = 'USD';
+  bool use24h = false;
+  bool hideAmounts = false;
+
+  final Set<String> mutedApps = {};
+
+  void muteApp(String app) {
+    mutedApps.add(app);
+    final gone = detections.where((d) => d.source == app).map((d) => d.id).toList();
+    detections.removeWhere((d) => d.source == app);
+    _queue(() async => db?.save(deleteDetections: gone));
+    _save();
+    notifyListeners();
+  }
+
+  void unmuteApp(String app) {
+    mutedApps.remove(app);
+    _save();
+    notifyListeners();
+  }
+
+  /// Kept after a loan is repaid, for suggestions.
+  final List<String> loanPeople = [];
+
+  List<String> loanNameSuggestions(String typed) {
+    final t = typed.trim().toLowerCase();
+    final seen = <String>{};
+    return [
+      for (final n in [...accounts.where((a) => a.isLoan).map((a) => a.name).toList().reversed, ...loanPeople])
+        if (seen.add(n.toLowerCase()) && n.toLowerCase().contains(t) && n.toLowerCase() != t) n,
+    ].take(6).toList();
+  }
+
+  /// Most used first; titles that are only a category's name are skipped.
+  List<String> partySuggestions(String typed, {required bool income}) {
+    final t = typed.trim().toLowerCase();
+    final kind = income ? EntryKind.income : EntryKind.expense;
+    final count = <String, int>{};
+    final shown = <String, String>{};
+    for (final e in entries) {
+      final name = e.title.trim();
+      if (e.kind != kind || name.isEmpty || name == category(e.categoryId)?.name) continue;
+      final k = name.toLowerCase();
+      count[k] = (count[k] ?? 0) + 1;
+      shown.putIfAbsent(k, () => name);
+    }
+    final hits = count.keys.where((k) => k != t && k.contains(t)).toList()
+      ..sort((a, b) {
+        final starts = (b.startsWith(t) ? 1 : 0) - (a.startsWith(t) ? 1 : 0);
+        return starts != 0 ? starts : count[b]!.compareTo(count[a]!);
+      });
+    return [for (final k in hits.take(5)) shown[k]!];
+  }
+
+  bool seenSumTip = false;
+
+  void markSumTipSeen() {
+    if (seenSumTip) return;
+    seenSumTip = true;
+    _save();
+  }
+
+  /// The phone region's currency, or USD.
+  static String localCurrency() {
+    final country = ui.PlatformDispatcher.instance.locale.countryCode?.toUpperCase();
+    const euro = {'AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'};
+    final code = euro.contains(country) ? 'EUR' : const {'LK': 'LKR', 'US': 'USD', 'GB': 'GBP', 'IN': 'INR', 'AU': 'AUD'}[country];
+    return currencies.any((c) => c.code == code) ? code! : 'USD';
+  }
+
+  Currency get currency => currencies.firstWhere((c) => c.code == currencyCode);
+
+  Future<void> loadSettings() async {
+    final p = await SharedPreferences.getInstance();
+    themeMode = ThemeMode.values[p.getInt('themeMode') ?? ThemeMode.system.index];
+    currencyCode = p.getString('currency') ?? localCurrency();
+    use24h = p.getBool('use24h') ?? false;
+    hideAmounts = p.getBool('hideAmounts') ?? false;
+    seenSumTip = p.getBool('seenSumTip') ?? false;
+    mutedApps
+      ..clear()
+      ..addAll(p.getStringList('mutedApps') ?? const []);
+    loanPeople
+      ..clear()
+      ..addAll(p.getStringList('loanPeople') ?? const []);
+    customCategories
+      ..clear()
+      ..addAll(_decodeCategories(p.getString('customCategories')));
+    notifyListeners();
+  }
+
+  static List<Category> _decodeCategories(String? raw) {
+    if (raw == null) return [];
+    try {
+      return [
+        for (final m in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
+          Category(
+            id: m['id'] as String,
+            name: m['name'] as String,
+            icon: ms(m['icon'] as String),
+            hue: Hue.parse(m['hue']),
+            isIncome: m['income'] == true,
+            parentId: m['parent'] as String?,
+            archived: m['archived'] == true,
+          ),
+      ];
+    } catch (_) {
+      return []; // A damaged value must not stop the app.
+    }
+  }
+
+  Future<void> _saveCategories() async {
+    if (db != null) {
+      final snapshot = List<Category>.of(customCategories);
+      return _queue(() => db!.save(categories: snapshot));
+    }
+    final p = await SharedPreferences.getInstance();
+    await p.setString(
+      'customCategories',
+      jsonEncode([
+        for (final c in customCategories)
+          {
+            'id': c.id,
+            'name': c.name,
+            'icon': iconKey(c.icon),
+            'hue': c.hue.name,
+            'income': c.isIncome,
+            if (c.parentId != null) 'parent': c.parentId,
+            if (c.archived) 'archived': true,
+          },
+      ]),
+    );
+  }
+
+  /// Settings shared by the phone and the browser.
+  Map<String, Object?> get sharedSettings => {'currency': currencyCode, 'use24h': use24h, 'mutedApps': mutedApps.toList(), 'loanPeople': loanPeople};
+
+  /// [replace] (a restore) replaces loan names instead of merging them.
+  void applySharedSettings(Map<String, Object?> s, {bool replace = false}) {
+    final code = s['currency'];
+    if (code is String && currencies.any((c) => c.code == code)) currencyCode = code;
+    if (s['use24h'] is bool) use24h = s['use24h'] as bool;
+    if (s['mutedApps'] is List) {
+      mutedApps
+        ..clear()
+        ..addAll((s['mutedApps'] as List).whereType<String>());
+    }
+    if (s['loanPeople'] is List) {
+      final theirs = (s['loanPeople'] as List).whereType<String>().toList();
+      final both = replace ? theirs : [...theirs, ...loanPeople.where((n) => !theirs.any((t) => t.toLowerCase() == n.toLowerCase()))];
+      loanPeople
+        ..clear()
+        ..addAll(both.take(50));
+    }
+    _save(push: false);
+    notifyListeners();
+  }
+
+  Future<void> _save({bool push = true}) async {
+    if (push) pushSettings?.call(sharedSettings);
+    onSettingsSaved?.call(sharedSettings);
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('themeMode', themeMode.index);
+    await p.setString('currency', currencyCode);
+    await p.setBool('use24h', use24h);
+    await p.setBool('hideAmounts', hideAmounts);
+    await p.setBool('seenSumTip', seenSumTip);
+    await p.setStringList('mutedApps', mutedApps.toList());
+    await p.setStringList('loanPeople', loanPeople);
+  }
+
+  void setThemeMode(ThemeMode m) {
+    themeMode = m;
+    notifyListeners();
+    _save();
+  }
+
+  void setCurrency(String code) {
+    currencyCode = code;
+    notifyListeners();
+    _save();
+  }
+
+  void setUse24h(bool v) {
+    use24h = v;
+    notifyListeners();
+    _save();
+  }
+
+  void toggleHideAmounts() {
+    hideAmounts = !hideAmounts;
+    notifyListeners();
+    _save();
+  }
+
+  final _num = NumberFormat('#,##0.00', 'en_US');
+  final _whole = NumberFormat('#,##0', 'en_US');
+
+  String money(double v, {bool sign = false, bool cents = true}) {
+    final body = '${currency.symbol} ${cents ? _num.format(v.abs()) : _whole.format(v.abs())}';
+    if (v < 0) return '−$body';
+    if (sign && v > 0) return '+$body';
+    return body;
+  }
+
+  String number(double v, {bool cents = true}) => cents ? _num.format(v) : _whole.format(v);
+
+  String time(DateTime d) => use24h ? DateFormat('HH:mm').format(d) : DateFormat('h:mm a').format(d);
+
+  final List<Account> accounts = [];
+  final List<Entry> entries = [];
+  final List<Detection> detections = [];
+
+  final List<Category> customCategories = [];
+
+  // Also holds overrides: a built-in's id here replaces that built-in.
+  static final _builtInIds = {
+    for (final c in [...expenseCategories, ...incomeCategories, ...builtInSubcategories]) c.id,
+  };
+
+  /// Can be renamed but not archived.
+  static const lockedCategories = {'other', 'other_in', 'fees'};
+
+  Category _resolved(Category builtIn) => customCategories.where((c) => c.id == builtIn.id).firstOrNull ?? builtIn;
+  Iterable<Category> get _ownCategories => customCategories.where((c) => !_builtInIds.contains(c.id));
+
+  List<Category> get allCategories => [
+    for (final c in [...expenseCategories, ...incomeCategories, ...builtInSubcategories]) _resolved(c),
+    ..._ownCategories,
+  ];
+
+  List<Category> categoriesFor({required bool income}) {
+    final builtIn = [for (final c in income ? incomeCategories : expenseCategories) _resolved(c)];
+    final other = builtIn.where((c) => c.id == 'other' || c.id == 'other_in');
+    return [...builtIn.where((c) => !other.contains(c) && !c.archived), ..._ownCategories.where((c) => c.isIncome == income && !c.isSub && !c.archived), ...other];
+  }
+
+  List<Category> subcategoriesOf(String parentId, {bool archived = false}) => [
+    ...builtInSubcategories.where((c) => c.parentId == parentId).map(_resolved),
+    ..._ownCategories.where((c) => c.parentId == parentId),
+  ].where((c) => archived || !c.archived).toList();
+
+  List<Category> get archivedCategories => allCategories.where((c) => c.archived).toList();
+
+  void updateCategory(String id, {required String name, required String iconName, required Hue hue}) {
+    final c = category(id)!;
+    _putCategory(c.copyWith(name: name.trim(), icon: ms(iconName), hue: c.isSub ? null : hue));
+    if (!c.isSub) {
+      for (final s in subcategoriesOf(id, archived: true)) {
+        _putCategory(s.copyWith(hue: hue));
+      }
+    }
+    notifyListeners();
+    _saveCategories();
+  }
+
+  void setCategoryArchived(String id, bool archived) {
+    if (archived && lockedCategories.contains(id)) return;
+    _putCategory(category(id)!.copyWith(archived: archived));
+    notifyListeners();
+    _saveCategories();
+  }
+
+  void _putCategory(Category c) {
+    final i = customCategories.indexWhere((x) => x.id == c.id);
+    i < 0 ? customCategories.add(c) : customCategories[i] = c;
+  }
+
+  Category? mainCategory(String? id) {
+    final c = category(id);
+    return c?.isSub == true ? category(c!.parentId) : c;
+  }
+
+  String? categoryNameProblem(String name, {required bool income, String? parentId, String? exceptId}) {
+    final n = name.trim();
+    if (n.isEmpty) return 'Give it a name.';
+    if (n.length > 20) return 'Keep it to 20 characters.';
+    final siblings = parentId == null ? categoriesFor(income: income) : subcategoriesOf(parentId);
+    final clash = siblings.where((c) => c.id != exceptId && c.name.toLowerCase() == n.toLowerCase()).firstOrNull;
+    if (clash != null) {
+      return parentId == null ? 'You already have a category called ${clash.name}.' : '${category(parentId)!.name} already has ${clash.name}.';
+    }
+    return null;
+  }
+
+  Category addCategory({required String name, required String iconName, required Hue hue, required bool income, String? parentId}) {
+    final parent = category(parentId);
+    final cat = Category(
+      id: 'c${DateTime.now().microsecondsSinceEpoch}',
+      name: name.trim(),
+      icon: ms(iconName),
+      hue: parent?.hue ?? hue,
+      isIncome: parent?.isIncome ?? income,
+      parentId: parent?.id,
+    );
+    customCategories.add(cat);
+    notifyListeners();
+    _saveCategories();
+    return cat;
+  }
+
+  Category? category(String? id) {
+    for (final c in allCategories) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Account account(String id) => accounts.firstWhere((a) => a.id == id);
+
+  List<Account> get moneyAccounts => accounts.where((a) => !a.isLoan && !a.archived).toList();
+
+  List<Account> get archivedAccounts => accounts.where((a) => a.archived).toList();
+
+  String defaultAccountId([int n = 0]) {
+    final list = moneyAccounts;
+    return list.length > n ? list[n].id : list.first.id;
+  }
+
+  double get totalBalance => moneyAccounts.fold(0, (s, a) => s + a.balance);
+
+  double get youHave => accounts.where((a) => a.balance > 0).fold(0, (s, a) => s + a.balance);
+  double get youOwe => accounts.where((a) => a.balance < 0).fold(0, (s, a) => s - a.balance);
+  double get netWorth => youHave - youOwe;
+
+  DateTime get now => DateTime.now();
+
+  bool _sameMonth(DateTime a, DateTime b) => a.year == b.year && a.month == b.month;
+  bool _sameDay(DateTime a, DateTime b) => _sameMonth(a, b) && a.day == b.day;
+
+  double incomeIn(DateTime month) => entries.where((e) => e.kind == EntryKind.income && _sameMonth(e.date, month)).fold(0, (s, e) => s + e.amount);
+
+  double spentIn(DateTime month) => entries.where((e) => e.kind == EntryKind.expense && _sameMonth(e.date, month)).fold(0, (s, e) => s + e.amount);
+
+  List<MapEntry<Category, double>> spendingByCategory(DateTime month) {
+    final totals = <String, double>{};
+    for (final e in entries) {
+      if (e.kind == EntryKind.expense && _sameMonth(e.date, month) && e.categoryId != null) {
+        final main = mainCategory(e.categoryId)!.id;
+        totals[main] = (totals[main] ?? 0) + e.amount;
+      }
+    }
+    final list = totals.entries.map((t) => MapEntry(category(t.key)!, t.value)).toList()..sort((a, b) => b.value.compareTo(a.value));
+    return list;
+  }
+
+  /// Commas are ignored, so 1,500 finds 1500.
+  bool matchesSearch(Entry e, String query) {
+    final q = query.trim();
+    if (q.isEmpty) return true;
+    final cat = category(e.categoryId);
+    String? acct(String? id) => accounts.where((a) => a.id == id).firstOrNull?.name;
+    final amount = e.amount == e.amount.roundToDouble() ? e.amount.toStringAsFixed(0) : e.amount.toStringAsFixed(2);
+    final text = [e.title, e.note, cat?.name, category(cat?.parentId)?.name, acct(e.accountId), acct(e.toAccountId), amount].whereType<String>().join(' ').toLowerCase();
+    return q.toLowerCase().replaceAll(',', '').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(text.contains);
+  }
+
+  List<Entry> entriesOn(DateTime day) {
+    final list = entries.where((e) => _sameDay(e.date, day)).toList()..sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  // Unique across launches.
+  int _id = 0;
+  String _next(String p) => '$p${DateTime.now().microsecondsSinceEpoch}_${_id++}';
+
+  void addEntry({
+    required EntryKind kind,
+    required double amount,
+    required String accountId,
+    String? toAccountId,
+    String? categoryId,
+    String title = '',
+    String note = '',
+    DateTime? date,
+    bool auto = false,
+    double fee = 0,
+  }) {
+    final e = Entry(
+      id: _next('e'),
+      kind: kind,
+      amount: amount,
+      date: date ?? now,
+      accountId: accountId,
+      toAccountId: toAccountId,
+      categoryId: categoryId,
+      title: title.isEmpty ? (category(categoryId)?.name ?? (kind == EntryKind.transfer ? 'Transfer' : '')) : title,
+      note: note,
+      auto: auto,
+    );
+    entries.add(e);
+    _applyBalance(e, 1);
+    // A charge is its own Fees expense from the same account.
+    final added = [e];
+    if (fee > 0) {
+      final charge = Entry(id: _next('e'), kind: EntryKind.expense, amount: fee, date: e.date, accountId: accountId, categoryId: 'fees', title: 'Charge · ${e.title}');
+      entries.add(charge);
+      added.add(charge);
+      account(accountId).balance -= fee;
+    }
+    _write(newEntries: added);
+    notifyListeners();
+  }
+
+  /// Best guess: the shop's earlier category, the person's own words, then built-in words.
+  String? suggestCategoryForBill(String? merchant, List<String> lines, {bool income = false}) {
+    bool usable(String? id) => id != null && category(id) != null && !category(id)!.archived;
+    if (merchant != null) {
+      final m = merchant.toLowerCase();
+      final past = entries.where((e) => e.title.toLowerCase() == m && usable(e.categoryId) && e.kind == (income ? EntryKind.income : EntryKind.expense)).toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+      if (past.isNotEmpty) return past.first.categoryId;
+    }
+    final learned = learnedCategory([?merchant, ...lines].join(' '), income: income);
+    if (usable(learned)) return learned;
+    final w = income ? null : categoryFromWords(lines);
+    return usable(w) ? w : null;
+  }
+
+  static final _stopWords = {
+    'the',
+    'and',
+    'for',
+    'your',
+    'you',
+    'from',
+    'with',
+    'has',
+    'have',
+    'was',
+    'were',
+    'been',
+    'are',
+    'this',
+    'that',
+    'not',
+    'our',
+    'any',
+    'all',
+    'payment',
+    'paid',
+    'purchase',
+    'debited',
+    'credited',
+    'account',
+    'card',
+    'transaction',
+    'txn',
+    'total',
+    'amount',
+    'balance',
+    'bank',
+    'thank',
+    'thanks',
+    'dear',
+    'customer',
+    'ref',
+    'date',
+    'time',
+    'via',
+    'using',
+    'ending',
+    'successful',
+    'successfully',
+  };
+
+  static Set<String> _words(String s) => RegExp(r'\p{L}{3,}', unicode: true).allMatches(s.toLowerCase()).map((m) => m[0]!).where((w) => !_stopWords.contains(w)).toSet();
+
+  /// Words vote for the categories they were filed under; common words count less.
+  String? learnedCategory(String text, {bool income = false}) {
+    final words = _words(text);
+    if (words.isEmpty) return null;
+    final kind = income ? EntryKind.income : EntryKind.expense;
+    final seen = <String, Map<String, int>>{};
+    for (final e in entries) {
+      if (e.kind != kind || e.categoryId == null) continue;
+      for (final w in _words('${e.title} ${e.note}')) {
+        if (!words.contains(w)) continue;
+        final m = seen.putIfAbsent(w, () => {});
+        m[e.categoryId!] = (m[e.categoryId!] ?? 0) + 1;
+      }
+    }
+    final score = <String, double>{};
+    seen.forEach((w, cats) {
+      final spread = cats.length;
+      cats.forEach((cat, n) => score[cat] = (score[cat] ?? 0) + n / spread);
+    });
+    if (score.isEmpty) return null;
+    return (score.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+  }
+
+  /// A balance fix stores no direction, so it is never reversed.
+  void _applyBalance(Entry e, int sign) {
+    final v = e.amount * sign;
+    switch (e.kind) {
+      case EntryKind.expense:
+        account(e.accountId).balance -= v;
+      case EntryKind.income:
+        account(e.accountId).balance += v;
+      case EntryKind.transfer:
+        account(e.accountId).balance -= v;
+        if (e.toAccountId != null) account(e.toAccountId!).balance += v;
+      case EntryKind.balanceFix:
+        break;
+    }
+  }
+
+  bool canEdit(Entry e) => e.kind != EntryKind.balanceFix;
+
+  void updateEntry(
+    String id, {
+    required EntryKind kind,
+    required double amount,
+    required String accountId,
+    String? toAccountId,
+    String? categoryId,
+    String note = '',
+    required DateTime date,
+    String? title,
+  }) {
+    final i = entries.indexWhere((e) => e.id == id);
+    final old = entries[i];
+    if (!canEdit(old)) return;
+    _applyBalance(old, -1);
+    // A title that was only the old category's name follows the new category.
+    final titleWasCategory = old.title == (category(old.categoryId)?.name ?? (old.kind == EntryKind.transfer ? 'Transfer' : ''));
+    final follow = category(categoryId)?.name ?? (kind == EntryKind.transfer ? 'Transfer' : '');
+    final newTitle = title == null ? (titleWasCategory ? follow : old.title) : (title.trim().isEmpty ? follow : title.trim());
+    final e = Entry(
+      id: id,
+      kind: kind,
+      amount: amount,
+      date: date,
+      accountId: accountId,
+      toAccountId: kind == EntryKind.transfer ? toAccountId : null,
+      categoryId: kind == EntryKind.transfer ? null : categoryId,
+      title: newTitle,
+      note: note,
+      auto: old.auto,
+    );
+    entries[i] = e;
+    _applyBalance(e, 1);
+    _write(newEntries: [e]);
+    notifyListeners();
+  }
+
+  void deleteEntry(String id) {
+    final e = entries.firstWhere((x) => x.id == id);
+    if (!canEdit(e)) return;
+    _applyBalance(e, -1);
+    entries.remove(e);
+    _write(deletedEntries: [id]);
+    notifyListeners();
+  }
+
+  void fixBalance(String accountId, double actual, {required bool asEntry}) {
+    final a = account(accountId);
+    final diff = actual - a.balance;
+    if (diff == 0) return;
+    if (asEntry) {
+      addEntry(
+        kind: diff < 0 ? EntryKind.expense : EntryKind.income,
+        amount: diff.abs(),
+        accountId: accountId,
+        categoryId: diff < 0 ? 'other' : 'other_in',
+        title: 'Balance difference',
+      );
+    } else {
+      final fix = Entry(id: _next('e'), kind: EntryKind.balanceFix, amount: diff.abs(), date: now, accountId: accountId, title: 'Balance fix');
+      entries.add(fix);
+      a.balance = actual;
+      a.subtitle = 'Balance fixed today';
+      _write(newEntries: [fix]);
+      notifyListeners();
+    }
+  }
+
+  String? dueLine(Account a, {DateTime? today}) {
+    final d = a.dueDay;
+    if (a.group != AccountGroup.credit || d == null) return null;
+    final t = today ?? DateTime.now();
+    DateTime on(int y, int m) {
+      final month = DateTime(y, m);
+      return DateTime(month.year, month.month, d.clamp(1, DateUtils.getDaysInMonth(month.year, month.month)));
+    }
+
+    var due = on(t.year, t.month);
+    if (due.isBefore(DateTime(t.year, t.month, t.day))) due = on(t.year, t.month + 1);
+    return 'Due ${DateFormat('d MMM').format(due)}';
+  }
+
+  String? accountNameProblem(String name, {String? exceptId}) {
+    final n = name.trim();
+    if (n.isEmpty) return 'Give it a name.';
+    if (n.length > 24) return 'Keep it to 24 characters.';
+    final clash = accounts.where((a) => a.id != exceptId && a.name.toLowerCase() == n.toLowerCase()).firstOrNull;
+    return clash == null ? null : 'You already have ${clash.name}.';
+  }
+
+  /// For credit, [balance] is the amount owed, stored negative.
+  Account addAccount({required String name, required AccountGroup group, required String iconName, required Hue hue, double balance = 0, int? dueDay}) {
+    final a = Account(
+      id: _next('acct'),
+      name: name.trim(),
+      subtitle: switch (group) {
+        AccountGroup.bank => 'Bank account',
+        AccountGroup.credit => 'Credit card',
+        _ => 'Cash or wallet',
+      },
+      icon: ms(iconName),
+      hue: hue,
+      group: group,
+      balance: group == AccountGroup.credit ? -balance.abs() : balance,
+      dueDay: group == AccountGroup.credit ? dueDay : null,
+    );
+    accounts.add(a);
+    _write();
+    notifyListeners();
+    return a;
+  }
+
+  void updateAccount(String id, {required String name, required String iconName, required Hue hue, int? dueDay}) {
+    final a = account(id);
+    a
+      ..name = name.trim()
+      ..icon = ms(iconName)
+      ..hue = hue
+      ..dueDay = a.group == AccountGroup.credit ? dueDay : null;
+    _write();
+    notifyListeners();
+  }
+
+  /// Only empty accounts, and one must stay in use.
+  String? archiveProblem(String id) {
+    final a = account(id);
+    if (a.balance.abs() >= 0.005) {
+      return 'It still has ${money(a.balance)}. Move it to another account or fix the balance to 0 first.';
+    }
+    if (moneyAccounts.length <= 1) return 'Keep at least one account in use.';
+    return null;
+  }
+
+  void archiveAccount(String id) {
+    if (archiveProblem(id) != null) return;
+    account(id).archived = true;
+    _write();
+    notifyListeners();
+  }
+
+  /// Only accounts no entry uses, and one must stay in use.
+  String? deleteProblem(String id) {
+    final n = entries.where((e) => e.accountId == id || e.toAccountId == id).length;
+    if (n > 0) return '${n == 1 ? '1 entry uses' : '$n entries use'} it, so it can only be archived.';
+    if (detections.any((d) => d.accountId == id)) return 'A payment waiting in Review uses it. Add or ignore that first.';
+    final a = account(id);
+    if (!a.archived && !a.isLoan && moneyAccounts.length <= 1) return 'Keep at least one account in use.';
+    return null;
+  }
+
+  void deleteAccount(String id) {
+    if (deleteProblem(id) != null) return;
+    accounts.removeWhere((a) => a.id == id);
+    _write(removedAccounts: [id]);
+    notifyListeners();
+  }
+
+  void unarchiveAccount(String id) {
+    account(id).archived = false;
+    _write();
+    notifyListeners();
+  }
+
+  static String loanLine(Account loan) {
+    final who = loan.balance > 0 ? 'Owes you' : 'You owe';
+    String day(DateTime d) => DateFormat(d.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy').format(d);
+    if (loan.lastPaid != null) return '$who · last paid ${day(loan.lastPaid!)}';
+    if (loan.since != null) return '$who · since ${day(loan.since!)}';
+    return who;
+  }
+
+  void addLoan({required String person, required double amount, required bool lent, required String accountId, DateTime? date}) {
+    final loan = Account(
+      id: _next('loan'),
+      name: person,
+      subtitle: '',
+      icon: ms('person'),
+      hue: lent ? Hue.green : Hue.pink,
+      group: AccountGroup.loans,
+      balance: lent ? amount : -amount,
+      isLoan: true,
+    )..since = date ?? DateTime.now();
+    loan.subtitle = loanLine(loan);
+    accounts.add(loan);
+    account(accountId).balance += lent ? -amount : amount;
+    loanPeople
+      ..removeWhere((n) => n.toLowerCase() == person.toLowerCase())
+      ..insert(0, person);
+    if (loanPeople.length > 50) loanPeople.removeRange(50, loanPeople.length);
+    _save();
+    _write();
+    notifyListeners();
+  }
+
+  /// Removed once nothing is left.
+  void repayLoan(String loanId, double amount, {String accountId = 'cash', DateTime? date}) {
+    final loan = account(loanId);
+    final paid = amount.clamp(0, loan.balance.abs()).toDouble();
+    if (paid <= 0) return;
+    final owedToYou = loan.balance > 0;
+    account(accountId).balance += owedToYou ? paid : -paid;
+    loan.balance += owedToYou ? -paid : paid;
+    loan.lastPaid = date ?? DateTime.now();
+    loan.subtitle = loanLine(loan);
+    final done = loan.balance.abs() < 0.005;
+    if (done) accounts.remove(loan);
+    _write(removedAccounts: [if (done) loan.id]);
+    notifyListeners();
+  }
+
+  void settleLoan(String loanId, {String accountId = 'cash'}) => repayLoan(loanId, account(loanId).balance.abs(), accountId: accountId);
+
+  void acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0}) {
+    addEntry(
+      kind: (isIncome ?? d.isIncome) ? EntryKind.income : EntryKind.expense,
+      amount: d.amount,
+      accountId: accountId ?? d.accountId,
+      categoryId: categoryId ?? d.suggestedCategoryId,
+      title: d.merchant,
+      date: d.at,
+      auto: true,
+      fee: fee,
+    );
+    detections.remove(d);
+    _queue(() async => db?.save(deleteDetections: [d.id]));
+    notifyListeners();
+  }
+
+  void acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0}) {
+    addEntry(kind: EntryKind.transfer, amount: d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
+    detections.remove(d);
+    _queue(() async => db?.save(deleteDetections: [d.id]));
+    notifyListeners();
+  }
+
+  int importNotices(List<Map<String, Object?>> raw) {
+    final added = <Detection>[];
+    for (final n in raw) {
+      final id = n['id'] as String;
+      if (detections.any((d) => d.id == id) || added.any((d) => d.id == id)) continue;
+      if (mutedApps.contains(n['app'])) continue;
+      final title = (n['title'] as String?) ?? '', text = (n['text'] as String?) ?? '';
+      final notice = readNotice(title, text);
+      if (notice == null) continue;
+      final at = DateTime.fromMillisecondsSinceEpoch(n['time'] as int);
+      final merchant = notice.party ?? (notice.isIncome ? 'Money received' : 'Payment');
+      final learned = notice.party != null && entries.any((e) => e.title.toLowerCase() == notice.party!.toLowerCase() && e.categoryId != null);
+      final cat = suggestCategoryForBill(notice.party, [text], income: notice.isIncome);
+      added.add(
+        Detection(
+          id: id,
+          merchant: merchant,
+          amount: notice.amount,
+          isIncome: notice.isIncome,
+          source: (n['app'] as String?) ?? 'Notification',
+          accountId: _likelyAccount(),
+          at: at,
+          text: text,
+          suggestedCategoryId: cat,
+          reason: cat == null ? null : (learned ? 'You chose this for this shop before' : 'From the words in the message'),
+        ),
+      );
+    }
+    if (added.isEmpty) return 0;
+    detections
+      ..addAll(added)
+      ..sort((a, b) => b.at.compareTo(a.at));
+    _queue(() async => db?.save(detections: added));
+    notifyListeners();
+    return added.length;
+  }
+
+  String _likelyAccount() => moneyAccounts.where((a) => a.group == AccountGroup.bank).firstOrNull?.id ?? defaultAccountId();
+
+  void ignoreDetection(Detection d) {
+    detections.remove(d);
+    _queue(() async => db?.save(deleteDetections: [d.id]));
+    notifyListeners();
+  }
+
+  void _seed() {
+    currencyCode = 'LKR';
+    accounts.addAll([
+      Account(id: 'main', name: 'Main bank', subtitle: 'Auto-capture on · ••4821', icon: ms('account_balance'), hue: Hue.blue, group: AccountGroup.bank, balance: 184500),
+      Account(id: 'savings', name: 'Savings', subtitle: 'Savings account', icon: ms('savings'), hue: Hue.teal, group: AccountGroup.bank, balance: 62340.5),
+      Account(id: 'cash', name: 'Cash', subtitle: 'In your pocket', icon: ms('payments'), hue: Hue.gray, group: AccountGroup.cash, balance: 8200),
+      Account(id: 'wallet', name: 'Mobile wallet', subtitle: 'Auto-capture on', icon: ms('contactless'), hue: Hue.orange, group: AccountGroup.cash, balance: 3150),
+      Account(id: 'card', name: 'Credit card', subtitle: 'Credit card', dueDay: 15, icon: ms('credit_card'), hue: Hue.purple, group: AccountGroup.credit, balance: -23450),
+      Account(id: 'ravi', name: 'Ravi', subtitle: 'Owes you · due 20 Dec', icon: ms('person'), hue: Hue.green, group: AccountGroup.loans, balance: 5000, isLoan: true),
+      Account(id: 'kasun', name: 'Kasun', subtitle: 'You owe · due 5 Jan', icon: ms('person'), hue: Hue.pink, group: AccountGroup.loans, balance: -10000, isLoan: true),
+    ]);
+
+    final today = DateTime(now.year, now.month, now.day);
+    Entry e(EntryKind k, double amt, DateTime date, String acct, String cat, String title, {bool auto = false}) =>
+        Entry(id: _next('e'), kind: k, amount: amt, date: date, accountId: acct, categoryId: cat, title: title, auto: auto);
+
+    entries.addAll([
+      e(EntryKind.expense, 4860, today.add(const Duration(hours: 10, minutes: 31)), 'main', 'groceries', 'Supermarket', auto: true),
+      e(EntryKind.expense, 1250, today.add(const Duration(hours: 13, minutes: 5)), 'cash', 'food', 'Lunch'),
+      e(EntryKind.expense, 780, today.add(const Duration(hours: 8, minutes: 40)), 'wallet', 'transport', 'Ride'),
+      e(EntryKind.income, 185000, today.subtract(const Duration(hours: 15)), 'main', 'salary', 'Monthly salary'),
+      e(EntryKind.expense, 6420, today.subtract(const Duration(hours: 14)), 'main', 'bills_power', 'Electricity bill'),
+    ]);
+
+    final last = DateTime(today.year, today.month - 1, 12);
+    for (final (cat, amt) in [
+      ('groceries', 21580.0),
+      ('food', 14200.0),
+      ('bills_power', 6420.0),
+      ('bills_water', 1830.0),
+      ('bills_net', 4400.0),
+      ('transport', 9340.0),
+      ('shopping', 5900.0),
+      ('other', 3750.0),
+    ]) {
+      entries.add(e(EntryKind.expense, amt, last, 'main', cat, category(cat)!.name));
+    }
+    entries.add(e(EntryKind.income, 185000, DateTime(last.year, last.month, 1, 9), 'main', 'salary', 'Monthly salary'));
+
+    const history = [(185000.0, 71000.0), (192000.0, 64000.0), (185000.0, 78000.0), (200000.0, 69000.0), (185000.0, 76610.0)];
+    for (var i = 0; i < history.length; i++) {
+      final m = DateTime(today.year, today.month - 6 + i, 10);
+      entries.add(e(EntryKind.income, history[i].$1, DateTime(m.year, m.month, 1, 9), 'main', 'salary', 'Monthly salary'));
+      entries.add(e(EntryKind.expense, history[i].$2, m, 'main', 'other', 'Spending'));
+    }
+
+    detections.addAll([
+      Detection(
+        id: 'd1',
+        merchant: 'PHARMACY PLUS',
+        amount: 2350,
+        isIncome: false,
+        source: 'Bank SMS · Main bank',
+        accountId: 'main',
+        at: today.add(const Duration(hours: 10, minutes: 42)),
+        suggestedCategoryId: 'health',
+        reason: 'You chose this for this shop before',
+      ),
+      Detection(
+        id: 'd2',
+        merchant: 'Incoming transfer',
+        amount: 15000,
+        isIncome: true,
+        source: 'Bank SMS · Main bank',
+        accountId: 'main',
+        at: today.add(const Duration(hours: 9, minutes: 15)),
+      ),
+      Detection(
+        id: 'd3',
+        merchant: 'FUEL STATION 21',
+        amount: 1200,
+        isIncome: false,
+        source: 'Card app · Credit card',
+        accountId: 'card',
+        at: today.subtract(const Duration(hours: 6)),
+        suggestedCategoryId: 'transport',
+        reason: 'From the words in the message',
+      ),
+    ]);
+  }
+}

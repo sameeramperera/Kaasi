@@ -1,0 +1,276 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../data/kasi_store.dart';
+import '../../data/models.dart';
+import '../../theme/kasi_theme.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/common.dart';
+import 'web_kit.dart';
+
+class WebReview extends StatefulWidget {
+  const WebReview({super.key});
+
+  @override
+  State<WebReview> createState() => _WebReviewState();
+}
+
+class _WebReviewState extends State<WebReview> {
+  String? _id;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final c = context.c;
+    final list = [...store.detections]..sort((a, b) => b.at.compareTo(a.at));
+    final cur = list.where((d) => d.id == _id).firstOrNull ?? list.firstOrNull;
+    return WebPage(
+      title: 'Review',
+      subtitle: 'Check auto-detected payments before they are added',
+      child: list.isEmpty
+          ? WebCard(
+              padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 24),
+              child: Column(
+                children: [
+                  WebIcon(ms('check'), Hue.green, size: 56),
+                  const SizedBox(height: 14),
+                  Text('All caught up', style: ts(18, 800, c.text)),
+                  const SizedBox(height: 6),
+                  Text('New payments from your bank notifications will show up here.', textAlign: TextAlign.center, style: ts(14, 500, c.muted)),
+                ],
+              ),
+            )
+          : WebSplit(
+              flex: 2,
+              breakAt: 900,
+              sideFirst: true,
+              main: _Detail(key: ValueKey(cur!.id), d: cur),
+              side: WebCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CardTitle('Found payments', trailing: '${list.length} waiting'),
+                    const SizedBox(height: 12),
+                    for (final d in list) ...[_Item(d: d, selected: d.id == cur.id, onTap: () => setState(() => _id = d.id)), const SizedBox(height: 8)],
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+String _when(DateTime t, KasiStore store) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(t.year, t.month, t.day);
+  if (day == today) return store.time(t);
+  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday · ${store.time(t)}';
+  return '${DateFormat('d MMM').format(t)} · ${store.time(t)}';
+}
+
+class _Item extends StatelessWidget {
+  const _Item({required this.d, required this.selected, required this.onTap});
+  final Detection d;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final c = context.c;
+    final cat = store.category(d.suggestedCategoryId);
+    final acct = store.accounts.where((a) => a.id == d.accountId).firstOrNull?.name;
+    return Material(
+      color: selected ? c.accentTint : c.surface2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: selected ? c.link : Colors.transparent, width: 2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              WebIcon(cat?.icon ?? ms(d.isIncome ? 'south_west' : 'north_east'), cat?.hue ?? (d.isIncome ? Hue.green : Hue.orange)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(d.merchant, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, 700, c.text)),
+                    Text([d.source, acct, _when(d.at, store)].whereType<String>().join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(store.hideAmounts ? '••••' : '${d.isIncome ? '+' : '−'}${store.number(d.amount)}', style: ts(14, 700, d.isIncome ? c.pos : c.text)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Detail extends StatefulWidget {
+  const _Detail({super.key, required this.d});
+  final Detection d;
+
+  @override
+  State<_Detail> createState() => _DetailState();
+}
+
+enum _As { expense, income, transfer }
+
+class _DetailState extends State<_Detail> {
+  late _As _as = widget.d.isIncome ? _As.income : _As.expense;
+  late String? _cat = widget.d.suggestedCategoryId;
+  late String _account = widget.d.accountId;
+  String? _other;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final c = context.c;
+    final d = widget.d;
+    final accounts = {for (final a in store.moneyAccounts) a.id: a.name};
+    final income = _as == _As.income;
+    final cats = <String, String>{'': 'Choose a category'};
+    for (final m in store.categoriesFor(income: income)) {
+      cats[m.id] = m.name;
+      for (final s in store.subcategoriesOf(m.id)) {
+        cats[s.id] = '   ${s.name}';
+      }
+    }
+    final cat = cats.containsKey(_cat) ? _cat! : '';
+    final other = _other ?? accounts.keys.firstWhere((id) => id != _account, orElse: () => _account);
+    final canAdd = _as == _As.transfer ? other != _account : cat.isNotEmpty;
+
+    return WebCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(d.merchant, style: ts(18, 800, c.text)),
+                    const SizedBox(height: 4),
+                    Text('${d.source} · ${_when(d.at, store)}', style: ts(13, 500, c.muted)),
+                  ],
+                ),
+              ),
+              Text(
+                store.hideAmounts ? '••••' : '${store.currency.symbol} ${d.isIncome ? '+' : '−'}${store.number(d.amount)}',
+                style: ts(22, 800, d.isIncome ? c.pos : c.text, spacing: -0.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (d.reason != null || d.suggestedCategoryId != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: c.accentTint, borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                children: [
+                  AppIcon(ms('star_shine'), size: 15, color: c.link),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(d.reason ?? 'Suggested ${store.category(d.suggestedCategoryId)?.name}', style: ts(13, 700, c.link))),
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(12)),
+              child: Text('Not sure about this one. What was it?', style: ts(13, 600, c.muted)),
+            ),
+          if (d.text.isNotEmpty) ...[const SizedBox(height: 12), Text('"${d.text}"', maxLines: 3, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted, height: 1.4))],
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: WebTabs<_As>(
+              options: const {_As.expense: 'Expense', _As.income: 'Income', _As.transfer: 'Transfer'},
+              value: _as,
+              onChanged: (v) => setState(() {
+                if ((v == _As.income) != (_as == _As.income)) _cat = null;
+                _as = v;
+              }),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: _as == _As.transfer
+                ? [
+                    Expanded(
+                      child: WebSelect<String>(
+                        label: d.isIncome ? 'Into' : 'From',
+                        items: accounts,
+                        value: _account,
+                        width: double.infinity,
+                        onChanged: (v) => setState(() => _account = v),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: WebSelect<String>(
+                        label: d.isIncome ? 'From' : 'To',
+                        items: accounts,
+                        value: other,
+                        width: double.infinity,
+                        onChanged: (v) => setState(() => _other = v),
+                      ),
+                    ),
+                  ]
+                : [
+                    Expanded(
+                      child: WebSelect<String>(label: 'Category', items: cats, value: cat, width: double.infinity, onChanged: (v) => setState(() => _cat = v.isEmpty ? null : v)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: WebSelect<String>(label: 'Account', items: accounts, value: _account, width: double.infinity, onChanged: (v) => setState(() => _account = v)),
+                    ),
+                  ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              WebButton(
+                label: 'Ignore',
+                onTap: () {
+                  store.ignoreDetection(d);
+                  showToast(context, 'Ignored ${d.merchant}.');
+                },
+              ),
+              const SizedBox(width: 10),
+              WebButton(
+                label: 'Add ${_as.name}',
+                primary: true,
+                onTap: !canAdd
+                    ? null
+                    : () {
+                        if (_as == _As.transfer) {
+                          final (from, to) = d.isIncome ? (other, _account) : (_account, other);
+                          store.acceptTransfer(d, fromId: from, toId: to);
+                        } else {
+                          store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income);
+                        }
+                        showToast(context, 'Added ${d.merchant}.');
+                      },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
