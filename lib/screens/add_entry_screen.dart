@@ -335,6 +335,21 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
 
   String get _dateLabel => dayLabel(_date, pattern: 'EEE, d MMM', otherYear: 'd MMM yyyy', dated: true);
 
+  void _typeKey(String k) => setState(() => _typingFee ? _fee = applyAmountKey(_fee, k) : _amount = applyAmountKey(_amount, k));
+
+  void _clearAmount() => setState(() => _typingFee ? _fee = '' : _amount = '');
+
+  Future<void> _newCategory({Category? parent}) async {
+    _closeInputs();
+    final made = await showNewCategorySheet(context, income: _kind == EntryKind.income, parent: parent);
+    if (made != null && mounted) setState(() => _categoryId = made.id);
+  }
+
+  void _pickCategory(String id) {
+    _closeInputs();
+    setState(() => _categoryId = id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -348,7 +363,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
             _ => 'Save expense',
           };
     final fromLabel = _kind == EntryKind.income ? 'Received into' : 'Paid from';
-    final noteOpen = _noteFocus.hasFocus || _note.text.isNotEmpty;
+    final summing = _amount.contains(RegExp('[+×]')) && _value != null;
+    final main = store.mainCategory(_categoryId);
     final dateTile = _DetailTile(icon: ms('calendar_today'), swatch: c.swatch(Hue.blue), label: 'Date', value: _dateLabel, onTap: _pickDate);
 
     // Back closes the keypad first.
@@ -361,21 +377,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: Row(
-                  children: [
-                    RoundIconButton(icon: ms('close'), label: 'Close', onTap: () => Navigator.of(context).pop()),
-                    Expanded(
-                      child: Center(child: Text(widget.editing == null ? 'New entry' : 'Edit entry', style: ts(17, 700, c.text))),
-                    ),
-                    if (widget.editing == null)
-                      const SizedBox(width: 44)
-                    else
-                      RoundIconButton(icon: ms('delete'), label: 'Delete entry', foreground: c.warn, onTap: _confirmDelete),
-                  ],
-                ),
-              ),
+              _TopBar(title: widget.editing == null ? 'New entry' : 'Edit entry', onDelete: widget.editing == null ? null : _confirmDelete),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -398,20 +400,13 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                     ],
                     const SizedBox(height: 22),
                     _AmountDisplay(text: _amount, symbol: store.currency.symbol, active: _keypad && !_typingFee, onTap: _openKeypad),
-                    if ((_amount.contains(RegExp('[+×]')) && _value != null) || _showSumTip)
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(999)),
-                          child: Text(
-                            _amount.contains(RegExp('[+×]')) && _value != null
-                                ? '= ${store.money(_value!)}'
-                                : isDesktop(context)
-                                ? 'Type the amount · + and * add up · Enter saves'
-                                : 'Use + and × to add up, e.g. 1000+250',
-                            style: ts(12, 500, c.muted),
-                          ),
-                        ),
+                    if (summing || _showSumTip)
+                      _SumHint(
+                        summing
+                            ? '= ${store.money(_value!)}'
+                            : isDesktop(context)
+                            ? 'Type the amount · + and * add up · Enter saves'
+                            : 'Use + and × to add up, e.g. 1000+250',
                       ),
                     if (tr) ...[
                       const SizedBox(height: 18),
@@ -429,42 +424,14 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                       dateTile,
                     ] else ...[
                       const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          Expanded(child: Text('Category', style: ts(15, 700, c.text))),
-                          TextButton.icon(
-                            onPressed: () async {
-                              _closeInputs();
-                              final cat = await showNewCategorySheet(context, income: _kind == EntryKind.income);
-                              if (cat != null && mounted) setState(() => _categoryId = cat.id);
-                            },
-                            icon: AppIcon(ms('add'), size: 16, color: c.link),
-                            label: Text('New category', style: ts(14, 700, c.link)),
-                          ),
-                        ],
-                      ),
-                      _CategoryPages(
-                        categories: _cats,
-                        selected: store.mainCategory(_categoryId)?.id,
-                        onPick: (id) {
-                          _closeInputs();
-                          setState(() => _categoryId = id);
-                        },
-                      ),
-                      if (store.mainCategory(_categoryId) != null)
+                      _CategoryHeader(onNew: _newCategory),
+                      _CategoryPages(categories: _cats, selected: main?.id, onPick: _pickCategory),
+                      if (main != null)
                         _SubcategoryRow(
-                          main: store.mainCategory(_categoryId)!,
+                          main: main,
                           selected: _categoryId,
-                          onPick: (id) {
-                            _closeInputs();
-                            setState(() => _categoryId = id);
-                          },
-                          onAdd: () async {
-                            _closeInputs();
-                            final main = store.mainCategory(_categoryId)!;
-                            final sub = await showNewCategorySheet(context, income: _kind == EntryKind.income, parent: main);
-                            if (sub != null && mounted) setState(() => _categoryId = sub.id);
-                          },
+                          onPick: _pickCategory,
+                          onAdd: () => _newCategory(parent: main),
                         ),
                       const SizedBox(height: 16),
                       Row(
@@ -497,90 +464,158 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                         onRemove: _removeCharge,
                       ),
                     const SizedBox(height: 12),
-                    GestureDetector(
-                      key: _noteKey,
-                      onTap: () => _noteFocus.requestFocus(),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOutCubic,
-                        padding: EdgeInsets.fromLTRB(16, noteOpen ? 14 : 0, 16, noteOpen ? 10 : 0),
-                        constraints: BoxConstraints(minHeight: noteOpen ? 120 : 52),
-                        decoration: BoxDecoration(
-                          color: c.surface,
-                          borderRadius: BorderRadius.circular(noteOpen ? 22 : 26),
-                          border: Border.all(color: _noteFocus.hasFocus ? c.link : c.border, width: _noteFocus.hasFocus ? 1.5 : 1),
-                          boxShadow: c.shadow,
-                        ),
-                        child: Row(
-                          crossAxisAlignment: noteOpen ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.only(top: noteOpen ? 2 : 0),
-                              child: AppIcon(ms('edit_note'), size: 20, color: _noteFocus.hasFocus ? c.link : c.muted),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _note,
-                                focusNode: _noteFocus,
-                                minLines: noteOpen ? 3 : 1,
-                                maxLines: noteOpen ? 6 : 1,
-                                maxLength: 300,
-                                textCapitalization: TextCapitalization.sentences,
-                                onChanged: (_) => setState(() {}),
-                                style: ts(15, 500, c.text, height: 1.4),
-                                decoration: InputDecoration(
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  counterText: '',
-                                  contentPadding: EdgeInsets.zero,
-                                  hintText: noteOpen ? 'What was it for? Who with?' : 'Add a note',
-                                  hintStyle: ts(15, 500, c.muted, height: 1.4),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    _NoteField(key: _noteKey, controller: _note, focus: _noteFocus, onChanged: () => setState(() {})),
                   ],
                 ),
               ),
               // Desktop: the keyboard types the amount (Enter saves).
               if (isDesktop(context)) ...[
-                AmountKeypad(
-                  showPad: false,
-                  onKey: (k) => setState(() => _typingFee ? _fee = applyAmountKey(_fee, k) : _amount = applyAmountKey(_amount, k)),
-                  onClear: () => setState(() => _typingFee ? _fee = '' : _amount = ''),
-                  onDone: () => _typingFee ? _closeInputs() : (_valid ? _save() : null),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: PillButton(label: saveLabel, height: 58, onTap: _valid ? _save : null),
-                  ),
-                ),
+                AmountKeypad(showPad: false, onKey: _typeKey, onClear: _clearAmount, onDone: () => _typingFee ? _closeInputs() : (_valid ? _save() : null)),
+                _SaveButton(label: saveLabel, onTap: _valid ? _save : null),
               ] else if (_keypad)
-                AmountKeypad(
-                  onKey: (k) => setState(() => _typingFee ? _fee = applyAmountKey(_fee, k) : _amount = applyAmountKey(_amount, k)),
-                  onClear: () => setState(() => _typingFee ? _fee = '' : _amount = ''),
-                  onDone: _closeInputs,
-                )
+                AmountKeypad(onKey: _typeKey, onClear: _clearAmount, onDone: _closeInputs)
               else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: PillButton(label: saveLabel, height: 58, onTap: _valid ? _save : null),
-                  ),
-                ),
+                _SaveButton(label: saveLabel, onTap: _valid ? _save : null),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.title, required this.onDelete});
+  final String title;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Row(
+        children: [
+          RoundIconButton(icon: ms('close'), label: 'Close', onTap: () => Navigator.of(context).pop()),
+          Expanded(
+            child: Center(child: Text(title, style: ts(17, 700, c.text))),
+          ),
+          if (onDelete case final delete?) RoundIconButton(icon: ms('delete'), label: 'Delete entry', foreground: c.warn, onTap: delete) else const SizedBox(width: 44),
+        ],
+      ),
+    );
+  }
+}
+
+class _SumHint extends StatelessWidget {
+  const _SumHint(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: ts(12, 500, c.muted)),
+      ),
+    );
+  }
+}
+
+class _CategoryHeader extends StatelessWidget {
+  const _CategoryHeader({required this.onNew});
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        Expanded(child: Text('Category', style: ts(15, 700, c.text))),
+        TextButton.icon(
+          onPressed: onNew,
+          icon: AppIcon(ms('add'), size: 16, color: c.link),
+          label: Text('New category', style: ts(14, 700, c.link)),
+        ),
+      ],
+    );
+  }
+}
+
+/// One line until it has focus or text, then a few lines.
+class _NoteField extends StatelessWidget {
+  const _NoteField({super.key, required this.controller, required this.focus, required this.onChanged});
+  final TextEditingController controller;
+  final FocusNode focus;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final open = focus.hasFocus || controller.text.isNotEmpty;
+    return GestureDetector(
+      onTap: focus.requestFocus,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.fromLTRB(16, open ? 14 : 0, 16, open ? 10 : 0),
+        constraints: BoxConstraints(minHeight: open ? 120 : 52),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(open ? 22 : 26),
+          border: Border.all(color: focus.hasFocus ? c.link : c.border, width: focus.hasFocus ? 1.5 : 1),
+          boxShadow: c.shadow,
+        ),
+        child: Row(
+          crossAxisAlignment: open ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: open ? 2 : 0),
+              child: AppIcon(ms('edit_note'), size: 20, color: focus.hasFocus ? c.link : c.muted),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: controller,
+                focusNode: focus,
+                minLines: open ? 3 : 1,
+                maxLines: open ? 6 : 1,
+                maxLength: 300,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => onChanged(),
+                style: ts(15, 500, c.text, height: 1.4),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  isDense: true,
+                  counterText: '',
+                  contentPadding: EdgeInsets.zero,
+                  hintText: open ? 'What was it for? Who with?' : 'Add a note',
+                  hintStyle: ts(15, 500, c.muted, height: 1.4),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+    child: SizedBox(
+      width: double.infinity,
+      child: PillButton(label: label, height: 58, onTap: onTap),
+    ),
+  );
 }
 
 class _PartyField extends StatelessWidget {

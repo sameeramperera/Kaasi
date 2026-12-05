@@ -204,6 +204,25 @@ class _DetectionCardState extends State<_DetectionCard> {
     );
   }
 
+  void _flip(bool income, bool toIncome) => setState(() {
+    _transfer = false;
+    _income = toIncome;
+    if (toIncome != income) {
+      _pick = null;
+      _none = false;
+    }
+  });
+
+  void _tapCategory(Category? chosenMain, Category cat) => setState(() {
+    if (chosenMain?.id == cat.id) {
+      _none = true;
+      _pick = null;
+    } else {
+      _none = false;
+      _pick = cat.id;
+    }
+  });
+
   @override
   Widget build(BuildContext context) {
     final store = context.watch<KasiStore>();
@@ -220,88 +239,33 @@ class _DetectionCardState extends State<_DetectionCard> {
     final picked = store.category(chosen);
     final sw = c.swatch(picked?.hue ?? (income ? Hue.green : Hue.gray));
 
-    Widget pill({required Widget child, required VoidCallback onTap, bool on = false}) => Material(
-      color: on ? c.accentTint : c.surface2,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-          child: Center(widthFactor: 1, child: child),
-        ),
-      ),
-    );
-
     // The message's account is where money left, or arrived for a "credited" message.
     final others = store.moneyAccounts.where((a) => a.id != accountId).toList();
     final otherId = _other ?? (others.isEmpty ? accountId : others.first.id);
     final fromId = d.isIncome ? otherId : accountId, toId = d.isIncome ? accountId : otherId;
 
-    Widget accountPill(String id, String title, void Function(String) onPick) {
-      final a = store.accounts.where((x) => x.id == id).firstOrNull;
-      return pill(
-        onTap: () async {
-          final picked = await showAccountPicker(context, title: title, current: id);
-          if (picked != null) setState(() => onPick(picked));
-        },
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (a != null) ...[AppIcon(a.icon, size: 15, color: c.swatch(a.hue).fg), const SizedBox(width: 6)],
-            Flexible(
-              child: Text(a?.name ?? 'Account', style: ts(13, 700, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            const SizedBox(width: 2),
-            AppIcon(ms('keyboard_arrow_down'), size: 16, color: c.muted),
-          ],
-        ),
-      );
-    }
-
-    Widget transferPill() {
-      final col = _transfer ? c.link : c.muted;
-      return pill(
-        on: _transfer,
-        onTap: () => setState(() => _transfer = true),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(ms('swap_horiz'), size: 14, color: col),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text('Transfer', style: ts(13, 700, col), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-      );
-    }
-
     Widget direction(bool inn) {
       final on = !_transfer && income == inn;
-      final col = on ? (inn ? c.pos : c.link) : c.muted;
-      return pill(
+      return _Pill(
         on: on,
-        onTap: () => setState(() {
-          _transfer = false;
-          _income = inn;
-          if (inn != income) {
-            _pick = null;
-            _none = false;
-          }
-        }),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(ms(inn ? 'south_west' : 'north_east'), size: 14, color: col),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(inn ? 'In' : 'Out', style: ts(13, 700, col), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
+        onTap: () => _flip(income, inn),
+        child: _PillLabel(icon: inn ? 'south_west' : 'north_east', label: inn ? 'In' : 'Out', color: on ? (inn ? c.pos : c.link) : c.muted),
       );
     }
+
+    final VoidCallback? add = _transfer
+        ? (fromId == toId
+              ? null
+              : () {
+                  store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
+                  showToast(context, 'Transfer added.');
+                })
+        : chosen == null
+        ? null
+        : () {
+            store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
+            showToast(context, '$_merchant added.');
+          };
 
     return KasiCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
@@ -309,42 +273,14 @@ class _DetectionCardState extends State<_DetectionCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: sw.bg, shape: BoxShape.circle),
-                alignment: Alignment.center,
-                child: AppIcon(_transfer ? ms('swap_horiz') : (picked?.icon ?? ms(income ? 'south_west' : 'north_east')), size: 22, color: _transfer ? c.link : sw.fg),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _edit(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_merchant, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 2),
-                      Text('${d.source} · ${_when(d.at, store)}', style: ts(12, 500, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => _edit(),
-                tooltip: 'Edit name and amount',
-                icon: AppIcon(ms('edit'), size: 20, color: c.muted),
-              ),
-              IconButton(
-                onPressed: () => _more(store, d),
-                tooltip: 'More',
-                icon: AppIcon(ms('more_horiz'), size: 22, color: c.muted),
-              ),
-            ],
+          _Header(
+            icon: _transfer ? ms('swap_horiz') : (picked?.icon ?? ms(income ? 'south_west' : 'north_east')),
+            iconColor: _transfer ? c.link : sw.fg,
+            background: sw.bg,
+            title: _merchant,
+            subtitle: '${d.source} · ${_when(d.at, store)}',
+            onEdit: _edit,
+            onMore: () => _more(store, d),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -353,7 +289,7 @@ class _DetectionCardState extends State<_DetectionCard> {
               children: [
                 const SizedBox(height: 12),
                 GestureDetector(
-                  onTap: () => _edit(),
+                  onTap: _edit,
                   child: Text(
                     _transfer ? store.money(_value) : '${income ? '+' : '−'}${store.money(_value)}',
                     style: ts(30, 800, _transfer ? c.text : (income ? c.pos : _red(c)), spacing: -0.8),
@@ -374,7 +310,13 @@ class _DetectionCardState extends State<_DetectionCard> {
                     const SizedBox(width: 6),
                     Expanded(child: direction(true)),
                     const SizedBox(width: 6),
-                    Expanded(child: transferPill()),
+                    Expanded(
+                      child: _Pill(
+                        on: _transfer,
+                        onTap: () => setState(() => _transfer = true),
+                        child: _PillLabel(icon: 'swap_horiz', label: 'Transfer', color: _transfer ? c.link : c.muted),
+                      ),
+                    ),
                   ],
                 ),
                 if (!_transfer) ...[
@@ -383,7 +325,9 @@ class _DetectionCardState extends State<_DetectionCard> {
                     children: [
                       Text(income ? 'Received into' : 'Paid from', style: ts(13, 600, c.muted)),
                       const SizedBox(width: 8),
-                      Flexible(child: accountPill(accountId, income ? 'Received into' : 'Paid from', (id) => _account = id)),
+                      Flexible(
+                        child: _AccountPill(id: accountId, title: income ? 'Received into' : 'Paid from', onPick: (id) => setState(() => _account = id)),
+                      ),
                     ],
                   ),
                 ],
@@ -391,12 +335,16 @@ class _DetectionCardState extends State<_DetectionCard> {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      Flexible(child: accountPill(fromId, 'Move from', (id) => d.isIncome ? _other = id : _account = id)),
+                      Flexible(
+                        child: _AccountPill(id: fromId, title: 'Move from', onPick: (id) => setState(() => d.isIncome ? _other = id : _account = id)),
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: AppIcon(ms('arrow_forward'), size: 18, color: c.muted),
                       ),
-                      Flexible(child: accountPill(toId, 'Move to', (id) => d.isIncome ? _account = id : _other = id)),
+                      Flexible(
+                        child: _AccountPill(id: toId, title: 'Move to', onPick: (id) => setState(() => d.isIncome ? _account = id : _other = id)),
+                      ),
                     ],
                   ),
                   if (fromId == toId)
@@ -409,94 +357,227 @@ class _DetectionCardState extends State<_DetectionCard> {
                 _chargeRow(c, store, income),
                 if (!_transfer) ...[
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Text('Category', style: ts(13, 700, c.text)),
-                      const SizedBox(width: 8),
-                      if (suggested != null && _pick == null && !_none) ...[
-                        AppIcon(ms(d.reason?.startsWith('You') == true ? 'history' : 'star_shine'), size: 13, color: c.link),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(d.reason ?? 'Suggested', style: ts(12, 600, c.link), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        ),
-                      ] else if (chosen == null)
-                        Expanded(child: Text('Pick one to add it', style: ts(12, 600, c.muted))),
-                    ],
-                  ),
+                  _CategoryHint(reason: suggested != null && _pick == null && !_none ? (d.reason ?? 'Suggested') : null, nothingChosen: chosen == null),
                   const SizedBox(height: 10),
                 ],
               ],
             ),
           ),
-          if (!_transfer)
-            _BubblePages(
-              categories: cats,
-              selected: chosenMain?.id,
-              onTap: (cat) => setState(() {
-                if (chosenMain?.id == cat.id) {
-                  _none = true;
-                  _pick = null;
-                } else {
-                  _none = false;
-                  _pick = cat.id;
-                }
-              }),
-            ),
-          if (subs.isNotEmpty && !_transfer)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 10, 8, 0),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  ChoiceChipPill(label: 'Just ${chosenMain!.name}', selected: chosen == chosenMain.id, onTap: () => setState(() => _pick = chosenMain.id)),
-                  for (final sub in subs)
-                    ChoiceChipPill(label: sub.name, selected: chosen == sub.id, onTap: () => setState(() => _pick = chosen == sub.id ? chosenMain.id : sub.id)),
-                ],
-              ),
-            ),
+          if (!_transfer) _BubblePages(categories: cats, selected: chosenMain?.id, onTap: (cat) => _tapCategory(chosenMain, cat)),
+          if (subs.isNotEmpty && !_transfer) _SubChips(main: chosenMain!, subs: subs, chosen: chosen, onPick: (id) => setState(() => _pick = id)),
           const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Row(
+          _Actions(addLabel: _transfer ? 'Add transfer' : (income ? 'Add income' : 'Add expense'), onAdd: add, onIgnore: () => store.ignoreDetection(d)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.icon, required this.iconColor, required this.background, required this.title, required this.subtitle, required this.onEdit, required this.onMore});
+  final String icon;
+  final Color iconColor;
+  final Color background;
+  final String title;
+  final String subtitle;
+  final VoidCallback onEdit;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: AppIcon(icon, size: 22, color: iconColor),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onEdit,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Material(
-                    color: _red(c).withValues(alpha: 0.12),
-                    shape: const StadiumBorder(),
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: () => store.ignoreDetection(d),
-                      child: SizedBox(
-                        height: 48,
-                        child: Center(child: Text('Ignore', style: ts(15, 700, _red(c)))),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: PillButton(
-                    label: _transfer ? 'Add transfer' : (income ? 'Add income' : 'Add expense'),
-                    height: 48,
-                    onTap: _transfer
-                        ? (fromId == toId
-                              ? null
-                              : () {
-                                  store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
-                                  showToast(context, 'Transfer added.');
-                                })
-                        : chosen == null
-                        ? null
-                        : () {
-                            store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
-                            showToast(context, '$_merchant added.');
-                          },
-                  ),
-                ),
+                Text(title, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(subtitle, style: ts(12, 500, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
+          ),
+        ),
+        IconButton(
+          onPressed: onEdit,
+          tooltip: 'Edit name and amount',
+          icon: AppIcon(ms('edit'), size: 20, color: c.muted),
+        ),
+        IconButton(
+          onPressed: onMore,
+          tooltip: 'More',
+          icon: AppIcon(ms('more_horiz'), size: 22, color: c.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.child, required this.onTap, this.on = false});
+  final Widget child;
+  final VoidCallback onTap;
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Material(
+      color: on ? c.accentTint : c.surface2,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+          child: Center(widthFactor: 1, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillLabel extends StatelessWidget {
+  const _PillLabel({required this.icon, required this.label, required this.color});
+  final String icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AppIcon(ms(icon), size: 14, color: color),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(label, style: ts(13, 700, color), maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+    ],
+  );
+}
+
+class _AccountPill extends StatelessWidget {
+  const _AccountPill({required this.id, required this.title, required this.onPick});
+  final String id;
+  final String title;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final a = context.watch<KasiStore>().accounts.where((x) => x.id == id).firstOrNull;
+    return _Pill(
+      onTap: () async {
+        final picked = await showAccountPicker(context, title: title, current: id);
+        if (picked != null) onPick(picked);
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (a != null) ...[AppIcon(a.icon, size: 15, color: c.swatch(a.hue).fg), const SizedBox(width: 6)],
+          Flexible(
+            child: Text(a?.name ?? 'Account', style: ts(13, 700, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 2),
+          AppIcon(ms('keyboard_arrow_down'), size: 16, color: c.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// [reason] is shown while the suggested category is still the pick.
+class _CategoryHint extends StatelessWidget {
+  const _CategoryHint({required this.reason, required this.nothingChosen});
+  final String? reason;
+  final bool nothingChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Row(
+      children: [
+        Text('Category', style: ts(13, 700, c.text)),
+        const SizedBox(width: 8),
+        if (reason case final why?) ...[
+          AppIcon(ms(why.startsWith('You') ? 'history' : 'star_shine'), size: 13, color: c.link),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(why, style: ts(12, 600, c.link), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ] else if (nothingChosen)
+          Expanded(child: Text('Pick one to add it', style: ts(12, 600, c.muted))),
+      ],
+    );
+  }
+}
+
+/// Tapping the chosen sub-category again goes back to just the main one.
+class _SubChips extends StatelessWidget {
+  const _SubChips({required this.main, required this.subs, required this.chosen, required this.onPick});
+  final Category main;
+  final List<Category> subs;
+  final String? chosen;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(0, 10, 8, 0),
+    child: Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        ChoiceChipPill(label: 'Just ${main.name}', selected: chosen == main.id, onTap: () => onPick(main.id)),
+        for (final sub in subs) ChoiceChipPill(label: sub.name, selected: chosen == sub.id, onTap: () => onPick(chosen == sub.id ? main.id : sub.id)),
+      ],
+    ),
+  );
+}
+
+class _Actions extends StatelessWidget {
+  const _Actions({required this.addLabel, required this.onAdd, required this.onIgnore});
+  final String addLabel;
+  final VoidCallback? onAdd;
+  final VoidCallback onIgnore;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Material(
+              color: _red(c).withValues(alpha: 0.12),
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onIgnore,
+                child: SizedBox(
+                  height: 48,
+                  child: Center(child: Text('Ignore', style: ts(15, 700, _red(c)))),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: PillButton(label: addLabel, height: 48, onTap: onAdd),
           ),
         ],
       ),
@@ -504,7 +585,6 @@ class _DetectionCardState extends State<_DetectionCard> {
   }
 }
 
-/// Pops the fixed name and amount.
 class _EditPayment extends StatefulWidget {
   const _EditPayment({required this.label, required this.name, required this.amount});
   final String label;
