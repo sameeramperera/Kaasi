@@ -614,7 +614,6 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
             ),
             if (credit) ...[
               const SizedBox(height: 14),
-              // Day of the month the payment is due.
               Material(
                 color: Colors.transparent,
                 shape: RoundedRectangleBorder(

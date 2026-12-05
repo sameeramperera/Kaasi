@@ -114,7 +114,7 @@ void main() {
       expect(s.loanNameSuggestions(''), isEmpty);
       s.addLoan(person: 'Dilani', amount: 1000, lent: true, accountId: 'cash');
       final id = s.accounts.lastWhere((a) => a.isLoan).id;
-      s.settleLoan(id);
+      s.repayLoan(id, 1000);
       expect(s.accounts.any((a) => a.isLoan), isFalse);
       expect(s.loanNameSuggestions(''), ['Dilani'], reason: 'kept after the loan is paid back');
       expect(s.loanNameSuggestions('dil'), ['Dilani']);

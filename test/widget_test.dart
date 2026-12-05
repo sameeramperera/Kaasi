@@ -41,7 +41,7 @@ void main() {
       s.addLoan(person: 'Amal', amount: 2000, lent: true, accountId: 'cash');
       expect(s.netWorth, closeTo(net, 0.001));
       final loan = s.accounts.lastWhere((a) => a.isLoan);
-      s.settleLoan(loan.id);
+      s.repayLoan(loan.id, 2000);
       expect(s.accounts.contains(loan), isFalse);
       expect(s.netWorth, closeTo(net, 0.001));
     });

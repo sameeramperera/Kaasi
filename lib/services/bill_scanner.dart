@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -20,8 +19,6 @@ Future<ScannedBill?> scanBill({void Function()? onReading}) async {
     final path = images.first;
     onReading?.call();
     final lines = await readTextRows(path);
-    // Debug builds only.
-    if (kDebugMode) debugPrint('Kasi bill lines:\n${lines.join('\n')}');
     return ScannedBill(imagePath: path, lines: lines, reading: readBill(lines));
   } on PlatformException catch (e) {
     // Backing out of the scanner arrives as an error.
