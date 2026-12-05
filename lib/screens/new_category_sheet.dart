@@ -117,6 +117,22 @@ class _NewCategoryState extends State<_NewCategory> {
     Navigator.of(context).pop(cat);
   }
 
+  Future<void> _delete() async {
+    final store = context.read<KasiStore>();
+    final e = widget.editing!;
+    final subs = e.isSub ? 0 : store.subcategoriesOf(e.id, archived: true).length;
+    final ok = await confirmAction(
+      context,
+      title: 'Delete ${e.name}?',
+      message: subs == 0 ? 'No entries use it. It will be removed for good.' : 'No entries use it. Its ${subs == 1 ? 'sub-category' : '$subs sub-categories'} will be removed too.',
+      action: 'Delete',
+    );
+    if (!ok || !mounted) return;
+    store.deleteCategory(e.id);
+    Navigator.of(context).pop();
+    showToast(context, '${e.name} deleted.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -237,19 +253,34 @@ class _NewCategoryState extends State<_NewCategory> {
           const SizedBox(height: 6),
           if (KasiStore.lockedCategories.contains(widget.editing!.id))
             Center(child: Text('The app uses ${widget.editing!.name}, so it stays.', style: ts(12, 600, c.muted)))
-          else
-            Center(
-              child: TextButton.icon(
-                onPressed: () {
-                  final e = widget.editing!;
-                  store.setCategoryArchived(e.id, true);
-                  Navigator.of(context).pop();
-                  showToast(context, '${e.name} archived. Its entries keep it.');
-                },
-                icon: AppIcon(ms('inventory_2'), size: 16, color: c.warn),
-                label: Text('Archive', style: ts(14, 700, c.warn)),
-              ),
+          else ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (!widget.editing!.archived)
+                  TextButton.icon(
+                    onPressed: () {
+                      final e = widget.editing!;
+                      store.setCategoryArchived(e.id, true);
+                      Navigator.of(context).pop();
+                      showToast(context, '${e.name} archived. Its entries keep it.');
+                    },
+                    icon: AppIcon(ms('inventory_2'), size: 16, color: c.warn),
+                    label: Text('Archive', style: ts(14, 700, c.warn)),
+                  ),
+                if (store.categoryDeleteProblem(widget.editing!.id) == null)
+                  TextButton.icon(
+                    onPressed: _delete,
+                    icon: AppIcon(ms('delete'), size: 16, color: c.warn),
+                    label: Text('Delete', style: ts(14, 700, c.warn)),
+                  ),
+              ],
             ),
+            if (store.categoryDeleteProblem(widget.editing!.id) case final why?)
+              Center(
+                child: Text(why, textAlign: TextAlign.center, style: ts(12, 600, c.muted)),
+              ),
+          ],
         ],
       ],
     );

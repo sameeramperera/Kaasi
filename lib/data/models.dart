@@ -16,7 +16,7 @@ extension AccountGroupLabel on AccountGroup {
 }
 
 class Category {
-  const Category({required this.id, required this.name, required this.icon, required this.hue, this.isIncome = false, this.parentId, this.archived = false});
+  const Category({required this.id, required this.name, required this.icon, required this.hue, this.isIncome = false, this.parentId, this.archived = false, this.deleted = false});
   final String id;
   final String name;
   final String icon;
@@ -29,8 +29,19 @@ class Category {
 
   final bool archived;
 
-  Category copyWith({String? name, String? icon, Hue? hue, bool? archived}) =>
-      Category(id: id, name: name ?? this.name, icon: icon ?? this.icon, hue: hue ?? this.hue, isIncome: isIncome, parentId: parentId, archived: archived ?? this.archived);
+  /// Kept as a marker so a deleted built-in stays gone.
+  final bool deleted;
+
+  Category copyWith({String? name, String? icon, Hue? hue, bool? archived, bool? deleted}) => Category(
+    id: id,
+    name: name ?? this.name,
+    icon: icon ?? this.icon,
+    hue: hue ?? this.hue,
+    isIncome: isIncome,
+    parentId: parentId,
+    archived: archived ?? this.archived,
+    deleted: deleted ?? this.deleted,
+  );
 }
 
 class Account {

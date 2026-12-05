@@ -57,6 +57,30 @@ void main() {
     expect(s.detections, isEmpty);
   });
 
+  test('the name and amount can be fixed before adding', () {
+    final s = KasiStore();
+    s.detections.clear();
+    s.importNotices([note('n', 'Bank', 'Payment of USD 20.00 to JOHN'), note('m', 'Bank', 'Payment of USD 50.00 to JANE')]);
+    final before = s.account('main').balance;
+    s.acceptDetection(s.detections.firstWhere((d) => d.id == 'n'), categoryId: 'food', accountId: 'main', title: '  Corner cafe ', amount: 18.5);
+    expect(s.entries.last.title, 'Corner cafe');
+    expect(s.entries.last.amount, 18.5);
+    expect(s.account('main').balance, before - 18.5);
+    // A blank name keeps the one from the message.
+    s.acceptDetection(s.detections.single, categoryId: 'food', accountId: 'main', title: ' ', amount: 40);
+    expect(s.entries.last.title, 'Jane');
+    expect(s.entries.last.amount, 40);
+  });
+
+  test('a transfer from Review can carry a fixed amount', () {
+    final s = KasiStore();
+    s.detections.clear();
+    s.importNotices([note('t', 'Bank', 'Payment of USD 20.00 to JOHN')]);
+    s.acceptTransfer(s.detections.single, fromId: 'main', toId: 'savings', amount: 25);
+    expect(s.entries.last.kind, EntryKind.transfer);
+    expect(s.entries.last.amount, 25);
+  });
+
   test('a muted app is never read again', () {
     final s = KasiStore();
     s.detections.clear();
