@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kasi/widgets/app_icon.dart';
 
@@ -378,6 +379,22 @@ void showToast(BuildContext context, String message) {
         ),
       ),
     );
+}
+
+/// An amount for a text field: 1250 stays 1250, 18.5 becomes 18.50.
+String plainAmount(double v, {int decimals = 2}) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(decimals);
+
+bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+bool isToday(DateTime d) => _sameDay(d, DateTime.now());
+
+/// "Today", "Yesterday", or the date in [pattern] ([otherYear] for a date in another year). With [dated], Today
+/// and Yesterday are followed by the short date.
+String dayLabel(DateTime date, {String pattern = 'd MMM', String? otherYear, bool dated = false}) {
+  final now = DateTime.now();
+  final word = isToday(date) ? 'Today' : (_sameDay(date, DateTime(now.year, now.month, now.day - 1)) ? 'Yesterday' : null);
+  if (word != null) return dated ? '$word, ${DateFormat('d MMM').format(date)}' : word;
+  return DateFormat(otherYear != null && date.year != now.year ? otherYear : pattern).format(date);
 }
 
 String groupDigits(String raw) {

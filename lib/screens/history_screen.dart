@@ -188,12 +188,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     final total = _Totals()..addAll(list);
 
-    final today = DateTime(now.year, now.month, now.day);
-    String dayLabel(DateTime d) {
-      if (d == today) return 'Today';
-      if (d == today.subtract(const Duration(days: 1))) return 'Yesterday';
-      return DateFormat('EEEE, d MMMM').format(d);
-    }
+    String day(DateTime d) => dayLabel(d, pattern: 'EEEE, d MMMM');
 
     String many(Set<String> ids, String noun, String Function(String) name) => ids.isEmpty ? noun : (ids.length == 1 ? name(ids.first) : '${ids.length} ${noun.toLowerCase()}s');
     final accountName = {for (final a in store.accounts) a.id: a.name};
@@ -303,7 +298,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _GroupHeader(label: dayLabel(key), totals: _Totals()..addAll(group)),
+                            _GroupHeader(label: day(key), totals: _Totals()..addAll(group)),
                             KasiCard(
                               padding: EdgeInsets.zero,
                               radius: 24,

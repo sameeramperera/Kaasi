@@ -29,7 +29,7 @@ class _EntryDialog extends StatefulWidget {
 class _EntryDialogState extends State<_EntryDialog> {
   late final KasiStore _store = context.read<KasiStore>();
   late EntryKind _kind = widget.kind;
-  late final _amount = TextEditingController(text: widget.editing == null ? '' : groupDigits(_plain(widget.editing!.amount)));
+  late final _amount = TextEditingController(text: widget.editing == null ? '' : groupDigits(plainAmount(widget.editing!.amount)));
   // A title that is only the category's name was never typed, so it isn't shown.
   late final _title = TextEditingController(
     text: widget.editing == null || widget.editing!.title == _store.category(widget.editing!.categoryId)?.name ? '' : widget.editing!.title,
@@ -40,8 +40,6 @@ class _EntryDialogState extends State<_EntryDialog> {
   late String _to = widget.editing?.toAccountId ?? _store.defaultAccountId(1);
   late String? _cat = widget.editing?.categoryId;
   late DateTime _date = widget.editing?.date ?? DateTime.now();
-
-  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   @override
   void dispose() {
@@ -140,58 +138,13 @@ class _EntryDialogState extends State<_EntryDialog> {
       EntryKind.transfer => 'transfer',
       _ => 'expense',
     };
-    Widget field(String label, Widget child) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [WebLabel(label), const SizedBox(height: 6), child]);
     final income = _kind == EntryKind.income;
-    final hints = !_transfer && _titleFocus.hasFocus ? store.partySuggestions(_title.text, income: income) : const <String>[];
 
     final form = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!_transfer) ...[
-          field(
-            income ? 'Received from' : 'Paid to',
-            Focus(
-              onFocusChange: (_) => setState(() {}),
-              child: TextField(
-                controller: _title,
-                focusNode: _titleFocus,
-                maxLength: 40,
-                textCapitalization: TextCapitalization.words,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                style: ts(14, 600, c.text),
-                decoration: webInput(context, hint: income ? 'Person or company' : 'Shop or person').copyWith(counterText: ''),
-              ),
-            ),
-          ),
-          if (hints.isNotEmpty)
-            // Inside the field's tap region, so a click doesn't close it first.
-            TextFieldTapRegion(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final h in hints)
-                      ChoiceChipPill(
-                        label: h,
-                        selected: false,
-                        onTap: () => setState(() {
-                          _title.value = TextEditingValue(
-                            text: h,
-                            selection: TextSelection.collapsed(offset: h.length),
-                          );
-                          FocusScope.of(context).nextFocus();
-                        }),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 14),
-        ],
-        field(
+        if (!_transfer) ...[_PartyField(controller: _title, focus: _titleFocus, income: income), const SizedBox(height: 14)],
+        _Field(
           'Amount',
           TextField(
             controller: _amount,
@@ -214,8 +167,8 @@ class _EntryDialogState extends State<_EntryDialog> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: field(
-                _transfer ? 'From' : (_kind == EntryKind.income ? 'Received into' : 'Paid from'),
+              child: _Field(
+                _transfer ? 'From' : (income ? 'Received into' : 'Paid from'),
                 WebSelect<String>(
                   items: accounts,
                   value: _from,
@@ -225,38 +178,9 @@ class _EntryDialogState extends State<_EntryDialog> {
               ),
             ),
             if (_transfer) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: SizedBox(
-                  height: 44,
-                  child: Center(
-                    child: Tooltip(
-                      message: 'Swap From and To',
-                      child: Material(
-                        color: c.surface2,
-                        shape: CircleBorder(side: BorderSide(color: c.border)),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _swap,
-                          child: SizedBox(
-                            width: 34,
-                            height: 34,
-                            child: Center(
-                              child: AnimatedRotation(
-                                turns: _swaps / 2,
-                                duration: const Duration(milliseconds: 250),
-                                child: AppIcon(ms('swap_horiz'), size: 18, color: c.link),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _SwapButton(turns: _swaps / 2, onTap: _swap),
               Expanded(
-                child: field(
+                child: _Field(
                   'To',
                   WebSelect<String>(
                     items: accounts,
@@ -275,32 +199,10 @@ class _EntryDialogState extends State<_EntryDialog> {
             child: Text('Pick two different accounts.', style: ts(12, 600, c.warn)),
           ),
         const SizedBox(height: 14),
-        field(
-          'Date',
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: _pickDate,
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.border),
-              ),
-              child: Row(
-                children: [
-                  AppIcon(ms('calendar_today'), size: 16, color: c.muted),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('${DateFormat('EEE, d MMM yyyy').format(_date)} · ${store.time(_date)}', style: ts(14, 600, c.text))),
-                ],
-              ),
-            ),
-          ),
-        ),
+        _Field('Date', _DateField(date: _date, onTap: _pickDate)),
         if (_transfer) ...[
           const SizedBox(height: 14),
-          field(
+          _Field(
             'Description',
             TextField(
               controller: _title,
@@ -310,7 +212,7 @@ class _EntryDialogState extends State<_EntryDialog> {
           ),
         ],
         const SizedBox(height: 14),
-        field(
+        _Field(
           'Note',
           TextField(
             controller: _note,
@@ -331,25 +233,7 @@ class _EntryDialogState extends State<_EntryDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 18, 18, 18),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: c.border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(child: Text(widget.editing == null ? 'New entry' : 'Edit entry', style: ts(18, 800, c.text))),
-                  WebTabs<EntryKind>(options: const {EntryKind.expense: 'Expense', EntryKind.income: 'Income', EntryKind.transfer: 'Transfer'}, value: _kind, onChanged: _setKind),
-                  const SizedBox(width: 12),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: IconButton.styleFrom(side: BorderSide(color: c.border)),
-                    icon: AppIcon(ms('close'), size: 18, color: c.text),
-                  ),
-                ],
-              ),
-            ),
+            _DialogHeader(title: widget.editing == null ? 'New entry' : 'Edit entry', kind: _kind, onKind: _setKind),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -357,7 +241,7 @@ class _EntryDialogState extends State<_EntryDialog> {
                     ? form
                     : LayoutBuilder(
                         builder: (_, box) {
-                          final cats = _CategoryPicker(income: _kind == EntryKind.income, value: _cat, onChanged: (id) => setState(() => _cat = id));
+                          final cats = _CategoryPicker(income: income, value: _cat, onChanged: (id) => setState(() => _cat = id));
                           if (box.maxWidth < 680) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [form, const SizedBox(height: 20), cats]);
                           return Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,26 +255,215 @@ class _EntryDialogState extends State<_EntryDialog> {
                       ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: c.border)),
-              ),
-              child: Row(
-                children: [
-                  if (widget.editing != null) WebButton(label: 'Delete', icon: 'delete', danger: true, onTap: _delete),
-                  const Spacer(),
-                  WebButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
-                  const SizedBox(width: 10),
-                  WebButton(label: widget.editing == null ? 'Save $kindName' : 'Save changes', primary: true, onTap: _valid ? _save : null),
-                ],
-              ),
-            ),
+            _DialogFooter(saveLabel: widget.editing == null ? 'Save $kindName' : 'Save changes', onSave: _valid ? _save : null, onDelete: widget.editing == null ? null : _delete),
           ],
         ),
       ),
     );
   }
+}
+
+class _Field extends StatelessWidget {
+  const _Field(this.label, this.child);
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [WebLabel(label), const SizedBox(height: 6), child]);
+}
+
+/// "Paid to" / "Received from", with names used before while it has focus.
+class _PartyField extends StatefulWidget {
+  const _PartyField({required this.controller, required this.focus, required this.income});
+  final TextEditingController controller;
+  final FocusNode focus;
+  final bool income;
+
+  @override
+  State<_PartyField> createState() => _PartyFieldState();
+}
+
+class _PartyFieldState extends State<_PartyField> {
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = context.watch<KasiStore>();
+    final hints = widget.focus.hasFocus ? store.partySuggestions(widget.controller.text, income: widget.income) : const <String>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Field(
+          widget.income ? 'Received from' : 'Paid to',
+          Focus(
+            onFocusChange: (_) => setState(() {}),
+            child: TextField(
+              controller: widget.controller,
+              focusNode: widget.focus,
+              maxLength: 40,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+              style: ts(14, 600, c.text),
+              decoration: webInput(context, hint: widget.income ? 'Person or company' : 'Shop or person').copyWith(counterText: ''),
+            ),
+          ),
+        ),
+        if (hints.isNotEmpty)
+          // Inside the field's tap region, so a click doesn't close it first.
+          TextFieldTapRegion(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final h in hints)
+                    ChoiceChipPill(
+                      label: h,
+                      selected: false,
+                      onTap: () => setState(() {
+                        widget.controller.value = TextEditingValue(
+                          text: h,
+                          selection: TextSelection.collapsed(offset: h.length),
+                        );
+                        FocusScope.of(context).nextFocus();
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SwapButton extends StatelessWidget {
+  const _SwapButton({required this.turns, required this.onTap});
+  final double turns;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: Tooltip(
+            message: 'Swap From and To',
+            child: Material(
+              color: c.surface2,
+              shape: CircleBorder(side: BorderSide(color: c.border)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Center(
+                    child: AnimatedRotation(
+                      turns: turns,
+                      duration: const Duration(milliseconds: 250),
+                      child: AppIcon(ms('swap_horiz'), size: 18, color: c.link),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DateField extends StatelessWidget {
+  const _DateField({required this.date, required this.onTap});
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = context.watch<KasiStore>();
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: c.border),
+        ),
+        child: Row(
+          children: [
+            AppIcon(ms('calendar_today'), size: 16, color: c.muted),
+            const SizedBox(width: 10),
+            Expanded(child: Text('${DateFormat('EEE, d MMM yyyy').format(date)} · ${store.time(date)}', style: ts(14, 600, c.text))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DialogHeader extends StatelessWidget {
+  const _DialogHeader({required this.title, required this.kind, required this.onKind});
+  final String title;
+  final EntryKind kind;
+  final ValueChanged<EntryKind> onKind;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 18, 18, 18),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: ts(18, 800, c.text))),
+          WebTabs<EntryKind>(options: const {EntryKind.expense: 'Expense', EntryKind.income: 'Income', EntryKind.transfer: 'Transfer'}, value: kind, onChanged: onKind),
+          const SizedBox(width: 12),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: () => Navigator.of(context).pop(),
+            style: IconButton.styleFrom(side: BorderSide(color: c.border)),
+            icon: AppIcon(ms('close'), size: 18, color: c.text),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DialogFooter extends StatelessWidget {
+  const _DialogFooter({required this.saveLabel, required this.onSave, required this.onDelete});
+  final String saveLabel;
+  final VoidCallback? onSave;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.c.border)),
+    ),
+    child: Row(
+      children: [
+        if (onDelete != null) WebButton(label: 'Delete', icon: 'delete', danger: true, onTap: onDelete),
+        const Spacer(),
+        WebButton(label: 'Cancel', onTap: () => Navigator.of(context).pop()),
+        const SizedBox(width: 10),
+        WebButton(label: saveLabel, primary: true, onTap: onSave),
+      ],
+    ),
+  );
 }
 
 class _CategoryPicker extends StatelessWidget {

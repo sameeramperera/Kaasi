@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -61,14 +60,7 @@ class _WebReviewState extends State<WebReview> {
   }
 }
 
-String _when(DateTime t, KasiStore store) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(t.year, t.month, t.day);
-  if (day == today) return store.time(t);
-  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday · ${store.time(t)}';
-  return '${DateFormat('d MMM').format(t)} · ${store.time(t)}';
-}
+String _when(DateTime t, KasiStore store) => isToday(t) ? store.time(t) : '${dayLabel(t)} · ${store.time(t)}';
 
 class _Item extends StatelessWidget {
   const _Item({required this.d, required this.selected, required this.onTap});
@@ -132,9 +124,7 @@ class _DetailState extends State<_Detail> {
   late String _account = widget.d.accountId;
   String? _other;
   late final _name = TextEditingController(text: widget.d.merchant);
-  late final _amount = TextEditingController(text: groupDigits(_plain(widget.d.amount)));
-
-  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  late final _amount = TextEditingController(text: groupDigits(plainAmount(widget.d.amount)));
 
   @override
   void dispose() {
