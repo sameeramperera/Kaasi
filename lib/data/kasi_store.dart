@@ -228,6 +228,7 @@ class KasiStore extends ChangeNotifier {
             isIncome: m['income'] == true,
             parentId: m['parent'] as String?,
             archived: m['archived'] == true,
+            deleted: m['deleted'] == true,
           ),
       ];
     } catch (_) {
@@ -253,6 +254,7 @@ class KasiStore extends ChangeNotifier {
             'income': c.isIncome,
             if (c.parentId != null) 'parent': c.parentId,
             if (c.archived) 'archived': true,
+            if (c.deleted) 'deleted': true,
           },
       ]),
     );
@@ -353,18 +355,18 @@ class KasiStore extends ChangeNotifier {
   List<Category> get allCategories => [
     for (final c in [...expenseCategories, ...incomeCategories, ...builtInSubcategories]) _resolved(c),
     ..._ownCategories,
-  ];
+  ].where((c) => !c.deleted).toList();
 
   List<Category> categoriesFor({required bool income}) {
-    final builtIn = [for (final c in income ? incomeCategories : expenseCategories) _resolved(c)];
+    final builtIn = [for (final c in income ? incomeCategories : expenseCategories) _resolved(c)].where((c) => !c.deleted);
     final other = builtIn.where((c) => c.id == 'other' || c.id == 'other_in');
-    return [...builtIn.where((c) => !other.contains(c) && !c.archived), ..._ownCategories.where((c) => c.isIncome == income && !c.isSub && !c.archived), ...other];
+    return [...builtIn.where((c) => !other.contains(c) && !c.archived), ..._ownCategories.where((c) => c.isIncome == income && !c.isSub && !c.archived && !c.deleted), ...other];
   }
 
   List<Category> subcategoriesOf(String parentId, {bool archived = false}) => [
     ...builtInSubcategories.where((c) => c.parentId == parentId).map(_resolved),
     ..._ownCategories.where((c) => c.parentId == parentId),
-  ].where((c) => archived || !c.archived).toList();
+  ].where((c) => !c.deleted && (archived || !c.archived)).toList();
 
   List<Category> get archivedCategories => allCategories.where((c) => c.archived).toList();
 
@@ -383,6 +385,29 @@ class KasiStore extends ChangeNotifier {
   void setCategoryArchived(String id, bool archived) {
     if (archived && lockedCategories.contains(id)) return;
     _putCategory(category(id)!.copyWith(archived: archived));
+    notifyListeners();
+    _saveCategories();
+  }
+
+  /// Why [id] can't be deleted, or null when nothing uses it.
+  String? categoryDeleteProblem(String id) {
+    final c = category(id);
+    if (c == null) return 'It is already gone.';
+    if (lockedCategories.contains(id)) return 'The app uses ${c.name}, so it stays.';
+    final ids = {id, if (!c.isSub) ...subcategoriesOf(id, archived: true).map((s) => s.id)};
+    if (entries.any((e) => ids.contains(e.categoryId))) {
+      return c.isSub ? 'Entries use ${c.name}. Archive it instead.' : 'Entries use ${c.name} or its sub-categories. Archive it instead.';
+    }
+    return null;
+  }
+
+  /// Also deletes its sub-categories.
+  void deleteCategory(String id) {
+    if (categoryDeleteProblem(id) != null) return;
+    final c = category(id)!;
+    for (final x in [c, if (!c.isSub) ...subcategoriesOf(id, archived: true)]) {
+      _putCategory(x.copyWith(deleted: true));
+    }
     notifyListeners();
     _saveCategories();
   }

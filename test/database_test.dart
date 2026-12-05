@@ -83,6 +83,17 @@ void main() {
     expect(again.subcategoriesOf('bills').any((c) => c.name == 'Gas' && c.hue == Hue.purple), isTrue);
   });
 
+  test('a deleted category stays deleted in the database', () async {
+    final (s, path) = await fresh();
+    final gym = s.addCategory(name: 'Gym', iconName: 'fitness_center', hue: Hue.green, income: false);
+    s.deleteCategory(gym.id);
+    s.deleteCategory('travel');
+    final again = await reopen(s, path);
+    expect(again.category(gym.id), isNull);
+    expect(again.category('travel'), isNull);
+    expect(again.category('food'), isNotNull);
+  });
+
   test('a fully paid loan is gone after a restart', () async {
     final (s, path) = await fresh();
     s.addLoan(person: 'Kasun', amount: 1000, lent: false, accountId: 'cash');

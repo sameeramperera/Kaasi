@@ -16,7 +16,7 @@ class KasiDb implements KasiStorage {
     final file = path ?? p.join(await f.getDatabasesPath(), 'kasi.db');
     final db = await f.openDatabase(
       file,
-      options: OpenDatabaseOptions(version: 4, onCreate: _create, onUpgrade: _upgrade),
+      options: OpenDatabaseOptions(version: 5, onCreate: _create, onUpgrade: _upgrade),
     );
     return KasiDb(db);
   }
@@ -61,7 +61,8 @@ class KasiDb implements KasiStorage {
         hue TEXT NOT NULL,
         income INTEGER NOT NULL DEFAULT 0,
         parent_id TEXT,
-        archived INTEGER NOT NULL DEFAULT 0
+        archived INTEGER NOT NULL DEFAULT 0,
+        deleted INTEGER NOT NULL DEFAULT 0
       )''');
     await _createDetections(db);
   }
@@ -92,6 +93,7 @@ class KasiDb implements KasiStorage {
       await add('categories', 'archived', 'INTEGER NOT NULL DEFAULT 0');
     }
     if (from < 4) await _createDetections(db);
+    if (from < 5) await add('categories', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
   }
 
   static Future<bool> _hasColumn(Database db, String table, String column) async => (await db.rawQuery('PRAGMA table_info($table)')).any((r) => r['name'] == column);

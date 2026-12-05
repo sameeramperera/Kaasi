@@ -76,6 +76,7 @@ abstract final class Rows {
     'income': c.isIncome ? 1 : 0,
     'parent_id': c.parentId,
     'archived': c.archived ? 1 : 0,
+    'deleted': c.deleted ? 1 : 0,
   };
 
   static Category toCategory(Map<String, Object?> r) => Category(
@@ -86,6 +87,7 @@ abstract final class Rows {
     isIncome: r['income'] == 1,
     parentId: r['parent_id'] as String?,
     archived: r['archived'] == 1,
+    deleted: r['deleted'] == 1,
   );
 
   static Map<String, Object?> detection(Detection d) => {

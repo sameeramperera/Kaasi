@@ -74,7 +74,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              child: Text('Tap a category to see its sub-categories. The pencil renames it, changes its look or archives it.', style: ts(13, 500, c.muted, height: 1.35)),
+              child: Text(
+                'Tap a category to see its sub-categories. The pencil renames it, changes its look, archives it, or deletes it if no entries use it.',
+                style: ts(13, 500, c.muted, height: 1.35),
+              ),
             ),
             for (final m in mains) ...[
               const SizedBox(height: 8),
