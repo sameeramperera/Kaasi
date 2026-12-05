@@ -67,7 +67,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     final bill = widget.bill;
     if (bill != null) {
       final t = bill.reading.total;
-      if (t != null) _amount = t == t.roundToDouble() ? t.toStringAsFixed(0) : t.toStringAsFixed(2);
+      if (t != null) _amount = plainAmount(t);
       _keypad = t == null;
       final d = bill.reading.date;
       if (d != null) _date = DateTime(d.year, d.month, d.day, _date.hour, _date.minute);
@@ -76,8 +76,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     }
     final e = widget.editing;
     if (e != null) {
-      final a = e.amount;
-      _amount = a == a.roundToDouble() ? a.toStringAsFixed(0) : a.toStringAsFixed(2).replaceAll(RegExp(r'0$'), '');
+      final a = plainAmount(e.amount);
+      _amount = a.contains('.') ? a.replaceAll(RegExp(r'0$'), '') : a;
       _keypad = false;
       _categoryId = e.categoryId ?? _categoryId;
       _from = e.accountId;
@@ -333,14 +333,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     };
   }
 
-  String get _dateLabel {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(_date.year, _date.month, _date.day);
-    if (day == today) return 'Today, ${DateFormat('d MMM').format(_date)}';
-    if (day == today.subtract(const Duration(days: 1))) return 'Yesterday, ${DateFormat('d MMM').format(_date)}';
-    return DateFormat(_date.year == now.year ? 'EEE, d MMM' : 'd MMM yyyy').format(_date);
-  }
+  String get _dateLabel => dayLabel(_date, pattern: 'EEE, d MMM', otherYear: 'd MMM yyyy', dated: true);
 
   @override
   Widget build(BuildContext context) {

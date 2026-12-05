@@ -72,13 +72,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
     for (final e in list) {
       days.putIfAbsent(DateTime(e.date.year, e.date.month, e.date.day), () => []).add(e);
     }
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    String dayLabel(DateTime d) {
-      if (d == today) return 'Today';
-      if (d == today.subtract(const Duration(days: 1))) return 'Yesterday';
-      return DateFormat(d.year == now.year ? 'EEEE, d MMMM' : 'EEEE, d MMMM yyyy').format(d);
-    }
+    String day(DateTime d) => dayLabel(d, pattern: 'EEEE, d MMMM', otherYear: 'EEEE, d MMMM yyyy');
 
     return Scaffold(
       body: SafeArea(
@@ -154,7 +148,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Row(
                   children: [
-                    Expanded(child: Text(dayLabel(d.key), style: ts(13, 700, c.muted))),
+                    Expanded(child: Text(day(d.key), style: ts(13, 700, c.muted))),
                     if (!store.hideAmounts) Text(store.money(d.value.fold<double>(0, (s, e) => s + e.amount), cents: false), style: ts(13, 700, c.muted)),
                   ],
                 ),

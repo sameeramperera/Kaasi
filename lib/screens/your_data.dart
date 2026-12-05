@@ -22,16 +22,7 @@ String backupLine(KasiStore store, BackupStatus s) {
   return 'Last backup: ${dayAndTime(store, at)}';
 }
 
-String dayAndTime(KasiStore store, DateTime at) {
-  final now = DateTime.now();
-  final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
-  final day = switch (days) {
-    0 => 'Today',
-    1 => 'Yesterday',
-    _ => DateFormat(at.year == now.year ? 'd MMM' : 'd MMM yyyy').format(at),
-  };
-  return '$day, ${store.time(at)}';
-}
+String dayAndTime(KasiStore store, DateTime at) => '${dayLabel(at, otherYear: 'd MMM yyyy')}, ${store.time(at)}';
 
 String backupTime(KasiStore store, BackupStatus s) => store.time(DateTime(2000, 1, 1, s.hour, s.minute));
 

@@ -8,6 +8,7 @@ import '../../data/kasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/common.dart';
 
 enum WebTab { overview, transactions, analytics, accounts, review, settings }
 
@@ -605,7 +606,7 @@ class FlowChart extends StatelessWidget {
     final store = context.watch<KasiStore>();
     final (inColor, outColor) = flowColors(context);
     final top = _niceTop(months.fold<double>(0, (m, x) => math.max(m, math.max(x.$2, x.$3))));
-    String tick(double v) => v >= 1000000 ? '${_trim(v / 1000000)}M' : (v >= 1000 ? '${_trim(v / 1000)}k' : _trim(v));
+    String tick(double v) => v >= 1000000 ? '${plainAmount(v / 1000000, decimals: 1)}M' : (v >= 1000 ? '${plainAmount(v / 1000, decimals: 1)}k' : plainAmount(v, decimals: 1));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -676,8 +677,6 @@ class FlowChart extends StatelessWidget {
     );
   }
 }
-
-String _trim(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
 /// A round number at or above [v] that splits evenly into four steps.
 double _niceTop(double v) {

@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
@@ -75,10 +74,13 @@ class _DetectionCardState extends State<_DetectionCard> {
   // Money between own accounts. On when the message says so.
   late bool _transfer = RegExp(r'own account|self[- ]?transfer|between (your |own )?accounts|to your (own|savings) account', caseSensitive: false).hasMatch(widget.d.text);
   String? _other;
-  late final _fee = TextEditingController(text: groupDigits(_plain(feeIn(widget.d.text))));
+  late final _fee = TextEditingController(
+    text: switch (feeIn(widget.d.text)) {
+      final f? => groupDigits(plainAmount(f)),
+      _ => '',
+    },
+  );
   late bool _feeOn = feeIn(widget.d.text) != null;
-
-  static String _plain(double? v) => v == null ? '' : (v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2));
 
   @override
   void dispose() {
@@ -515,7 +517,7 @@ class _EditPayment extends StatefulWidget {
 
 class _EditPaymentState extends State<_EditPayment> {
   late final _name = TextEditingController(text: widget.name);
-  late final _amount = TextEditingController(text: groupDigits(_DetectionCardState._plain(widget.amount)));
+  late final _amount = TextEditingController(text: groupDigits(plainAmount(widget.amount)));
 
   @override
   void dispose() {
@@ -653,14 +655,7 @@ class _CategoryBubble extends StatelessWidget {
   }
 }
 
-String _when(DateTime at, KasiStore store) {
-  final now = DateTime.now();
-  final day = DateTime(at.year, at.month, at.day), today = DateTime(now.year, now.month, now.day);
-  final t = store.time(at);
-  if (day == today) return t;
-  if (day == today.subtract(const Duration(days: 1))) return 'Yesterday, $t';
-  return '${DateFormat('d MMM').format(at)}, $t';
-}
+String _when(DateTime at, KasiStore store) => isToday(at) ? store.time(at) : '${dayLabel(at)}, ${store.time(at)}';
 
 class _BubblePages extends StatefulWidget {
   const _BubblePages({required this.categories, required this.selected, required this.onTap});

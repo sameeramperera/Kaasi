@@ -89,12 +89,7 @@ class _CalendarState extends State<_Calendar> {
     );
 
     final recent = [for (var i = 0; i < 5; i++) today.subtract(Duration(days: i))];
-    String chipLabel(DateTime d) {
-      final ago = today.difference(d).inDays;
-      if (ago == 0) return 'Today';
-      if (ago == 1) return 'Yesterday';
-      return DateFormat('EEE d').format(d);
-    }
+    String chipLabel(DateTime d) => dayLabel(d, pattern: 'EEE d');
 
     return Column(
       mainAxisSize: MainAxisSize.min,

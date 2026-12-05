@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
@@ -869,7 +868,6 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
         final paid = valid ? (v > owed ? owed : v) : 0.0;
         final left = owed - paid;
         final acct = store.account(accountId);
-        String plain(double x) => x == x.roundToDouble() ? x.toStringAsFixed(0) : x.toStringAsFixed(2);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -883,8 +881,12 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
             Wrap(
               spacing: 6,
               children: [
-                ChoiceChipPill(label: 'Full · ${store.money(owed, cents: false)}', selected: valid && paid == owed, onTap: () => set(() => amount.text = plain(owed))),
-                ChoiceChipPill(label: 'Half · ${store.money(owed / 2, cents: false)}', selected: valid && v == owed / 2, onTap: () => set(() => amount.text = plain(owed / 2))),
+                ChoiceChipPill(label: 'Full · ${store.money(owed, cents: false)}', selected: valid && paid == owed, onTap: () => set(() => amount.text = plainAmount(owed))),
+                ChoiceChipPill(
+                  label: 'Half · ${store.money(owed / 2, cents: false)}',
+                  selected: valid && v == owed / 2,
+                  onTap: () => set(() => amount.text = plainAmount(owed / 2)),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -993,14 +995,7 @@ class _DateRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(date.year, date.month, date.day);
-    final label = day == today
-        ? 'Today, ${DateFormat('d MMM').format(date)}'
-        : day == today.subtract(const Duration(days: 1))
-        ? 'Yesterday, ${DateFormat('d MMM').format(date)}'
-        : DateFormat(date.year == now.year ? 'EEE, d MMM' : 'd MMM yyyy').format(date);
+    final label = dayLabel(date, pattern: 'EEE, d MMM', otherYear: 'd MMM yyyy', dated: true);
     return Material(
       color: Colors.transparent,
       shape: RoundedRectangleBorder(

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:kasi/widgets/app_icon.dart';
+import 'package:kasi/widgets/common.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/kasi_theme.dart';
@@ -501,8 +502,15 @@ class KasiStore extends ChangeNotifier {
     if (q.isEmpty) return true;
     final cat = category(e.categoryId);
     String? acct(String? id) => accounts.where((a) => a.id == id).firstOrNull?.name;
-    final amount = e.amount == e.amount.roundToDouble() ? e.amount.toStringAsFixed(0) : e.amount.toStringAsFixed(2);
-    final text = [e.title, e.note, cat?.name, category(cat?.parentId)?.name, acct(e.accountId), acct(e.toAccountId), amount].whereType<String>().join(' ').toLowerCase();
+    final text = [
+      e.title,
+      e.note,
+      cat?.name,
+      category(cat?.parentId)?.name,
+      acct(e.accountId),
+      acct(e.toAccountId),
+      plainAmount(e.amount),
+    ].whereType<String>().join(' ').toLowerCase();
     return q.toLowerCase().replaceAll(',', '').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(text.contains);
   }
 

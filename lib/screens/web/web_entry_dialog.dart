@@ -29,7 +29,7 @@ class _EntryDialog extends StatefulWidget {
 class _EntryDialogState extends State<_EntryDialog> {
   late final KasiStore _store = context.read<KasiStore>();
   late EntryKind _kind = widget.kind;
-  late final _amount = TextEditingController(text: widget.editing == null ? '' : groupDigits(_plain(widget.editing!.amount)));
+  late final _amount = TextEditingController(text: widget.editing == null ? '' : groupDigits(plainAmount(widget.editing!.amount)));
   // A title that is only the category's name was never typed, so it isn't shown.
   late final _title = TextEditingController(
     text: widget.editing == null || widget.editing!.title == _store.category(widget.editing!.categoryId)?.name ? '' : widget.editing!.title,
@@ -40,8 +40,6 @@ class _EntryDialogState extends State<_EntryDialog> {
   late String _to = widget.editing?.toAccountId ?? _store.defaultAccountId(1);
   late String? _cat = widget.editing?.categoryId;
   late DateTime _date = widget.editing?.date ?? DateTime.now();
-
-  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   @override
   void dispose() {
