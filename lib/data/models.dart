@@ -1,0 +1,180 @@
+import 'package:kasi/widgets/app_icon.dart';
+
+import '../theme/kasi_theme.dart';
+
+enum EntryKind { expense, income, transfer, balanceFix }
+
+enum AccountGroup { bank, cash, loans, credit }
+
+extension AccountGroupLabel on AccountGroup {
+  String get label => switch (this) {
+    AccountGroup.bank => 'Bank',
+    AccountGroup.cash => 'Cash & wallets',
+    AccountGroup.loans => 'Loans',
+    AccountGroup.credit => 'Credit',
+  };
+}
+
+class Category {
+  const Category({required this.id, required this.name, required this.icon, required this.hue, this.isIncome = false, this.parentId, this.archived = false});
+  final String id;
+  final String name;
+  final String icon;
+  final Hue hue;
+  final bool isIncome;
+
+  final String? parentId;
+
+  bool get isSub => parentId != null;
+
+  final bool archived;
+
+  Category copyWith({String? name, String? icon, Hue? hue, bool? archived}) =>
+      Category(id: id, name: name ?? this.name, icon: icon ?? this.icon, hue: hue ?? this.hue, isIncome: isIncome, parentId: parentId, archived: archived ?? this.archived);
+}
+
+class Account {
+  Account({
+    required this.id,
+    required this.name,
+    required this.subtitle,
+    required this.icon,
+    required this.hue,
+    required this.group,
+    required this.balance,
+    this.dueDay,
+    this.isLoan = false,
+  });
+
+  final String id;
+  String name;
+  String subtitle;
+  String icon;
+  Hue hue;
+  final AccountGroup group;
+  double balance;
+
+  /// Day of the month the card is due (1–31).
+  int? dueDay;
+
+  /// Positive when lent, negative when borrowed.
+  final bool isLoan;
+
+  DateTime? since;
+  DateTime? lastPaid;
+
+  bool archived = false;
+}
+
+class Entry {
+  Entry({
+    required this.id,
+    required this.kind,
+    required this.amount,
+    required this.date,
+    required this.accountId,
+    this.toAccountId,
+    this.categoryId,
+    this.title = '',
+    this.note = '',
+    this.auto = false,
+  });
+
+  final String id;
+  final EntryKind kind;
+
+  /// Always positive; [kind] gives the direction.
+  final double amount;
+  final DateTime date;
+  final String accountId;
+  final String? toAccountId;
+  final String? categoryId;
+  final String title;
+  final String note;
+
+  /// From a notification or a scanned bill.
+  final bool auto;
+}
+
+/// A payment found in a notification, waiting in Review.
+class Detection {
+  Detection({
+    required this.id,
+    required this.merchant,
+    required this.amount,
+    required this.isIncome,
+    required this.source,
+    required this.accountId,
+    required this.at,
+    this.text = '',
+    this.suggestedCategoryId,
+    this.reason,
+  });
+
+  final String id;
+  final String merchant;
+  final double amount;
+  final bool isIncome;
+
+  final String source;
+  final String accountId;
+  final DateTime at;
+
+  final String text;
+  final String? suggestedCategoryId;
+
+  final String? reason;
+}
+
+class Currency {
+  const Currency(this.code, this.name, this.symbol, this.country);
+  final String code;
+  final String name;
+  final String symbol;
+
+  /// Country code of the flag in assets/flags/.
+  final String country;
+
+  String get flag => 'assets/flags/$country.svg';
+}
+
+const currencies = [
+  Currency('LKR', 'Sri Lankan rupee', 'Rs', 'lk'),
+  Currency('USD', 'US dollar', r'$', 'us'),
+  Currency('EUR', 'Euro', '€', 'eu'),
+  Currency('GBP', 'British pound', '£', 'gb'),
+  Currency('INR', 'Indian rupee', '₹', 'in'),
+  Currency('AUD', 'Australian dollar', r'A$', 'au'),
+];
+
+final expenseCategories = [
+  Category(id: 'groceries', name: 'Groceries', icon: ms('shopping_cart'), hue: Hue.blue),
+  Category(id: 'food', name: 'Food', icon: ms('restaurant'), hue: Hue.orange),
+  Category(id: 'transport', name: 'Transport', icon: ms('directions_bus'), hue: Hue.teal),
+  Category(id: 'bills', name: 'Bills', icon: ms('bolt'), hue: Hue.purple),
+  Category(id: 'shopping', name: 'Shopping', icon: ms('shopping_bag'), hue: Hue.pink),
+  Category(id: 'health', name: 'Health', icon: ms('medical_services'), hue: Hue.cyan),
+  Category(id: 'fun', name: 'Fun', icon: ms('music_note'), hue: Hue.purple),
+  Category(id: 'rent', name: 'Rent', icon: ms('house'), hue: Hue.blue),
+  Category(id: 'recurring', name: 'Recurring', icon: ms('autorenew'), hue: Hue.teal),
+  Category(id: 'education', name: 'Education', icon: ms('school'), hue: Hue.green),
+  Category(id: 'travel', name: 'Travel', icon: ms('luggage'), hue: Hue.orange),
+  Category(id: 'gifts', name: 'Gifts', icon: ms('redeem'), hue: Hue.pink),
+  Category(id: 'fees', name: 'Fees', icon: ms('receipt_long'), hue: Hue.orange),
+  Category(id: 'other', name: 'Other', icon: ms('more_horiz'), hue: Hue.gray),
+];
+
+final builtInSubcategories = [
+  Category(id: 'bills_power', name: 'Electricity', icon: ms('bolt'), hue: Hue.purple, parentId: 'bills'),
+  Category(id: 'bills_water', name: 'Water', icon: ms('water_drop'), hue: Hue.purple, parentId: 'bills'),
+  Category(id: 'bills_net', name: 'Internet', icon: ms('wifi'), hue: Hue.purple, parentId: 'bills'),
+  Category(id: 'bills_phone', name: 'Phone', icon: ms('mobile'), hue: Hue.purple, parentId: 'bills'),
+];
+
+final incomeCategories = [
+  Category(id: 'salary', name: 'Salary', icon: ms('work'), hue: Hue.green, isIncome: true),
+  Category(id: 'freelance', name: 'Freelance', icon: ms('laptop_mac'), hue: Hue.blue, isIncome: true),
+  Category(id: 'gift_in', name: 'Gift', icon: ms('redeem'), hue: Hue.pink, isIncome: true),
+  Category(id: 'refund', name: 'Refund', icon: ms('undo'), hue: Hue.teal, isIncome: true),
+  Category(id: 'other_in', name: 'Other income', icon: ms('more_horiz'), hue: Hue.gray, isIncome: true),
+];
