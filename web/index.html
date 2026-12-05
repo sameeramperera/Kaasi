@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kasi, served from your phone on this Wi-Fi.">
+  <!-- Nothing may load from the internet. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data:">
+  <link rel="icon" type="image/png" href="favicon.png" media="(prefers-color-scheme: light)"/>
+  <link rel="icon" type="image/png" href="favicon-dark.png" media="(prefers-color-scheme: dark)"/>
+  <title>Kasi</title>
+  <style>
+    /* While Kasi loads: its logo in the middle, in the computer's theme. */
+    html, body { margin: 0; height: 100%; background: #F3F3F7; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; transition: opacity .3s; }
+    #loading img { width: 112px; height: 112px; }
+    #loading .dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #0B0C10; }
+      #loading .light { display: none; }
+      #loading .dark { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" aria-label="Kasi is loading">
+    <img class="light" src="brand/kasi-light.svg" alt="Kasi">
+    <img class="dark" src="brand/kasi-dark.svg" alt="Kasi">
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var l = document.getElementById('loading');
+      l.style.opacity = '0';
+      setTimeout(function () { l.remove(); }, 300);
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
