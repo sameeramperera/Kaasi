@@ -845,13 +845,14 @@ class KasiStore extends ChangeNotifier {
 
   void settleLoan(String loanId, {String accountId = 'cash'}) => repayLoan(loanId, account(loanId).balance.abs(), accountId: accountId);
 
-  void acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0}) {
+  /// [title] and [amount] replace what the message said.
+  void acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0, String? title, double? amount}) {
     addEntry(
       kind: (isIncome ?? d.isIncome) ? EntryKind.income : EntryKind.expense,
-      amount: d.amount,
+      amount: amount ?? d.amount,
       accountId: accountId ?? d.accountId,
       categoryId: categoryId ?? d.suggestedCategoryId,
-      title: d.merchant,
+      title: (title ?? '').trim().isEmpty ? d.merchant : title!.trim(),
       date: d.at,
       auto: true,
       fee: fee,
@@ -861,8 +862,8 @@ class KasiStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0}) {
-    addEntry(kind: EntryKind.transfer, amount: d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
+  void acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0, double? amount}) {
+    addEntry(kind: EntryKind.transfer, amount: amount ?? d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
     detections.remove(d);
     _queue(() async => db?.save(deleteDetections: [d.id]));
     notifyListeners();

@@ -88,6 +88,24 @@ class _DetectionCardState extends State<_DetectionCard> {
 
   String? _account;
 
+  // Edited name and amount; null keeps what the message said.
+  String? _name;
+  double? _amount;
+
+  String get _merchant => _name ?? widget.d.merchant;
+  double get _value => _amount ?? widget.d.amount;
+
+  Future<void> _edit() async {
+    final label = _transfer ? 'Name' : (_income ?? widget.d.isIncome ? 'Received from' : 'Paid to');
+    final out = await showKasiSheet<(String, double)>(context, (_) => _EditPayment(label: label, name: _merchant, amount: _value));
+    if (out != null && mounted) {
+      setState(() {
+        _name = out.$1;
+        _amount = out.$2;
+      });
+    }
+  }
+
   void _more(KasiStore store, Detection d) {
     showKasiSheet(context, (ctx) {
       final c = ctx.c;
@@ -127,7 +145,7 @@ class _DetectionCardState extends State<_DetectionCard> {
         ),
       );
     }
-    final f = _feeValue, a = widget.d.amount;
+    final f = _feeValue, a = _value;
     final summary = f <= 0
         ? null
         : (_transfer || !income ? 'You pay ${store.money(a + f)} in total.' : (f >= a ? 'The charge is more than the amount.' : 'You keep ${store.money(a - f)}.'));
@@ -301,14 +319,23 @@ class _DetectionCardState extends State<_DetectionCard> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(d.merchant, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 2),
-                    Text('${d.source} · ${_when(d.at, store)}', style: ts(12, 500, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ],
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _edit(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_merchant, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      Text('${d.source} · ${_when(d.at, store)}', style: ts(12, 500, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
                 ),
+              ),
+              IconButton(
+                onPressed: () => _edit(),
+                tooltip: 'Edit name and amount',
+                icon: AppIcon(ms('edit'), size: 20, color: c.muted),
               ),
               IconButton(
                 onPressed: () => _more(store, d),
@@ -323,9 +350,12 @@ class _DetectionCardState extends State<_DetectionCard> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 12),
-                Text(
-                  _transfer ? store.money(d.amount) : '${income ? '+' : '−'}${store.money(d.amount)}',
-                  style: ts(30, 800, _transfer ? c.text : (income ? c.pos : _red(c)), spacing: -0.8),
+                GestureDetector(
+                  onTap: () => _edit(),
+                  child: Text(
+                    _transfer ? store.money(_value) : '${income ? '+' : '−'}${store.money(_value)}',
+                    style: ts(30, 800, _transfer ? c.text : (income ? c.pos : _red(c)), spacing: -0.8),
+                  ),
                 ),
                 if (d.text.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -452,14 +482,14 @@ class _DetectionCardState extends State<_DetectionCard> {
                         ? (fromId == toId
                               ? null
                               : () {
-                                  store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue);
+                                  store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
                                   showToast(context, 'Transfer added.');
                                 })
                         : chosen == null
                         ? null
                         : () {
-                            store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue);
-                            showToast(context, '${d.merchant} added.');
+                            store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
+                            showToast(context, '$_merchant added.');
                           },
                   ),
                 ),
@@ -468,6 +498,91 @@ class _DetectionCardState extends State<_DetectionCard> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Pops the fixed name and amount.
+class _EditPayment extends StatefulWidget {
+  const _EditPayment({required this.label, required this.name, required this.amount});
+  final String label;
+  final String name;
+  final double amount;
+
+  @override
+  State<_EditPayment> createState() => _EditPaymentState();
+}
+
+class _EditPaymentState extends State<_EditPayment> {
+  late final _name = TextEditingController(text: widget.name);
+  late final _amount = TextEditingController(text: groupDigits(_DetectionCardState._plain(widget.amount)));
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = context.read<KasiStore>();
+    final v = parseAmount(_amount.text);
+    final ok = _name.text.trim().isNotEmpty && v != null && v > 0;
+    Widget box(Widget child) => Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.border),
+      ),
+      child: Center(child: child),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Edit payment', style: ts(19, 800, c.text)),
+        const SizedBox(height: 4),
+        Text('Fix what Kasi read from the message.', style: ts(14, 500, c.muted)),
+        const SizedBox(height: 16),
+        Text(widget.label, style: ts(12, 700, c.muted)),
+        const SizedBox(height: 6),
+        box(
+          TextField(
+            controller: _name,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+            style: ts(15, 600, c.text),
+            decoration: InputDecoration(border: InputBorder.none, isDense: true, counterText: '', hintText: 'Shop or person', hintStyle: ts(15, 500, c.muted)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('Amount', style: ts(12, 700, c.muted)),
+        const SizedBox(height: 6),
+        box(
+          TextField(
+            controller: _amount,
+            inputFormatters: [AmountInputFormatter()],
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            style: ts(15, 700, c.text),
+            decoration: InputDecoration(
+              border: InputBorder.none,
+              isDense: true,
+              hintText: '0',
+              hintStyle: ts(15, 700, c.muted),
+              prefixText: '${store.currency.symbol} ',
+              prefixStyle: ts(15, 600, c.muted),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        PillButton(label: 'Done', onTap: ok ? () => Navigator.of(context).pop((_name.text.trim(), parseAmount(_amount.text) ?? v)) : null),
+      ],
     );
   }
 }

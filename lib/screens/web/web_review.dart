@@ -131,12 +131,25 @@ class _DetailState extends State<_Detail> {
   late String? _cat = widget.d.suggestedCategoryId;
   late String _account = widget.d.accountId;
   String? _other;
+  late final _name = TextEditingController(text: widget.d.merchant);
+  late final _amount = TextEditingController(text: groupDigits(_plain(widget.d.amount)));
+
+  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<KasiStore>();
     final c = context.c;
     final d = widget.d;
+    final amount = parseAmount(_amount.text);
+    final name = _name.text.trim().isEmpty ? d.merchant : _name.text.trim();
     final accounts = {for (final a in store.moneyAccounts) a.id: a.name};
     final income = _as == _As.income;
     final cats = <String, String>{'': 'Choose a category'};
@@ -148,7 +161,8 @@ class _DetailState extends State<_Detail> {
     }
     final cat = cats.containsKey(_cat) ? _cat! : '';
     final other = _other ?? accounts.keys.firstWhere((id) => id != _account, orElse: () => _account);
-    final canAdd = _as == _As.transfer ? other != _account : cat.isNotEmpty;
+    final canAdd = (amount ?? 0) > 0 && (_as == _As.transfer ? other != _account : cat.isNotEmpty);
+    Widget field(String label, Widget child) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [WebLabel(label), const SizedBox(height: 6), child]);
 
     return WebCard(
       child: Column(
@@ -161,14 +175,14 @@ class _DetailState extends State<_Detail> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d.merchant, style: ts(18, 800, c.text)),
+                    Text(name, style: ts(18, 800, c.text)),
                     const SizedBox(height: 4),
                     Text('${d.source} · ${_when(d.at, store)}', style: ts(13, 500, c.muted)),
                   ],
                 ),
               ),
               Text(
-                store.hideAmounts ? '••••' : '${store.currency.symbol} ${d.isIncome ? '+' : '−'}${store.number(d.amount)}',
+                store.hideAmounts ? '••••' : '${store.currency.symbol} ${d.isIncome ? '+' : '−'}${store.number(amount ?? 0)}',
                 style: ts(22, 800, d.isIncome ? c.pos : c.text, spacing: -0.5),
               ),
             ],
@@ -193,6 +207,43 @@ class _DetailState extends State<_Detail> {
               child: Text('Not sure about this one. What was it?', style: ts(13, 600, c.muted)),
             ),
           if (d.text.isNotEmpty) ...[const SizedBox(height: 12), Text('"${d.text}"', maxLines: 3, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted, height: 1.4))],
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_as != _As.transfer) ...[
+                Expanded(
+                  flex: 3,
+                  child: field(
+                    income ? 'Received from' : 'Paid to',
+                    TextField(
+                      controller: _name,
+                      maxLength: 40,
+                      textCapitalization: TextCapitalization.words,
+                      onChanged: (_) => setState(() {}),
+                      style: ts(14, 600, c.text),
+                      decoration: webInput(context, hint: d.merchant).copyWith(counterText: ''),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                flex: 2,
+                child: field(
+                  'Amount',
+                  TextField(
+                    controller: _amount,
+                    inputFormatters: [AmountInputFormatter()],
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
+                    style: ts(14, 700, c.text),
+                    decoration: webInput(context, prefix: store.currency.symbol),
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
@@ -260,11 +311,11 @@ class _DetailState extends State<_Detail> {
                     : () {
                         if (_as == _As.transfer) {
                           final (from, to) = d.isIncome ? (other, _account) : (_account, other);
-                          store.acceptTransfer(d, fromId: from, toId: to);
+                          store.acceptTransfer(d, fromId: from, toId: to, amount: amount);
                         } else {
-                          store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income);
+                          store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income, title: name, amount: amount);
                         }
-                        showToast(context, 'Added ${d.merchant}.');
+                        showToast(context, 'Added ${_as == _As.transfer ? 'transfer' : name}.');
                       },
               ),
             ],
