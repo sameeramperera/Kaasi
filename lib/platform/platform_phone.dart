@@ -1,0 +1,34 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../app.dart';
+import '../data/kasi_db.dart';
+import '../data/kasi_store.dart';
+import '../services/backup_control.dart';
+
+export '../screens/browser_access_screen.dart' show BrowserAccessTile;
+export '../services/bill_scanner.dart' show scanBill;
+
+const isBrowser = false;
+
+Future<Widget> startApp() async {
+  final store = KasiStore(db: await KasiDb.open());
+  await store.loadSettings();
+  await store.loadData();
+  // The daily backup runs without the app, so Android keeps the settings.
+  store.onSettingsSaved = PhoneBackup.sendSettings;
+  PhoneBackup.sendSettings(store.sharedSettings);
+  return ChangeNotifierProvider.value(value: store, child: const KasiApp());
+}
+
+Widget billImage(String path, {double? width, double? height, BoxFit? fit, int? cacheWidth}) =>
+    Image.file(File(path), width: width, height: height, fit: fit, cacheWidth: cacheWidth);
+
+void saveTextFile(String name, String text, {String type = 'text/csv'}) {}
+
+Future<({String name, Uint8List bytes})?> pickDataFile() => PhoneBackup.openFile();
+
+Future<bool> saveDataFile(String name, String mime, Uint8List bytes) async => await PhoneBackup.saveFile(name, mime, bytes) != null;
