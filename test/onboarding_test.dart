@@ -38,9 +38,13 @@ void main() {
     await t.enterText(fields.at(2), 'HNB');
     await t.enterText(fields.at(3), '250000.50');
     await t.scrollUntilVisible(find.text('Credit card'), 100, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+    await t.ensureVisible(find.text('Credit card'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Credit card'));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).at(5), '4000');
+    // Credit card's name and balance are the last two fields.
+    await t.ensureVisible(find.byType(TextField).last);
+    await t.enterText(find.byType(TextField).last, '4000');
     await t.tap(find.text('Continue'));
     await t.pumpAndSettle();
 

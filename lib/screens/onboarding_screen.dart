@@ -354,13 +354,13 @@ class _DraftCard extends StatelessWidget {
     final c = context.c;
     final d = draft;
     final credit = d.group == AccountGroup.credit;
-    Widget field({required TextEditingController ctrl, required String hint, Widget? prefix, bool amount = false, bool error = false}) => Container(
+    Widget field({required TextEditingController ctrl, required String hint, Widget? prefix}) => Container(
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: c.surface2,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: error ? c.warn : c.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
@@ -368,10 +368,9 @@ class _DraftCard extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: ctrl,
-              maxLength: amount ? 16 : 24,
-              keyboardType: amount ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-              textCapitalization: amount ? TextCapitalization.none : TextCapitalization.words,
-              inputFormatters: amount ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')), AmountInputFormatter()] : null,
+              maxLength: 16,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')), AmountInputFormatter()],
               onChanged: (_) => onChanged(),
               style: ts(15, 600, c.text),
               decoration: InputDecoration(border: InputBorder.none, isDense: true, counterText: '', hintText: hint, hintStyle: ts(15, 500, c.muted)),
@@ -399,8 +398,36 @@ class _DraftCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d.name.text.trim().isEmpty ? 'Account name' : d.name.text.trim(), style: ts(15, 700, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(d.about, style: ts(13, 500, c.muted)),
+                    if (d.on)
+                      // The name is typed right where it shows, e.g. Bank → the bank's own name.
+                      Container(
+                        height: 40,
+                        padding: const EdgeInsets.only(left: 10, right: 6),
+                        decoration: BoxDecoration(
+                          color: c.surface2,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: problem != null ? c.warn : c.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: d.name,
+                                maxLength: 24,
+                                textCapitalization: TextCapitalization.words,
+                                onChanged: (_) => onChanged(),
+                                style: ts(15, 700, c.text),
+                                decoration: InputDecoration(border: InputBorder.none, isDense: true, counterText: '', hintText: 'Account name', hintStyle: ts(15, 500, c.muted)),
+                              ),
+                            ),
+                            AppIcon(ms('edit'), size: 16, color: c.muted),
+                          ],
+                        ),
+                      )
+                    else
+                      Text(d.name.text.trim().isEmpty ? 'Account name' : d.name.text.trim(), style: ts(15, 700, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 2),
+                    Text(d.on ? 'Tap the name to change it' : d.about, style: ts(13, 500, c.muted)),
                   ],
                 ),
               ),
@@ -417,32 +444,15 @@ class _DraftCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text('Name', style: ts(12, 700, c.muted))),
-                            const SizedBox(width: 10),
-                            Expanded(child: Text(credit ? 'Owed now' : 'Balance today', style: ts(12, 700, c.muted))),
-                          ],
-                        ),
+                        Text(credit ? 'Owed now' : 'Balance today', style: ts(12, 700, c.muted)),
                         const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: field(ctrl: d.name, hint: 'Name', error: problem != null),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: field(
-                                ctrl: d.amount,
-                                hint: 'Amount',
-                                amount: true,
-                                prefix: Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: Text(symbol, style: ts(15, 700, c.muted)),
-                                ),
-                              ),
-                            ),
-                          ],
+                        field(
+                          ctrl: d.amount,
+                          hint: 'Amount',
+                          prefix: Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: Text(symbol, style: ts(15, 700, c.muted)),
+                          ),
                         ),
                         if (problem != null)
                           Padding(
