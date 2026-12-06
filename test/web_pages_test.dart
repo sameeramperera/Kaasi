@@ -106,6 +106,10 @@ void main() {
     await t.pump();
     await t.tap(find.text('Save transfer'));
     await t.pumpAndSettle();
+    // More than Savings holds, so Kasi asks first.
+    expect(find.text('Below zero?'), findsOneWidget);
+    await t.tap(find.text('Save anyway'));
+    await t.pumpAndSettle();
     final e = s.entries.last;
     expect((e.kind, e.amount, e.accountId, e.toAccountId), (EntryKind.transfer, 250000, to, from));
   });

@@ -298,9 +298,13 @@ class _DetailState extends State<_Detail> {
                 primary: true,
                 onTap: !canAdd
                     ? null
-                    : () {
+                    : () async {
                         final transfer = _as == _As.transfer;
                         final (from, to) = d.isIncome ? (other, _account) : (_account, other);
+                        final changes = transfer
+                            ? store.balanceChanges(kind: EntryKind.transfer, amount: amount!, accountId: from, toAccountId: to)
+                            : store.balanceChanges(kind: income ? EntryKind.income : EntryKind.expense, amount: amount!, accountId: _account);
+                        if (!await confirmOverdraw(context, store, changes) || !context.mounted) return;
                         final ids = transfer
                             ? store.acceptTransfer(d, fromId: from, toId: to, amount: amount)
                             : store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income, title: name, amount: amount);

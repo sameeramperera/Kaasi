@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kasi/widgets/app_icon.dart';
 
 import '../theme/kasi_theme.dart';
+import '../data/kasi_store.dart';
 import 'layout.dart';
 
 class KasiCard extends StatelessWidget {
@@ -393,6 +394,14 @@ void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
       ),
     ),
   );
+}
+
+/// True to go ahead.
+Future<bool> confirmOverdraw(BuildContext context, KasiStore store, Map<String, double> changes) async {
+  final low = store.overdraws(changes);
+  if (low.isEmpty) return true;
+  final lines = [for (final (a, after) in low) '${a.name} would go to ${store.money(after)}.'].join(' ');
+  return confirmAction(context, title: low.length == 1 ? 'Below zero?' : 'Below zero on ${low.length} accounts?', message: '$lines Save anyway?', action: 'Save anyway');
 }
 
 /// An amount for a text field: 1250 stays 1250, 18.5 becomes 18.50.

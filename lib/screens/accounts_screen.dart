@@ -416,7 +416,9 @@ Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
                   child: PillButton(
                     label: lent ? 'Save loan' : 'Save debt',
                     onTap: valid
-                        ? () {
+                        ? () async {
+                            if (lent && !await confirmOverdraw(ctx, store, {accountId: -v})) return;
+                            if (!ctx.mounted) return;
                             store.addLoan(person: name, amount: v, lent: lent, accountId: accountId, date: date);
                             Navigator.of(ctx).pop();
                             showToast(context, lent ? 'Saved. $name owes you ${store.money(v)}.' : 'Saved. You owe $name ${store.money(v)}.');
@@ -939,7 +941,9 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
                   child: PillButton(
                     label: 'Save payment',
                     onTap: valid
-                        ? () {
+                        ? () async {
+                            if (!owedToYou && !await confirmOverdraw(ctx, store, {accountId: -paid})) return;
+                            if (!ctx.mounted) return;
                             store.repayLoan(loan.id, paid, accountId: accountId, date: date);
                             Navigator.of(ctx).pop();
                             showToast(

@@ -74,6 +74,39 @@ void main() {
     });
   });
 
+  group('overdraw warning', () {
+    test('cash going below zero is caught; a credit card is not', () {
+      final s = KasiStore();
+      final cash = s.account('cash').balance;
+      final low = s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash + 100, accountId: 'cash'));
+      expect(low.single.$1.id, 'cash');
+      expect(low.single.$2, closeTo(-100, 0.001));
+      expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: 999999, accountId: 'card')), isEmpty);
+    });
+
+    test('spending exactly what is there is fine; the charge counts', () {
+      final s = KasiStore();
+      final cash = s.account('cash').balance;
+      expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash, accountId: 'cash')), isEmpty);
+      expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash, accountId: 'cash', fee: 1)), hasLength(1));
+    });
+
+    test('a transfer only warns about the account money leaves', () {
+      final s = KasiStore();
+      final low = s.overdraws(s.balanceChanges(kind: EntryKind.transfer, amount: s.account('wallet').balance + 1, accountId: 'wallet', toAccountId: 'cash'));
+      expect(low.map((x) => x.$1.id), ['wallet']);
+    });
+
+    test("an edit counts only the difference from what's already saved", () {
+      final s = KasiStore();
+      final cash = s.account('cash').balance;
+      s.addEntry(kind: EntryKind.expense, amount: cash, accountId: 'cash', categoryId: 'food');
+      final e = s.entries.last;
+      expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash, accountId: 'cash', replacing: e)), isEmpty);
+      expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash + 1, accountId: 'cash', replacing: e)), hasLength(1));
+    });
+  });
+
   testWidgets("the toast's Undo button runs the undo once", (t) async {
     var undone = 0;
     await t.pumpWidget(

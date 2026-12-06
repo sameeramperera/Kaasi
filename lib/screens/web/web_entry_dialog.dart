@@ -82,10 +82,12 @@ class _EntryDialogState extends State<_EntryDialog> {
     if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day, _date.hour, _date.minute));
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!_valid) return;
     final title = _title.text.trim();
     final e = widget.editing;
+    final changes = _store.balanceChanges(kind: _kind, amount: _value!, accountId: _from, toAccountId: _transfer ? _to : null, replacing: e);
+    if (!await confirmOverdraw(context, _store, changes) || !mounted) return;
     List<String>? ids;
     if (e == null) {
       ids = _store.addEntry(

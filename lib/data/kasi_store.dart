@@ -575,6 +575,38 @@ class KasiStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Per account. [replacing]: an entry being edited.
+  Map<String, double> balanceChanges({required EntryKind kind, required double amount, required String accountId, String? toAccountId, double fee = 0, Entry? replacing}) {
+    final out = <String, double>{};
+    void add(String id, double v) => out[id] = (out[id] ?? 0) + v;
+    void apply(EntryKind k, double v, String from, String? to, int sign) {
+      switch (k) {
+        case EntryKind.expense:
+          add(from, -v * sign);
+        case EntryKind.income:
+          add(from, v * sign);
+        case EntryKind.transfer:
+          add(from, -v * sign);
+          if (to != null) add(to, v * sign);
+        case EntryKind.balanceFix:
+          break;
+      }
+    }
+
+    final r = replacing;
+    if (r != null) apply(r.kind, r.amount, r.accountId, r.toAccountId, -1);
+    apply(kind, amount, accountId, toAccountId, 1);
+    if (fee > 0) add(accountId, -fee);
+    return out;
+  }
+
+  /// Accounts [changes] would take below zero; not credit cards or loans.
+  List<(Account, double)> overdraws(Map<String, double> changes) => [
+    for (final MapEntry(key: id, value: d) in changes.entries)
+      if (d < 0)
+        if (accounts.where((a) => a.id == id).firstOrNull case final a? when !a.isLoan && a.group != AccountGroup.credit && a.balance + d < -0.004) (a, a.balance + d),
+  ];
+
   /// Best guess: the shop's earlier category, the person's own words, then built-in words.
   String? suggestCategoryForBill(String? merchant, List<String> lines, {bool income = false}) {
     bool usable(String? id) => id != null && category(id) != null && !category(id)!.archived;

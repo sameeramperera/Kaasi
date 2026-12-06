@@ -183,10 +183,19 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     return _categoryId != null;
   }
 
-  void _save() {
+  Future<void> _save() async {
     final store = context.read<KasiStore>();
     final v = _value!;
     final e = widget.editing;
+    final changes = store.balanceChanges(
+      kind: _kind,
+      amount: v,
+      accountId: _from,
+      toAccountId: _kind == EntryKind.transfer ? _to : null,
+      fee: e == null ? _feeValue : 0,
+      replacing: e,
+    );
+    if (!await confirmOverdraw(context, store, changes) || !mounted) return;
     if (e != null) {
       // Keep the entry's time of day; only the day may change.
       store.updateEntry(
