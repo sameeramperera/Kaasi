@@ -64,13 +64,14 @@ class SettingsScreen extends StatelessWidget {
                     ThemeMode.dark => 'Always dark.',
                     _ => 'Always light.',
                   }, style: ts(12, 500, c.muted)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Container(height: 1, color: c.border),
-                  ),
+                  const _Rule(),
                   Text('Time format', style: ts(15, 700, c.text)),
                   const SizedBox(height: 12),
                   const _TimeFormatPicker(),
+                  const _Rule(),
+                  Text('First day of the week', style: ts(15, 700, c.text)),
+                  const SizedBox(height: 12),
+                  Segmented<int>(options: weekStartOptions, value: store.weekStart, onChanged: store.setWeekStart),
                 ],
               ),
             ),
@@ -166,6 +167,18 @@ class SettingsScreen extends StatelessWidget {
       );
     });
   }
+}
+
+const weekStartOptions = {DateTime.monday: 'Monday', DateTime.saturday: 'Saturday', DateTime.sunday: 'Sunday'};
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Container(height: 1, color: context.c.border),
+  );
 }
 
 class _ThemeOption extends StatelessWidget {

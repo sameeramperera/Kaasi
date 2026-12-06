@@ -10,7 +10,7 @@ import '../../widgets/common.dart' show showToast;
 import '../../services/backup_control.dart';
 import '../new_category_sheet.dart';
 import '../your_data.dart';
-import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink;
+import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink, weekStartOptions;
 import 'web_kit.dart';
 
 class WebSettings extends StatefulWidget {
@@ -63,6 +63,11 @@ class _WebSettingsState extends State<WebSettings> {
             title: 'Time format',
             note: 'How entry times are shown',
             control: WebTabs<bool>(options: const {false: '12-hour', true: '24-hour'}, value: store.use24h, onChanged: store.setUse24h),
+          ),
+          const SizedBox(height: 14),
+          _Row(
+            title: 'First day of the week',
+            control: WebTabs<int>(options: weekStartOptions, value: store.weekStart, onChanged: store.setWeekStart),
           ),
           const SizedBox(height: 14),
           WebCard(
@@ -132,9 +137,9 @@ class _WebSettingsState extends State<WebSettings> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, required this.note, required this.control, this.leading, this.below});
+  const _Row({required this.title, this.note, required this.control, this.leading, this.below});
   final String title;
-  final String note;
+  final String? note;
   final Widget control;
   final Widget? leading;
 
@@ -152,8 +157,7 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: ts(15, 700, c.text)),
-                const SizedBox(height: 3),
-                Text(note, style: ts(13, 500, c.muted)),
+                if (note != null) ...[const SizedBox(height: 3), Text(note!, style: ts(13, 500, c.muted))],
                 if (below != null) ...[const SizedBox(height: 10), below!],
               ],
             ),

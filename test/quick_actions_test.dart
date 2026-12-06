@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:kasi/data/history_filter.dart';
 import 'package:kasi/data/kasi_db.dart';
 import 'package:kasi/data/kasi_store.dart';
 import 'package:kasi/data/models.dart';
@@ -104,6 +105,22 @@ void main() {
       final e = s.entries.last;
       expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash, accountId: 'cash', replacing: e)), isEmpty);
       expect(s.overdraws(s.balanceChanges(kind: EntryKind.expense, amount: cash + 1, accountId: 'cash', replacing: e)), hasLength(1));
+    });
+  });
+
+  group('first day of the week', () {
+    final wed = DateTime(2026, 12, 9);
+    test('the week starts on the chosen day', () {
+      expect(weekStartOf(wed, DateTime.monday), DateTime(2026, 12, 7));
+      expect(weekStartOf(wed, DateTime.sunday), DateTime(2026, 12, 6));
+      expect(weekStartOf(wed, DateTime.saturday), DateTime(2026, 12, 5));
+      expect(weekStartOf(DateTime(2026, 12, 5), DateTime.saturday), DateTime(2026, 12, 5));
+    });
+
+    test('"This week" follows it', () {
+      const f = HistoryFilter(period: HistoryPeriod.thisWeek);
+      expect(f.range(wed, weekStart: DateTime.sunday), (DateTime(2026, 12, 6), DateTime(2026, 12, 13)));
+      expect(f.range(wed), (DateTime(2026, 12, 7), DateTime(2026, 12, 14)));
     });
   });
 

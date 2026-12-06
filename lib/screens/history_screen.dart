@@ -37,7 +37,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final q = _query.text.trim();
     final now = DateTime.now();
     String? parentOf(String id) => store.category(id)?.parentId;
-    return store.entries.where((e) => f.matches(e, parentOf, now) && store.matchesSearch(e, q)).toList()..sort((a, b) => b.date.compareTo(a.date));
+    return store.entries.where((e) => f.matches(e, parentOf, now, weekStart: store.weekStart) && store.matchesSearch(e, q)).toList()..sort((a, b) => b.date.compareTo(a.date));
   }
 
   Future<void> _pickPeriod() async {
@@ -57,7 +57,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               for (final p in HistoryPeriod.values)
                 _PeriodTile(
                   label: p == HistoryPeriod.custom ? 'Pick days' : HistoryFilter(period: p).periodLabel(now),
-                  detail: p == HistoryPeriod.custom ? (_filter.period == p ? _filter.periodLabel(now) : 'Any range') : _rangeHint(p, now),
+                  detail: p == HistoryPeriod.custom ? (_filter.period == p ? _filter.periodLabel(now) : 'Any range') : _rangeHint(p, now, context.read<KasiStore>().weekStart),
                   icon: p == HistoryPeriod.custom ? 'calendar_today' : null,
                   selected: _filter.period == p,
                   onTap: () => Navigator.of(ctx).pop(p),
@@ -830,8 +830,8 @@ class _PeriodTile extends StatelessWidget {
   }
 }
 
-String _rangeHint(HistoryPeriod p, DateTime now) {
-  final r = HistoryFilter(period: p).range(now);
+String _rangeHint(HistoryPeriod p, DateTime now, int weekStart) {
+  final r = HistoryFilter(period: p).range(now, weekStart: weekStart);
   if (r == null) return 'Everything';
   return HistoryFilter.rangeLabel(r.$1, r.$2.subtract(const Duration(days: 1)), now);
 }

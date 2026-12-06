@@ -129,6 +129,9 @@ class KasiStore extends ChangeNotifier {
   bool use24h = false;
   bool hideAmounts = false;
 
+  /// DateTime.monday … DateTime.sunday.
+  int weekStart = DateTime.monday;
+
   final Set<String> mutedApps = {};
 
   void muteApp(String app) {
@@ -204,6 +207,7 @@ class KasiStore extends ChangeNotifier {
     use24h = p.getBool('use24h') ?? false;
     hideAmounts = p.getBool('hideAmounts') ?? false;
     seenSumTip = p.getBool('seenSumTip') ?? false;
+    weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
     mutedApps
       ..clear()
       ..addAll(p.getStringList('mutedApps') ?? const []);
@@ -262,13 +266,20 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// Settings shared by the phone and the browser.
-  Map<String, Object?> get sharedSettings => {'currency': currencyCode, 'use24h': use24h, 'mutedApps': mutedApps.toList(), 'loanPeople': loanPeople};
+  Map<String, Object?> get sharedSettings => {
+    'currency': currencyCode,
+    'use24h': use24h,
+    'mutedApps': mutedApps.toList(),
+    'loanPeople': loanPeople,
+    'weekStart': weekStart,
+  };
 
   /// [replace] (a restore) replaces loan names instead of merging them.
   void applySharedSettings(Map<String, Object?> s, {bool replace = false}) {
     final code = s['currency'];
     if (code is String && currencies.any((c) => c.code == code)) currencyCode = code;
     if (s['use24h'] is bool) use24h = s['use24h'] as bool;
+    if (s['weekStart'] is num) weekStart = (s['weekStart'] as num).toInt().clamp(1, 7);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -294,6 +305,7 @@ class KasiStore extends ChangeNotifier {
     await p.setBool('use24h', use24h);
     await p.setBool('hideAmounts', hideAmounts);
     await p.setBool('seenSumTip', seenSumTip);
+    await p.setInt('weekStart', weekStart);
     await p.setStringList('mutedApps', mutedApps.toList());
     await p.setStringList('loanPeople', loanPeople);
   }
@@ -312,6 +324,12 @@ class KasiStore extends ChangeNotifier {
 
   void setUse24h(bool v) {
     use24h = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setWeekStart(int day) {
+    weekStart = day.clamp(1, 7);
     notifyListeners();
     _save();
   }

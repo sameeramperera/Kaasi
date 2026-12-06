@@ -1,18 +1,29 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../data/kasi_store.dart';
 
 import '../theme/kasi_theme.dart';
 import 'app_icon.dart';
 import 'common.dart';
 
-/// Weeks start on Monday; days after [last] cannot be picked.
-Future<DateTime?> showKasiDatePicker(BuildContext context, {required DateTime initial, required DateTime last, String? title}) =>
-    showKasiSheet<DateTime>(context, (_) => _Calendar(initial: initial, last: last, title: title));
+/// Weeks start on the day chosen in Settings; days after [last] cannot be picked.
+Future<DateTime?> showKasiDatePicker(BuildContext context, {required DateTime initial, required DateTime last, String? title}) {
+  var weekStart = DateTime.monday;
+  try {
+    weekStart = Provider.of<KasiStore>(context, listen: false).weekStart;
+  } on ProviderNotFoundException {
+    // Tests without a store.
+  }
+  return showKasiSheet<DateTime>(context, (_) => _Calendar(initial: initial, last: last, title: title, weekStart: weekStart));
+}
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 class _Calendar extends StatefulWidget {
-  const _Calendar({required this.initial, required this.last, this.title});
+  const _Calendar({required this.initial, required this.last, this.title, this.weekStart = DateTime.monday});
+  final int weekStart;
   final DateTime initial;
   final DateTime last;
   final String? title;
@@ -222,13 +233,15 @@ class _CalendarState extends State<_Calendar> {
 
   static const _weekdayRow = 18.0, _weekdayGap = 6.0, _dayAspect = 1.15, _tileAspect = 1.9, _tileGap = 8.0;
 
+  int _lead(DateTime month) => (month.weekday - widget.weekStart + 7) % 7;
+
   double _gridHeight(double width) {
     if (_view != _View.days) {
       final tile = (width - 2 * _tileGap) / 3 / _tileAspect;
       return 4 * tile + 3 * _tileGap;
     }
     final m = _monthAt(_page);
-    final weeks = (((m.weekday + 6) % 7 + DateUtils.getDaysInMonth(m.year, m.month)) / 7).ceil();
+    final weeks = ((_lead(m) + DateUtils.getDaysInMonth(m.year, m.month)) / 7).ceil();
     return _weekdayRow + _weekdayGap + weeks * (width / 7 / _dayAspect);
   }
 
@@ -240,9 +253,15 @@ class _CalendarState extends State<_Calendar> {
           height: _weekdayRow,
           child: Row(
             children: [
-              for (final (i, d) in ['M', 'T', 'W', 'T', 'F', 'S', 'S'].indexed)
-                Expanded(
-                  child: Text(d, textAlign: TextAlign.center, style: ts(12, 700, i >= 5 ? c.muted.withValues(alpha: 0.7) : c.muted)),
+              for (var i = 0; i < 7; i++)
+                Builder(
+                  builder: (_) {
+                    final day = (widget.weekStart - 1 + i) % 7 + 1;
+                    final weekend = day == DateTime.saturday || day == DateTime.sunday;
+                    return Expanded(
+                      child: Text('MTWTFSS'[day - 1], textAlign: TextAlign.center, style: ts(12, 700, weekend ? c.muted.withValues(alpha: 0.7) : c.muted)),
+                    );
+                  },
                 ),
             ],
           ),
@@ -255,7 +274,7 @@ class _CalendarState extends State<_Calendar> {
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (_, i) {
               final m = _monthAt(i);
-              final lead = (m.weekday + 6) % 7; // Blanks before the 1st, Monday first.
+              final lead = _lead(m); // Blanks before the 1st.
               final days = DateUtils.getDaysInMonth(m.year, m.month);
               return GridView.count(
                 crossAxisCount: 7,
