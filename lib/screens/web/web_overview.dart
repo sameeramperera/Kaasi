@@ -8,6 +8,8 @@ import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/spending_tiles.dart';
+import '../../widgets/morning_check.dart';
+import 'web_accounts.dart' show showWebFixBalance;
 import 'web_kit.dart';
 
 class WebOverview extends StatelessWidget {
@@ -36,6 +38,18 @@ class WebOverview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (store.needsMorningCheck) ...[
+            WebCard(
+              child: MorningCheck(
+                onFix: (a) => showWebFixBalance(context, a),
+                button: (label, onTap) => Align(
+                  alignment: Alignment.centerRight,
+                  child: WebButton(label: label, primary: true, onTap: onTap),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           LayoutBuilder(
             builder: (_, box) {
               final stats = [

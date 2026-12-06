@@ -98,6 +98,10 @@ class SettingsScreen extends StatelessWidget {
             ),
             if (!isBrowser && store.mutedApps.isNotEmpty) ...[const SizedBox(height: 10), const _MutedAppsCard()],
             const SizedBox(height: 18),
+            const SectionLabel('Reminders'),
+            const SizedBox(height: 10),
+            const _RemindersCard(),
+            const SizedBox(height: 18),
             const SectionLabel('Your data'),
             const SizedBox(height: 10),
             const YourDataSection(),
@@ -179,6 +183,84 @@ class _Rule extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 16),
     child: Container(height: 1, color: context.c.border),
   );
+}
+
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({super.key, required this.title, required this.note, required this.value, required this.onChanged, this.trailing});
+  final String title;
+  final String note;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ts(15, 700, c.text)),
+                const SizedBox(height: 2),
+                Text(note, style: ts(12, 500, c.muted)),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          const SizedBox(width: 6),
+          KasiSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+class KasiSwitch extends StatelessWidget {
+  const KasiSwitch({super.key, required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Switch(
+      value: value,
+      onChanged: onChanged,
+      activeTrackColor: c.accent,
+      activeThumbColor: Colors.white,
+      inactiveTrackColor: c.track,
+      inactiveThumbColor: c.muted,
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    );
+  }
+}
+
+class _RemindersCard extends StatelessWidget {
+  const _RemindersCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    return KasiCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+      radius: 24,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchRow(
+            title: 'Morning check',
+            note: 'Once a day, Kasi lists your balances and asks if they still match.',
+            value: store.morningCheck,
+            onChanged: store.setMorningCheck,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ThemeOption extends StatelessWidget {

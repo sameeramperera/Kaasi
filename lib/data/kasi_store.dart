@@ -132,6 +132,11 @@ class KasiStore extends ChangeNotifier {
   /// DateTime.monday … DateTime.sunday.
   int weekStart = DateTime.monday;
 
+  bool morningCheck = true;
+
+  /// The day the balances were last confirmed, as yyyy-mm-dd.
+  String? checkedOn;
+
   final Set<String> mutedApps = {};
 
   void muteApp(String app) {
@@ -208,6 +213,8 @@ class KasiStore extends ChangeNotifier {
     hideAmounts = p.getBool('hideAmounts') ?? false;
     seenSumTip = p.getBool('seenSumTip') ?? false;
     weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
+    morningCheck = p.getBool('morningCheck') ?? true;
+    checkedOn = p.getString('checkedOn');
     mutedApps
       ..clear()
       ..addAll(p.getStringList('mutedApps') ?? const []);
@@ -272,6 +279,8 @@ class KasiStore extends ChangeNotifier {
     'mutedApps': mutedApps.toList(),
     'loanPeople': loanPeople,
     'weekStart': weekStart,
+    'morningCheck': morningCheck,
+    'checkedOn': checkedOn,
   };
 
   /// [replace] (a restore) replaces loan names instead of merging them.
@@ -280,6 +289,8 @@ class KasiStore extends ChangeNotifier {
     if (code is String && currencies.any((c) => c.code == code)) currencyCode = code;
     if (s['use24h'] is bool) use24h = s['use24h'] as bool;
     if (s['weekStart'] is num) weekStart = (s['weekStart'] as num).toInt().clamp(1, 7);
+    if (s['morningCheck'] is bool) morningCheck = s['morningCheck'] as bool;
+    if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -306,6 +317,12 @@ class KasiStore extends ChangeNotifier {
     await p.setBool('hideAmounts', hideAmounts);
     await p.setBool('seenSumTip', seenSumTip);
     await p.setInt('weekStart', weekStart);
+    await p.setBool('morningCheck', morningCheck);
+    if (checkedOn == null) {
+      await p.remove('checkedOn');
+    } else {
+      await p.setString('checkedOn', checkedOn!);
+    }
     await p.setStringList('mutedApps', mutedApps.toList());
     await p.setStringList('loanPeople', loanPeople);
   }
@@ -330,6 +347,33 @@ class KasiStore extends ChangeNotifier {
 
   void setWeekStart(int day) {
     weekStart = day.clamp(1, 7);
+    notifyListeners();
+    _save();
+  }
+
+  void setMorningCheck(bool v) {
+    morningCheck = v;
+    notifyListeners();
+    _save();
+  }
+
+  static String _dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// [forceCheck] shows it even when turned off.
+  bool get needsMorningCheck => (morningCheck || forceCheck) && checkedOn != _dayKey(DateTime.now()) && moneyAccounts.isNotEmpty;
+
+  /// Set when the balance reminder opened the app.
+  bool forceCheck = false;
+
+  void showMorningCheck() {
+    forceCheck = true;
+    if (checkedOn == _dayKey(DateTime.now())) checkedOn = null;
+    notifyListeners();
+  }
+
+  void confirmBalances() {
+    checkedOn = _dayKey(DateTime.now());
+    forceCheck = false;
     notifyListeners();
     _save();
   }

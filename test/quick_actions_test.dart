@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:kasi/app.dart';
 import 'package:kasi/data/history_filter.dart';
 import 'package:kasi/data/kasi_db.dart';
 import 'package:kasi/data/kasi_store.dart';
@@ -150,6 +152,24 @@ void main() {
     });
   });
 
+  group('morning check', () {
+    test('asks until the balances are confirmed today', () {
+      final s = KasiStore();
+      expect(s.needsMorningCheck, isTrue);
+      s.confirmBalances();
+      expect(s.needsMorningCheck, isFalse);
+    });
+
+    test('turned off, it only shows when the balance reminder opens Kasi', () {
+      final s = KasiStore()..setMorningCheck(false);
+      expect(s.needsMorningCheck, isFalse);
+      s.showMorningCheck();
+      expect(s.needsMorningCheck, isTrue);
+      s.confirmBalances();
+      expect(s.needsMorningCheck, isFalse);
+    });
+  });
+
   testWidgets("the toast's Undo button runs the undo once", (t) async {
     var undone = 0;
     await t.pumpWidget(
@@ -171,5 +191,18 @@ void main() {
     await t.pumpAndSettle();
     expect(undone, 1);
     expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('the morning check shows on Overview and goes once confirmed', (t) async {
+    final store = KasiStore();
+    await t.pumpWidget(ChangeNotifierProvider.value(value: store, child: const KasiApp()));
+    await t.pumpAndSettle();
+    expect(find.text('Morning check'), findsOneWidget);
+    await t.ensureVisible(find.text('Yes, they all match'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Yes, they all match'));
+    await t.pumpAndSettle();
+    expect(find.text('Morning check'), findsNothing);
+    expect(store.needsMorningCheck, isFalse);
   });
 }

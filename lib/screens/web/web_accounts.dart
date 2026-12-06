@@ -210,9 +210,22 @@ class _AccountCard extends StatelessWidget {
   }
 }
 
+Future<void> showWebFixBalance(BuildContext context, Account account) => showDialog<void>(
+  context: context,
+  barrierColor: context.c.scrim,
+  builder: (ctx) => Dialog(
+    backgroundColor: Colors.transparent,
+    child: SizedBox(
+      width: 400,
+      child: _FixBalance(account: account, onDone: () => Navigator.of(ctx).pop()),
+    ),
+  ),
+);
+
 class _FixBalance extends StatefulWidget {
-  const _FixBalance({super.key, required this.account});
+  const _FixBalance({super.key, required this.account, this.onDone});
   final Account account;
+  final VoidCallback? onDone;
 
   @override
   State<_FixBalance> createState() => _FixBalanceState();
@@ -275,6 +288,7 @@ class _FixBalanceState extends State<_FixBalance> {
                     store.fixBalance(a.id, v!, asEntry: _asEntry);
                     showToast(context, '${a.name} is now ${store.money(v)}.');
                     setState(_text.clear);
+                    widget.onDone?.call();
                   },
           ),
         ],
