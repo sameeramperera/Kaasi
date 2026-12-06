@@ -29,7 +29,13 @@ PY
 
 flutter build apk --release "$@"
 
-# The name used on GitHub releases.
+# Release files, named as on GitHub: only from a build signed with the release key.
+if [ ! -f android/key.properties ]; then
+  echo "No android/key.properties: signed with the debug key, so no release files."
+  exit 0
+fi
 version=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
-cp build/app/outputs/flutter-apk/app-release.apk "build/kasi-v$version.apk"
-echo "release file: build/kasi-v$version.apk"
+apk="kasi-v$version.apk"
+cp build/app/outputs/flutter-apk/app-release.apk "build/$apk"
+(cd build && sha256sum "$apk" > "$apk.sha256")
+echo "release files: build/$apk and build/$apk.sha256"
