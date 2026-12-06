@@ -20,9 +20,13 @@ Future<Widget> startApp() async {
   await store.loadSettings();
   await store.loadData();
   store.setPalette(await PhoneSystem.palette());
-  // The daily backup runs without the app, so Android keeps the settings.
-  store.onSettingsSaved = PhoneBackup.sendSettings;
+  // Backup and reminders run without the app, so Android keeps the settings.
+  store.onSettingsSaved = (s) {
+    PhoneBackup.sendSettings(s);
+    PhoneSystem.sendReminders(store);
+  };
   PhoneBackup.sendSettings(store.sharedSettings);
+  PhoneSystem.sendReminders(store);
   return ChangeNotifierProvider.value(value: store, child: const KasiApp());
 }
 

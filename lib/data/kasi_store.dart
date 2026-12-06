@@ -149,6 +149,8 @@ class KasiStore extends ChangeNotifier {
   /// The day the balances were last confirmed, as yyyy-mm-dd.
   String? checkedOn;
 
+  final Map<ReminderKind, Reminder> reminders = {for (final k in ReminderKind.values) k: k.defaults};
+
   final Set<String> mutedApps = {};
 
   void muteApp(String app) {
@@ -228,6 +230,7 @@ class KasiStore extends ChangeNotifier {
     weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
     morningCheck = p.getBool('morningCheck') ?? true;
     checkedOn = p.getString('checkedOn');
+    _readReminders(p.getString('reminders'));
     mutedApps
       ..clear()
       ..addAll(p.getStringList('mutedApps') ?? const []);
@@ -295,7 +298,24 @@ class KasiStore extends ChangeNotifier {
     'morningCheck': morningCheck,
     'checkedOn': checkedOn,
     'wallpaperColors': wallpaperColors,
+    'reminders': {for (final e in reminders.entries) e.key.name: e.value.toJson()},
   };
+
+  void _readReminders(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! Map) return;
+    for (final k in ReminderKind.values) {
+      final r = j[k.name];
+      if (r is Map) reminders[k] = Reminder.fromJson(r, k.defaults);
+    }
+  }
 
   /// [replace] (a restore) replaces loan names instead of merging them.
   void applySharedSettings(Map<String, Object?> s, {bool replace = false}) {
@@ -306,6 +326,7 @@ class KasiStore extends ChangeNotifier {
     if (s['morningCheck'] is bool) morningCheck = s['morningCheck'] as bool;
     if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
     if (s['wallpaperColors'] is bool) wallpaperColors = s['wallpaperColors'] as bool;
+    if (s['reminders'] != null) _readReminders(s['reminders']);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -339,6 +360,7 @@ class KasiStore extends ChangeNotifier {
     } else {
       await p.setString('checkedOn', checkedOn!);
     }
+    await p.setString('reminders', jsonEncode({for (final e in reminders.entries) e.key.name: e.value.toJson()}));
     await p.setStringList('mutedApps', mutedApps.toList());
     await p.setStringList('loanPeople', loanPeople);
   }
@@ -375,6 +397,13 @@ class KasiStore extends ChangeNotifier {
 
   void setMorningCheck(bool v) {
     morningCheck = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setReminder(ReminderKind k, {bool? on, int? minutes}) {
+    final r = reminders[k]!;
+    reminders[k] = Reminder(on: on ?? r.on, minutes: minutes ?? r.minutes);
     notifyListeners();
     _save();
   }

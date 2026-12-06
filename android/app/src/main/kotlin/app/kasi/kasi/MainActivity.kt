@@ -1,9 +1,14 @@
 package app.kasi.kasi
 
+import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
@@ -18,14 +23,73 @@ class MainActivity : FlutterActivity() {
     private var waiting: MethodChannel.Result? = null
     private var saveBytes: ByteArray? = null
 
+    /** Until Dart takes it. */
+    private var launch: Map<String, Any?>? = null
+    private var system: MethodChannel? = null
+    private var askingToNotify: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Not again after Android recreates the activity.
+        if (savedInstanceState == null) launch = Launch.read(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val m = Launch.read(intent) ?: return
+        system?.invokeMethod("launch", m) ?: run { launch = m }
+    }
+
+    private fun mayNotify(): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        return (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != ASK_NOTIFY) return
+        askingToNotify?.success(mayNotify())
+        askingToNotify = null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
-        // Wallpaper colours.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/system").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "palette" -> result.success(Palette.read(this))
-                else -> result.notImplemented()
+        Reminders.scheduleAll(this)
+        // Wallpaper colours, reminders and launches.
+        system = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/system").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takeLaunch" -> {
+                        result.success(launch)
+                        launch = null
+                    }
+                    "palette" -> result.success(Palette.read(this@MainActivity))
+                    "setReminders" -> {
+                        Reminders.set(this@MainActivity, call.arguments as String)
+                        result.success(null)
+                    }
+                    "askToNotify" -> when {
+                        mayNotify() -> result.success(true)
+                        Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED -> {
+                            askingToNotify?.success(false)
+                            askingToNotify = result
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
+                        }
+                        else -> result.success(false)  // Turned off in Android settings.
+                    }
+                    "openNotificationSettings" -> {
+                        val i = if (Build.VERSION.SDK_INT >= 26) {
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        } else {
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                        }
+                        startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
             }
         }
         // Backup, restore and export file dialogs.
@@ -150,5 +214,6 @@ class MainActivity : FlutterActivity() {
         private const val CHOOSE_PLACE = 7101
         private const val OPEN_FILE = 7102
         private const val SAVE_FILE = 7103
+        private const val ASK_NOTIFY = 7201
     }
 }

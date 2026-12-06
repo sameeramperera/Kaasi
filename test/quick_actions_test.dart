@@ -9,6 +9,7 @@ import 'package:kasi/data/history_filter.dart';
 import 'package:kasi/data/kasi_db.dart';
 import 'package:kasi/data/kasi_store.dart';
 import 'package:kasi/data/models.dart';
+import 'package:kasi/services/phone_system.dart';
 import 'package:kasi/theme/kasi_theme.dart';
 import 'package:kasi/widgets/common.dart';
 
@@ -168,6 +169,32 @@ void main() {
       s.confirmBalances();
       expect(s.needsMorningCheck, isFalse);
     });
+  });
+
+  test('week start, reminders and the morning check are kept and shared with the browser', () async {
+    final s = KasiStore()
+      ..setWeekStart(DateTime.sunday)
+      ..setMorningCheck(false)
+      ..setWallpaperColors(false)
+      ..setReminder(ReminderKind.nudge, on: true, minutes: 21 * 60 + 15);
+    await Future<void>.delayed(Duration.zero);
+    final again = KasiStore();
+    await again.loadSettings();
+    expect((again.weekStart, again.morningCheck, again.wallpaperColors), (DateTime.sunday, false, false));
+    expect(again.reminders[ReminderKind.nudge], const Reminder(on: true, minutes: 21 * 60 + 15));
+    expect(again.reminders[ReminderKind.loans]!.on, isFalse);
+
+    final browser = KasiStore()..applySharedSettings(s.sharedSettings);
+    expect((browser.weekStart, browser.morningCheck), (DateTime.sunday, false));
+    expect(browser.reminders[ReminderKind.nudge]!.minutes, 21 * 60 + 15);
+  });
+
+  test('widget and reminder launches are read', () {
+    expect(LaunchAction.fromMap({'open': 'add', 'kind': 'transfer'}), isA<AddAction>().having((a) => a.kind, 'kind', EntryKind.transfer));
+    expect(LaunchAction.fromMap({'open': 'loan', 'id': 'loan1'}), isA<LoanAction>().having((a) => a.loanId, 'id', 'loan1'));
+    expect(LaunchAction.fromMap({'open': 'check'}), isA<CheckAction>());
+    expect(LaunchAction.fromMap({'open': 'loan'}), isNull);
+    expect(LaunchAction.fromMap(null), isNull);
   });
 
   testWidgets("the toast's Undo button runs the undo once", (t) async {

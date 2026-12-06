@@ -10,7 +10,7 @@ import '../../widgets/common.dart' show showToast;
 import '../../services/backup_control.dart';
 import '../new_category_sheet.dart';
 import '../your_data.dart';
-import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink, KasiSwitch, weekStartOptions;
+import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink, KasiSwitch, weekStartOptions, setReminderOn, pickReminderTime, reminderTime;
 import 'web_kit.dart';
 
 class WebSettings extends StatefulWidget {
@@ -177,8 +177,25 @@ class _RemindersCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('Reminders', style: ts(16, 700, c.text)),
+          const SizedBox(height: 3),
+          Text('Notifications come on your phone, if Kasi is allowed to notify there.', style: ts(13, 500, c.muted)),
           const SizedBox(height: 6),
           line('Morning check', 'Once a day, Kasi lists your balances and asks if they still match.', KasiSwitch(value: store.morningCheck, onChanged: store.setMorningCheck)),
+          for (final k in ReminderKind.values) ...[
+            Container(height: 1, color: c.border),
+            line(
+              k.label,
+              k.note,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WebButton(label: reminderTime(store, store.reminders[k]!), icon: 'schedule', onTap: () => pickReminderTime(context, k)),
+                  const SizedBox(width: 10),
+                  KasiSwitch(value: store.reminders[k]!.on, onChanged: (v) => setReminderOn(context, k, v)),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:kasi/widgets/app_icon.dart';
 
 import '../theme/kasi_theme.dart';
@@ -13,6 +14,44 @@ extension AccountGroupLabel on AccountGroup {
     AccountGroup.loans => 'Loans',
     AccountGroup.credit => 'Credit',
   };
+}
+
+/// Phone notifications, each at its own time.
+enum ReminderKind {
+  nudge('Evening nudge', 'If nothing was written that day', 20 * 60 + 30),
+  balance('Balance check', 'Your balances, to compare with your bank', 9 * 60),
+  loans('Loan due dates', 'On the day a loan is due', 9 * 60);
+
+  const ReminderKind(this.label, this.note, this._at);
+  final String label;
+  final String note;
+  final int _at;
+
+  Reminder get defaults => Reminder(on: false, minutes: _at);
+}
+
+@immutable
+class Reminder {
+  const Reminder({required this.on, required this.minutes});
+
+  factory Reminder.fromJson(Map<Object?, Object?> j, Reminder fallback) =>
+      Reminder(on: j['on'] is bool ? j['on'] as bool : fallback.on, minutes: j['minutes'] is num ? (j['minutes'] as num).toInt().clamp(0, 24 * 60 - 1) : fallback.minutes);
+
+  final bool on;
+
+  /// Minutes after midnight.
+  final int minutes;
+
+  int get hour => minutes ~/ 60;
+  int get minute => minutes % 60;
+
+  Map<String, Object?> toJson() => {'on': on, 'minutes': minutes};
+
+  @override
+  bool operator ==(Object other) => other is Reminder && other.on == on && other.minutes == minutes;
+
+  @override
+  int get hashCode => Object.hash(on, minutes);
 }
 
 class Category {

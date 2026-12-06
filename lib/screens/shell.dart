@@ -40,6 +40,32 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _takeNotices();
+    if (!isBrowser) {
+      PhoneSystem.listen(_launch);
+      PhoneSystem.takeLaunch().then((a) {
+        if (a != null && mounted) _launch(a);
+      });
+    }
+  }
+
+  /// A reminder notification.
+  void _launch(LaunchAction a) {
+    final store = context.read<KasiStore>();
+    final nav = Navigator.of(context);
+    nav.popUntil((r) => r.isFirst);
+    setState(() => _menu = false);
+    switch (a) {
+      case AddAction(:final kind):
+        nav.push(MaterialPageRoute(builder: (_) => AddEntryScreen(kind: kind), fullscreenDialog: true));
+      case CheckAction():
+        setState(() => _tab = 0);
+        store.showMorningCheck();
+      case LoanAction(:final loanId):
+        final loan = store.accounts.where((x) => x.id == loanId).firstOrNull;
+        setState(() => _tab = 2);
+        if (loan == null) return showToast(context, 'That loan is settled.');
+        showRepaySheet(context, loan);
+    }
   }
 
   @override
