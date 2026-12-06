@@ -41,14 +41,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _takeNotices();
     if (!isBrowser) {
-      PhoneSystem.listen(_launch);
+      final store = context.read<KasiStore>();
+      // Quick add from the widget wrote to the database; these balances are old.
+      PhoneSystem.listen(_launch, onReload: () => store.flush().then((_) => store.loadData()));
       PhoneSystem.takeLaunch().then((a) {
         if (a != null && mounted) _launch(a);
       });
     }
   }
 
-  /// A reminder notification.
+  /// A home-screen widget button or a reminder notification.
   void _launch(LaunchAction a) {
     final store = context.read<KasiStore>();
     final nav = Navigator.of(context);

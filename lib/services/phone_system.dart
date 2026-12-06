@@ -6,7 +6,7 @@ import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 
-/// What a reminder asked Kasi to open.
+/// What a home-screen widget button or a reminder asked Kasi to open.
 sealed class LaunchAction {
   const LaunchAction();
 
@@ -33,17 +33,37 @@ class LoanAction extends LaunchAction {
   final String loanId;
 }
 
-/// Android pieces: wallpaper colours, reminders and launches from a notification.
+/// Android pieces: wallpaper colours, reminders and launches from the widget or a notification.
 abstract final class PhoneSystem {
   static const _channel = MethodChannel('kasi/system');
 
-  static void listen(void Function(LaunchAction action) onLaunch) {
+  /// [onReload]: quick add changed the database.
+  static void listen(void Function(LaunchAction action) onLaunch, {required void Function() onReload}) {
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'launch') {
-        final a = LaunchAction.fromMap(call.arguments as Map<Object?, Object?>?);
-        if (a != null) onLaunch(a);
+      switch (call.method) {
+        case 'launch':
+          final a = LaunchAction.fromMap(call.arguments as Map<Object?, Object?>?);
+          if (a != null) onLaunch(a);
+        case 'reload':
+          onReload();
       }
     });
+  }
+
+  /// Quick add: one call per widget tap.
+  static void listenQuick(void Function(EntryKind kind) onOpen) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'open') onOpen(EntryKind.values.firstWhere((k) => k.name == call.arguments, orElse: () => EntryKind.expense));
+    });
+  }
+
+  /// Quick add: tells a running Kasi to read the database again.
+  static Future<void> dataChanged() async {
+    try {
+      await _channel.invokeMethod('dataChanged');
+    } on MissingPluginException {
+      // Tests.
+    }
   }
 
   static Future<LaunchAction?> takeLaunch() async {

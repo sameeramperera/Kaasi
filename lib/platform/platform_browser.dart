@@ -12,6 +12,9 @@ const isBrowser = true;
 
 Future<Widget> startApp() async => const BrowserGate();
 
+/// Phone only.
+Future<Widget> startQuickAdd() => startApp();
+
 Future<ScannedBill?> scanBill({void Function()? onReading}) async => null;
 
 Widget billImage(String path, {double? width, double? height, BoxFit? fit, int? cacheWidth}) => SizedBox(width: width, height: height);

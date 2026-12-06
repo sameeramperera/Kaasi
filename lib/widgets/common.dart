@@ -359,6 +359,9 @@ Future<bool> confirmAction(BuildContext context, {required String title, require
   return ok ?? false;
 }
 
+/// Quick add waits for it before closing.
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? lastToast;
+
 /// With [onUndo], the toast has an Undo button and stays longer.
 void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
   final c = context.c;
@@ -366,7 +369,7 @@ void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
   final width = MediaQuery.sizeOf(context).width;
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(
+  lastToast = messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,
       duration: Duration(seconds: onUndo == null ? 4 : 6),

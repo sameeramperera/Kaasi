@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../data/kasi_db.dart';
 import '../data/kasi_store.dart';
+import '../screens/quick_add.dart';
 import '../services/backup_control.dart';
 import '../services/phone_system.dart';
 
@@ -28,6 +29,14 @@ Future<Widget> startApp() async {
   PhoneBackup.sendSettings(store.sharedSettings);
   PhoneSystem.sendReminders(store);
   return ChangeNotifierProvider.value(value: store, child: const KasiApp());
+}
+
+Future<Widget> startQuickAdd() async {
+  final store = KasiStore(db: await KasiDb.open());
+  await store.loadSettings();
+  await store.loadData();
+  store.setPalette(await PhoneSystem.palette());
+  return ChangeNotifierProvider.value(value: store, child: const QuickAddApp());
 }
 
 Widget billImage(String path, {double? width, double? height, BoxFit? fit, int? cacheWidth}) =>

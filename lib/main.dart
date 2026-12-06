@@ -16,3 +16,10 @@ Future<void> main() async {
   });
   runApp(await startApp());
 }
+
+/// QuickAddActivity's entry point.
+@pragma('vm:entry-point')
+Future<void> quickAddMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(await startQuickAdd());
+}

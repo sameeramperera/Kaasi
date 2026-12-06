@@ -41,6 +41,13 @@ class MainActivity : FlutterActivity() {
         system?.invokeMethod("launch", m) ?: run { launch = m }
     }
 
+    override fun onDestroy() {
+        if (live === this) live = null
+        super.onDestroy()
+    }
+
+    fun reload() = runOnUiThread { system?.invokeMethod("reload", null) }
+
     private fun mayNotify(): Boolean {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         return (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).areNotificationsEnabled()
@@ -57,6 +64,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
         Reminders.scheduleAll(this)
+        live = this
+        window.decorView.post { QuickAddActivity.warm(this) }  // After Kasi's first frame.
         // Wallpaper colours, reminders and launches.
         system = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/system").apply {
             setMethodCallHandler { call, result ->
@@ -211,6 +220,9 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        /** So quick add can tell it to reload. */
+        var live: MainActivity? = null
+
         private const val CHOOSE_PLACE = 7101
         private const val OPEN_FILE = 7102
         private const val SAVE_FILE = 7103

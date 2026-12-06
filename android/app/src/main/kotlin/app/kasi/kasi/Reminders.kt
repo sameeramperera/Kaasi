@@ -110,7 +110,7 @@ object Reminders {
             db.rawQuery("SELECT COUNT(*) FROM entries WHERE date >= ? AND date < ?", arrayOf(from.toString(), to.toString())).use { it.moveToFirst(); it.getInt(0) }
         } ?: return
         if (written > 0) return
-        post(c, 1, "Nothing written today", "Spent or received anything? Add it before you forget.", Launch.pending(c, 101, "add", kind = "expense"))
+        post(c, 1, "Nothing written today", "Spent or received anything? Add it before you forget.", QuickAddActivity.pending(c, 101, "expense"))
     }
 
     private fun balances(c: Context, symbol: String, hide: Boolean) {
