@@ -123,6 +123,13 @@ Check it with `apksigner verify --print-certs kasi-vX.Y.Z-arm64-v8a.apk` (Androi
 
 Kasi has **no account, no cloud and no tracking**. Everything stays on your phone unless you export it or save a backup somewhere else.
 
+> [!IMPORTANT]
+> **Bill scanning uses Google ML Kit, which is closed source.** Everything else in Kasi is open source.
+> Scanning still works fully offline: the photo is read on your phone and never uploaded. The camera scanner comes
+> through Google Play services, so scanning needs them; on phones without them, the rest of Kasi works as normal.
+> We plan to replace ML Kit with an open-source engine, such as [Tesseract](https://github.com/tesseract-ocr/tesseract)
+> or [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), so that all of Kasi is open source.
+
 <details>
 <summary><b>Every permission, and why</b></summary>
 
