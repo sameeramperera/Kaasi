@@ -39,6 +39,13 @@ android {
         }
     }
 
+    // Native code compressed in the APK: a much smaller download; Android unpacks it on install.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
