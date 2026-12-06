@@ -28,3 +28,8 @@ print('browser version:', os.path.getsize('assets/web/kasi_web.tar') // 1024, 'K
 PY
 
 flutter build apk --release "$@"
+
+# The name used on GitHub releases.
+version=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
+cp build/app/outputs/flutter-apk/app-release.apk "build/kasi-v$version.apk"
+echo "release file: build/kasi-v$version.apk"
