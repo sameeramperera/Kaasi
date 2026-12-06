@@ -206,7 +206,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       return;
     }
     final at = DateTime(_date.year, _date.month, _date.day, DateTime.now().hour, DateTime.now().minute);
-    store.addEntry(
+    final ids = store.addEntry(
       kind: _kind,
       amount: v,
       accountId: _from,
@@ -225,7 +225,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     };
     Navigator.of(context).pop();
     final f = _feeValue;
-    showToast(context, f > 0 ? '$what of ${store.money(v)} saved, with a ${store.money(f)} charge.' : '$what of ${store.money(v)} saved.');
+    showToast(context, f > 0 ? '$what of ${store.money(v)} saved, with a ${store.money(f)} charge.' : '$what of ${store.money(v)} saved.', onUndo: () => store.undoAdd(ids));
   }
 
   Future<void> _confirmDelete() async {

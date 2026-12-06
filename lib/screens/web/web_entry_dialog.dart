@@ -86,8 +86,9 @@ class _EntryDialogState extends State<_EntryDialog> {
     if (!_valid) return;
     final title = _title.text.trim();
     final e = widget.editing;
+    List<String>? ids;
     if (e == null) {
-      _store.addEntry(
+      ids = _store.addEntry(
         kind: _kind,
         amount: _value!,
         accountId: _from,
@@ -111,7 +112,8 @@ class _EntryDialogState extends State<_EntryDialog> {
       );
     }
     Navigator.of(context).pop();
-    showToast(context, e == null ? 'Saved.' : 'Changes saved.');
+    final store = _store;
+    showToast(context, e == null ? 'Saved.' : 'Changes saved.', onUndo: ids == null ? null : () => store.undoAdd(ids!));
   }
 
   Future<void> _delete() async {

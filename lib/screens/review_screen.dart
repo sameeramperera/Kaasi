@@ -257,14 +257,15 @@ class _DetectionCardState extends State<_DetectionCard> {
         ? (fromId == toId
               ? null
               : () {
-                  store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
-                  showToast(context, 'Transfer added.');
+                  final ids = store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
+                  showToast(context, 'Transfer added.', onUndo: () => store.undoAccept(d, ids));
                 })
         : chosen == null
         ? null
         : () {
-            store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
-            showToast(context, '$_merchant added.');
+            final name = _merchant;
+            final ids = store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
+            showToast(context, '$name added.', onUndo: () => store.undoAccept(d, ids));
           };
 
     return KasiCard(

@@ -523,7 +523,8 @@ class KasiStore extends ChangeNotifier {
   int _id = 0;
   String _next(String p) => '$p${DateTime.now().microsecondsSinceEpoch}_${_id++}';
 
-  void addEntry({
+  /// The new ids, for [undoAdd].
+  List<String> addEntry({
     required EntryKind kind,
     required double amount,
     required String accountId,
@@ -558,6 +559,19 @@ class KasiStore extends ChangeNotifier {
       account(accountId).balance -= fee;
     }
     _write(newEntries: added);
+    notifyListeners();
+    return [for (final x in added) x.id];
+  }
+
+  /// Balances go back too.
+  void undoAdd(List<String> ids) {
+    final gone = entries.where((e) => ids.contains(e.id)).toList();
+    if (gone.isEmpty) return;
+    for (final e in gone) {
+      _applyBalance(e, -1);
+      entries.remove(e);
+    }
+    _write(deletedEntries: [for (final e in gone) e.id]);
     notifyListeners();
   }
 
@@ -877,8 +891,8 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// [title] and [amount] replace what the message said.
-  void acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0, String? title, double? amount}) {
-    addEntry(
+  List<String> acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0, String? title, double? amount}) {
+    final ids = addEntry(
       kind: (isIncome ?? d.isIncome) ? EntryKind.income : EntryKind.expense,
       amount: amount ?? d.amount,
       accountId: accountId ?? d.accountId,
@@ -891,12 +905,25 @@ class KasiStore extends ChangeNotifier {
     detections.remove(d);
     _queue(() async => db?.save(deleteDetections: [d.id]));
     notifyListeners();
+    return ids;
   }
 
-  void acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0, double? amount}) {
-    addEntry(kind: EntryKind.transfer, amount: amount ?? d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
+  List<String> acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0, double? amount}) {
+    final ids = addEntry(kind: EntryKind.transfer, amount: amount ?? d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
     detections.remove(d);
     _queue(() async => db?.save(deleteDetections: [d.id]));
+    notifyListeners();
+    return ids;
+  }
+
+  /// The payment goes back to Review.
+  void undoAccept(Detection d, List<String> ids) {
+    undoAdd(ids);
+    if (detections.any((x) => x.id == d.id)) return;
+    detections
+      ..add(d)
+      ..sort((a, b) => b.at.compareTo(a.at));
+    _queue(() async => db?.save(detections: [d]));
     notifyListeners();
   }
 

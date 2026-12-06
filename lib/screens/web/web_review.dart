@@ -299,13 +299,12 @@ class _DetailState extends State<_Detail> {
                 onTap: !canAdd
                     ? null
                     : () {
-                        if (_as == _As.transfer) {
-                          final (from, to) = d.isIncome ? (other, _account) : (_account, other);
-                          store.acceptTransfer(d, fromId: from, toId: to, amount: amount);
-                        } else {
-                          store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income, title: name, amount: amount);
-                        }
-                        showToast(context, 'Added ${_as == _As.transfer ? 'transfer' : name}.');
+                        final transfer = _as == _As.transfer;
+                        final (from, to) = d.isIncome ? (other, _account) : (_account, other);
+                        final ids = transfer
+                            ? store.acceptTransfer(d, fromId: from, toId: to, amount: amount)
+                            : store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income, title: name, amount: amount);
+                        showToast(context, 'Added ${transfer ? 'transfer' : name}.', onUndo: () => store.undoAccept(d, ids));
                       },
               ),
             ],

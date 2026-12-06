@@ -358,27 +358,41 @@ Future<bool> confirmAction(BuildContext context, {required String title, require
   return ok ?? false;
 }
 
-void showToast(BuildContext context, String message) {
+/// With [onUndo], the toast has an Undo button and stays longer.
+void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
   final c = context.c;
   final desktop = isDesktop(context);
   final width = MediaQuery.sizeOf(context).width;
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: desktop ? EdgeInsets.fromLTRB((width - 24 - 380).clamp(24, double.infinity), 0, 24, 24) : const EdgeInsets.fromLTRB(20, 0, 20, 100),
-        backgroundColor: c.text,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        content: Row(
-          children: [
-            AppIcon(ms('check'), size: 18, color: c.bg),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message, style: ts(14, 600, c.bg))),
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      duration: Duration(seconds: onUndo == null ? 4 : 6),
+      margin: desktop ? EdgeInsets.fromLTRB((width - 24 - 420).clamp(24, double.infinity), 0, 24, 24) : const EdgeInsets.fromLTRB(20, 0, 20, 100),
+      padding: onUndo == null ? null : const EdgeInsets.fromLTRB(16, 6, 6, 6),
+      backgroundColor: c.text,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      content: Row(
+        children: [
+          AppIcon(ms('check'), size: 18, color: c.bg),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message, style: ts(14, 600, c.bg))),
+          if (onUndo != null) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () {
+                messenger.hideCurrentSnackBar();
+                onUndo();
+              },
+              style: TextButton.styleFrom(foregroundColor: c.bg, shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 14)),
+              child: Text('Undo', style: ts(14, 800, c.isDark ? KasiColors.light.link : KasiColors.dark.link)),
+            ),
           ],
-        ),
+        ],
       ),
-    );
+    ),
+  );
 }
 
 /// An amount for a text field: 1250 stays 1250, 18.5 becomes 18.50.

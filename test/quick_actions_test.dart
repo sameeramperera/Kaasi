@@ -1,0 +1,99 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:kasi/data/kasi_db.dart';
+import 'package:kasi/data/kasi_store.dart';
+import 'package:kasi/data/models.dart';
+import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kasi/widgets/common.dart';
+
+import 'helpers.dart';
+
+void main() {
+  sqfliteFfiInit();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('undo', () {
+    test('an income into the bank goes, and the bank balance is back', () {
+      final s = KasiStore();
+      final bank = s.account('main').balance, count = s.entries.length;
+      final ids = s.addEntry(kind: EntryKind.income, amount: 15000, accountId: 'main', categoryId: 'salary');
+      expect(s.account('main').balance, bank + 15000);
+      s.undoAdd(ids);
+      expect(s.account('main').balance, bank);
+      expect(s.entries.length, count);
+    });
+
+    test('a transfer with a charge: both entries go and both accounts are back', () {
+      final s = KasiStore();
+      final bank = s.account('main').balance, cash = s.account('cash').balance;
+      final ids = s.addEntry(kind: EntryKind.transfer, amount: 5000, accountId: 'main', toAccountId: 'cash', fee: 30);
+      expect(ids, hasLength(2));
+      s.undoAdd(ids);
+      expect((s.account('main').balance, s.account('cash').balance), (bank, cash));
+      expect(s.entries.where((e) => ids.contains(e.id)), isEmpty);
+    });
+
+    test('a second undo, or one after the entry was deleted, changes nothing', () {
+      final s = KasiStore();
+      final ids = s.addEntry(kind: EntryKind.expense, amount: 500, accountId: 'cash', categoryId: 'food');
+      final cash = s.account('cash').balance;
+      s.deleteEntry(ids.first);
+      s.undoAdd(ids);
+      expect(s.account('cash').balance, cash + 500);
+      s.undoAdd(ids);
+      expect(s.account('cash').balance, cash + 500);
+    });
+
+    test('an accepted payment goes back to Review', () {
+      final s = KasiStore();
+      final d = s.detections.first;
+      final bank = s.account(d.accountId).balance;
+      final ids = s.acceptDetection(d, categoryId: 'health');
+      expect(s.detections, isNot(contains(d)));
+      s.undoAccept(d, ids);
+      expect(s.detections, contains(d));
+      expect(s.account(d.accountId).balance, bank);
+    });
+
+    test('an undone entry is gone after a restart', () async {
+      final path = '${await databaseFactoryFfi.getDatabasesPath()}/kasi_undo_${DateTime.now().microsecondsSinceEpoch}.db';
+      final s = KasiStore(db: await openWithStarters(path));
+      await s.loadData();
+      s.undoAdd(s.addEntry(kind: EntryKind.income, amount: 900, accountId: 'main', categoryId: 'salary'));
+      await s.flush();
+      await (s.db! as KasiDb).close();
+      final again = KasiStore(
+        db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+      );
+      await again.loadData();
+      expect(again.entries, isEmpty);
+      expect(again.account('main').balance, 0);
+    });
+  });
+
+  testWidgets("the toast's Undo button runs the undo once", (t) async {
+    var undone = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(KasiColors.light),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showToast(context, 'Income of Rs 900 saved.', onUndo: () => undone++),
+              child: const Text('save'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('save'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Undo'));
+    await t.pumpAndSettle();
+    expect(undone, 1);
+    expect(find.text('Undo'), findsNothing);
+  });
+}
