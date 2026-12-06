@@ -68,7 +68,8 @@ class _WebTransactionsState extends State<WebTransactions> {
       valueListenable: widget.query,
       builder: (context, query, _) {
         String? parentOf(String id) => store.category(id)?.parentId;
-        final list = store.entries.where((e) => _f.matches(e, parentOf, now) && store.matchesSearch(e, query)).toList()..sort((a, b) => b.date.compareTo(a.date));
+        final list = store.entries.where((e) => _f.matches(e, parentOf, now, weekStart: store.weekStart) && store.matchesSearch(e, query)).toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
         double sum(EntryKind k) => list.where((e) => e.kind == k).fold(0, (s, e) => s + e.amount);
         final inn = sum(EntryKind.income), out = sum(EntryKind.expense), moved = sum(EntryKind.transfer);
         String amt(double v, [String sign = '']) => store.hideAmounts ? '••••' : '$sign${store.money(v, cents: false)}';

@@ -2,7 +2,8 @@ import 'package:intl/intl.dart';
 
 import 'models.dart';
 
-/// Weeks start on Monday.
+DateTime weekStartOf(DateTime day, int weekStart) => DateTime(day.year, day.month, day.day - (day.weekday - weekStart + 7) % 7);
+
 enum HistoryPeriod { all, thisWeek, thisMonth, lastMonth, last3Months, thisYear, lastYear, custom }
 
 /// An empty set means any.
@@ -34,11 +35,12 @@ class HistoryFilter {
   );
 
   /// Start (included) and end (excluded), or null for all time.
-  (DateTime, DateTime)? range(DateTime now) {
+  (DateTime, DateTime)? range(DateTime now, {int weekStart = DateTime.monday}) {
     final today = DateTime(now.year, now.month, now.day);
+    final week = weekStartOf(today, weekStart);
     return switch (period) {
       HistoryPeriod.all => null,
-      HistoryPeriod.thisWeek => (today.subtract(Duration(days: today.weekday - 1)), today.add(Duration(days: 8 - today.weekday))),
+      HistoryPeriod.thisWeek => (week, DateTime(week.year, week.month, week.day + 7)),
       HistoryPeriod.thisMonth => (DateTime(now.year, now.month), DateTime(now.year, now.month + 1)),
       HistoryPeriod.lastMonth => (DateTime(now.year, now.month - 1), DateTime(now.year, now.month)),
       HistoryPeriod.last3Months => (DateTime(now.year, now.month - 2), DateTime(now.year, now.month + 1)),
@@ -70,8 +72,8 @@ class HistoryFilter {
     return '${DateFormat('d MMM yyyy').format(a)} – ${DateFormat('d MMM yyyy').format(b)}';
   }
 
-  bool matches(Entry e, String? Function(String id) parentOf, DateTime now) {
-    final r = range(now);
+  bool matches(Entry e, String? Function(String id) parentOf, DateTime now, {int weekStart = DateTime.monday}) {
+    final r = range(now, weekStart: weekStart);
     if (r != null && (e.date.isBefore(r.$1) || !e.date.isBefore(r.$2))) return false;
     if (kinds.isNotEmpty && !kinds.contains(e.kind)) return false;
     if (categoryIds.isNotEmpty) {

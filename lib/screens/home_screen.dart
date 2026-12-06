@@ -7,7 +7,8 @@ import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
-import 'accounts_screen.dart' show showAddAccountSheet;
+import '../widgets/morning_check.dart';
+import 'accounts_screen.dart' show showAddAccountSheet, showFixBalanceSheet;
 import 'add_entry_screen.dart';
 import 'history_screen.dart';
 import 'shell.dart';
@@ -29,6 +30,23 @@ class HomeScreen extends StatelessWidget {
           ScreenHeader(title: 'Overview', overline: DateFormat('EEE, d MMMM').format(now)),
           const SizedBox(height: 18),
           const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _BalanceCard()),
+          if (store.needsMorningCheck) ...[
+            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: KasiCard(
+                radius: 24,
+                padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: MorningCheck(
+                    onFix: (a) => showFixBalanceSheet(context, a),
+                    button: (label, onTap) => PillButton(label: label, onTap: onTap, height: 48),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 22),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),

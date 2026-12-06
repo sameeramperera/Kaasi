@@ -13,6 +13,7 @@ import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
+import '../services/phone_system.dart';
 import '../widgets/common.dart';
 import 'categories_screen.dart';
 import 'your_data.dart';
@@ -64,13 +65,24 @@ class SettingsScreen extends StatelessWidget {
                     ThemeMode.dark => 'Always dark.',
                     _ => 'Always light.',
                   }, style: ts(12, 500, c.muted)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Container(height: 1, color: c.border),
-                  ),
+                  // Android 12 and later only.
+                  if (store.palette != null) ...[
+                    const _Rule(),
+                    SwitchRow(
+                      title: 'Wallpaper colours',
+                      note: store.wallpaperColors ? 'Kasi takes its accent from your wallpaper.' : "Kasi's own blue.",
+                      value: store.wallpaperColors,
+                      onChanged: store.setWallpaperColors,
+                    ),
+                  ],
+                  const _Rule(),
                   Text('Time format', style: ts(15, 700, c.text)),
                   const SizedBox(height: 12),
                   const _TimeFormatPicker(),
+                  const _Rule(),
+                  Text('First day of the week', style: ts(15, 700, c.text)),
+                  const SizedBox(height: 12),
+                  Segmented<int>(options: weekStartOptions, value: store.weekStart, onChanged: store.setWeekStart),
                 ],
               ),
             ),
@@ -96,6 +108,10 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             if (!isBrowser && store.mutedApps.isNotEmpty) ...[const SizedBox(height: 10), const _MutedAppsCard()],
+            const SizedBox(height: 18),
+            const SectionLabel('Reminders'),
+            const SizedBox(height: 10),
+            const _RemindersCard(),
             const SizedBox(height: 18),
             const SectionLabel('Your data'),
             const SizedBox(height: 10),
@@ -165,6 +181,146 @@ class SettingsScreen extends StatelessWidget {
         },
       );
     });
+  }
+}
+
+const weekStartOptions = {DateTime.monday: 'Monday', DateTime.saturday: 'Saturday', DateTime.sunday: 'Sunday'};
+
+/// Turning a reminder on first asks Android for permission to notify.
+Future<void> setReminderOn(BuildContext context, ReminderKind k, bool on) async {
+  final store = context.read<KasiStore>();
+  if (on && !isBrowser && !await PhoneSystem.askToNotify()) {
+    if (!context.mounted) return;
+    showToast(context, 'Kasi needs permission to notify. Turn it on in Android settings, then try again.');
+    PhoneSystem.openNotificationSettings();
+    return;
+  }
+  store.setReminder(k, on: on);
+}
+
+Future<void> pickReminderTime(BuildContext context, ReminderKind k) async {
+  final store = context.read<KasiStore>();
+  final r = store.reminders[k]!;
+  final t = await pickKasiTime(context, hour: r.hour, minute: r.minute, help: '${k.label} at');
+  if (t != null) store.setReminder(k, minutes: t.hour * 60 + t.minute);
+}
+
+String reminderTime(KasiStore store, Reminder r) => store.time(DateTime(2000, 1, 1, r.hour, r.minute));
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Container(height: 1, color: context.c.border),
+  );
+}
+
+class SwitchRow extends StatelessWidget {
+  const SwitchRow({super.key, required this.title, required this.note, required this.value, required this.onChanged, this.trailing});
+  final String title;
+  final String note;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ts(15, 700, c.text)),
+                const SizedBox(height: 2),
+                Text(note, style: ts(12, 500, c.muted)),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          const SizedBox(width: 6),
+          KasiSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+class KasiSwitch extends StatelessWidget {
+  const KasiSwitch({super.key, required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Switch(
+      value: value,
+      onChanged: onChanged,
+      activeTrackColor: c.accent,
+      activeThumbColor: Colors.white,
+      inactiveTrackColor: c.track,
+      inactiveThumbColor: c.muted,
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    );
+  }
+}
+
+class _RemindersCard extends StatelessWidget {
+  const _RemindersCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final c = context.c;
+    return KasiCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+      radius: 24,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchRow(
+            title: 'Morning check',
+            note: 'Once a day, Kasi lists your balances and asks if they still match.',
+            value: store.morningCheck,
+            onChanged: store.setMorningCheck,
+          ),
+          for (final k in ReminderKind.values) ...[
+            const _Rule(),
+            SwitchRow(
+              title: k.label,
+              note: k.note,
+              value: store.reminders[k]!.on,
+              onChanged: (v) => setReminderOn(context, k, v),
+              trailing: Semantics(
+                button: true,
+                label: '${k.label} time',
+                child: Material(
+                  color: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: c.border, width: 1.5),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => pickReminderTime(context, k),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      child: Text(reminderTime(store, store.reminders[k]!), style: ts(14, 700, store.reminders[k]!.on ? c.text : c.muted)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

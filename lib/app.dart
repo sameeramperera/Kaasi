@@ -18,12 +18,14 @@ class KasiApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = context.select<KasiStore, ThemeMode>((s) => s.themeMode);
+    final palette = context.select<KasiStore, WallpaperPalette?>((s) => s.wallpaperColors ? s.palette : null);
+    KasiColors look(KasiColors base) => palette?.apply(base) ?? base;
     return MaterialApp(
       title: 'Kasi',
       debugShowCheckedModeBanner: false,
       themeMode: mode,
-      theme: buildTheme(KasiColors.light),
-      darkTheme: buildTheme(KasiColors.dark),
+      theme: buildTheme(look(KasiColors.light)),
+      darkTheme: buildTheme(look(KasiColors.dark)),
       builder: (context, child) {
         final dark = Theme.of(context).brightness == Brightness.dark;
         var page = child!;

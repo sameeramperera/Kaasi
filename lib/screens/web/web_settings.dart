@@ -10,7 +10,7 @@ import '../../widgets/common.dart' show showToast;
 import '../../services/backup_control.dart';
 import '../new_category_sheet.dart';
 import '../your_data.dart';
-import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink;
+import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink, KasiSwitch, weekStartOptions, setReminderOn, pickReminderTime, reminderTime;
 import 'web_kit.dart';
 
 class WebSettings extends StatefulWidget {
@@ -47,6 +47,14 @@ class _WebSettingsState extends State<WebSettings> {
               onChanged: store.setThemeMode,
             ),
           ),
+          if (store.palette != null) ...[
+            const SizedBox(height: 14),
+            _Row(
+              title: 'Wallpaper colours',
+              note: store.wallpaperColors ? "Kasi takes its accent from your phone's wallpaper." : "Kasi's own blue.",
+              control: KasiSwitch(value: store.wallpaperColors, onChanged: store.setWallpaperColors),
+            ),
+          ],
           const SizedBox(height: 14),
           _Row(
             title: 'Currency',
@@ -64,6 +72,13 @@ class _WebSettingsState extends State<WebSettings> {
             note: 'How entry times are shown',
             control: WebTabs<bool>(options: const {false: '12-hour', true: '24-hour'}, value: store.use24h, onChanged: store.setUse24h),
           ),
+          const SizedBox(height: 14),
+          _Row(
+            title: 'First day of the week',
+            control: WebTabs<int>(options: weekStartOptions, value: store.weekStart, onChanged: store.setWeekStart),
+          ),
+          const SizedBox(height: 14),
+          const _RemindersCard(),
           const SizedBox(height: 14),
           WebCard(
             child: Column(
@@ -131,10 +146,66 @@ class _WebSettingsState extends State<WebSettings> {
   }
 }
 
+class _RemindersCard extends StatelessWidget {
+  const _RemindersCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final c = context.c;
+    Widget line(String title, String note, Widget control) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ts(14, 700, c.text)),
+                const SizedBox(height: 2),
+                Text(note, style: ts(13, 500, c.muted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          control,
+        ],
+      ),
+    );
+    return WebCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Reminders', style: ts(16, 700, c.text)),
+          const SizedBox(height: 3),
+          Text('Notifications come on your phone, if Kasi is allowed to notify there.', style: ts(13, 500, c.muted)),
+          const SizedBox(height: 6),
+          line('Morning check', 'Once a day, Kasi lists your balances and asks if they still match.', KasiSwitch(value: store.morningCheck, onChanged: store.setMorningCheck)),
+          for (final k in ReminderKind.values) ...[
+            Container(height: 1, color: c.border),
+            line(
+              k.label,
+              k.note,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WebButton(label: reminderTime(store, store.reminders[k]!), icon: 'schedule', onTap: () => pickReminderTime(context, k)),
+                  const SizedBox(width: 10),
+                  KasiSwitch(value: store.reminders[k]!.on, onChanged: (v) => setReminderOn(context, k, v)),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Row extends StatelessWidget {
-  const _Row({required this.title, required this.note, required this.control, this.leading, this.below});
+  const _Row({required this.title, this.note, required this.control, this.leading, this.below});
   final String title;
-  final String note;
+  final String? note;
   final Widget control;
   final Widget? leading;
 
@@ -152,8 +223,7 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: ts(15, 700, c.text)),
-                const SizedBox(height: 3),
-                Text(note, style: ts(13, 500, c.muted)),
+                if (note != null) ...[const SizedBox(height: 3), Text(note!, style: ts(13, 500, c.muted))],
                 if (below != null) ...[const SizedBox(height: 10), below!],
               ],
             ),

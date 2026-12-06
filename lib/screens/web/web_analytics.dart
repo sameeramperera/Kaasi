@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/history_filter.dart';
 import '../../data/kasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
@@ -27,8 +28,9 @@ class _WebAnalyticsState extends State<WebAnalytics> {
 
   (DateTime, DateTime) get _range {
     final d = DateTime(_at.year, _at.month, _at.day);
+    final w = weekStartOf(d, context.read<KasiStore>().weekStart);
     return switch (_span) {
-      _Span.week => (d.subtract(Duration(days: d.weekday - 1)), d.add(Duration(days: 8 - d.weekday))),
+      _Span.week => (w, DateTime(w.year, w.month, w.day + 7)),
       _Span.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
       _Span.year => (DateTime(d.year), DateTime(d.year + 1)),
     };

@@ -87,6 +87,7 @@ class _BrowserGateState extends State<BrowserGate> {
     await store.loadSettings();
     await store.loadData();
     store.applySharedSettings(remote.settings);
+    store.setPalette(remote.palette);
     store.pushSettings = remote.saveSettings;
     // Send this browser's own changes first, then read again.
     remote.watch(
@@ -95,6 +96,7 @@ class _BrowserGateState extends State<BrowserGate> {
         await remote.refresh();
         await store.loadData();
         store.applySharedSettings(remote.settings);
+        store.setPalette(remote.palette);
       },
     );
     if (!mounted) return remote.close();

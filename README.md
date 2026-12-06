@@ -81,20 +81,21 @@ Knowing where your money goes shouldn't mean handing your finances to someone
 else. Kasi works without sign-up or a bank login, and your data stays on your
 phone. With Kasi, you can:
 
-- **Quick entries:** Quickly record expenses, income, and transfers.
+- **Quick entries:** Quickly record expenses, income, and transfers, even from a home-screen widget, and undo a save right from its message.
 - **Smart capture:** Automatically detect payment notifications and review them before adding.
 - **Scan a bill:** Scan bills to automatically fill in amounts, dates, and shop details.
-- **Manage everything:** Track bank accounts, cash, wallets, credit cards, loans, and net worth.
+- **Manage everything:** Track bank accounts, cash, wallets, credit cards, loans with due dates, and net worth. Kasi asks before a save takes an account below zero.
+- **Stay on track:** A morning check of your balances, plus optional reminders: an evening nudge when nothing was written, a daily balance check, and loan due dates.
 - **Understand your money:** Explore spending, savings, categories, and income through clear insights.
 - **Find anything:** Search and filter your financial history with ease.
 - **Make it yours:** Customize categories, icons, colours, and subcategories.
 - **Use it on desktop:** Use Kasi from your computer or other devices connected to the same local network as your phone.
 - **Own your data:** Automatic backups, restore options, and CSV exports.
-- **Your way:** Supports any currency, customizable time formats, and light or dark themes.
+- **Your way:** Supports any currency, time formats, the first day of the week, light or dark themes, and your wallpaper's colours on Android 12+.
 
 ## Get started
 
-1. **Install Kasi:** Download `Kasi.apk` from the [latest release](https://github.com/sameeramperera/Kasi/releases/latest) and install it.
+1. **Install Kasi:** Download `kasi-vX.Y.Z.apk` (for example `kasi-v1.0.0.apk`) from the [latest release](https://github.com/sameeramperera/Kasi/releases/latest) and install it.
 2. **Set up your finances:** Choose your currency, select your accounts, and enter their current balances.
 3. **Enable smart capture (optional):** Allow notification access to automatically detect payments. You can enable it later in Settings.
 4. **Start tracking:** Tap the **+** button to add your first entry.
@@ -110,7 +111,8 @@ Kasi has **no account, no cloud and no tracking**. Everything stays on your phon
 <tr><td><code>INTERNET</code></td><td>Only for the browser version over your Wi-Fi. Kasi doesn't contact any server.</td></tr>
 <tr><td><code>BIND_NOTIFICATION_LISTENER_SERVICE</code></td><td>Lets Android hand Kasi new notifications for Smart capture, once you allow notification access.</td></tr>
 <tr><td><code>FOREGROUND_SERVICE</code>, <code>WAKE_LOCK</code></td><td>Used by Android's WorkManager so the daily backup can finish.</td></tr>
-<tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To schedule the daily backup again after the phone restarts.</td></tr>
+<tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on.</td></tr>
+<tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To schedule the daily backup and the reminders again after the phone restarts.</td></tr>
 </table>
 
 ## Building from source
@@ -125,7 +127,8 @@ sh tool/build_apk.sh                 # release APK with the browser version insi
 ```
 
 `build_apk.sh` builds the browser version first and packs it into the app, then
-builds the release APK in `build/app/outputs/flutter-apk/`.
+builds the release APK in `build/app/outputs/flutter-apk/` and copies it to
+`build/kasi-vX.Y.Z.apk` for the release.
 
 
 

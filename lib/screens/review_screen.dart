@@ -256,15 +256,20 @@ class _DetectionCardState extends State<_DetectionCard> {
     final VoidCallback? add = _transfer
         ? (fromId == toId
               ? null
-              : () {
-                  store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
-                  showToast(context, 'Transfer added.');
+              : () async {
+                  final changes = store.balanceChanges(kind: EntryKind.transfer, amount: _value, accountId: fromId, toAccountId: toId, fee: _feeValue);
+                  if (!await confirmOverdraw(context, store, changes) || !context.mounted) return;
+                  final ids = store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
+                  showToast(context, 'Transfer added.', onUndo: () => store.undoAccept(d, ids));
                 })
         : chosen == null
         ? null
-        : () {
-            store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
-            showToast(context, '$_merchant added.');
+        : () async {
+            final changes = store.balanceChanges(kind: income ? EntryKind.income : EntryKind.expense, amount: _value, accountId: accountId, fee: _feeValue);
+            if (!await confirmOverdraw(context, store, changes) || !context.mounted) return;
+            final name = _merchant;
+            final ids = store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
+            showToast(context, '$name added.', onUndo: () => store.undoAccept(d, ids));
           };
 
     return KasiCard(

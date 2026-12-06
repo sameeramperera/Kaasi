@@ -223,6 +223,7 @@ class LanServer {
           'categories': [for (final c in store.customCategories) Rows.category(c)],
           'detections': [for (final d in store.detections) Rows.detection(d)],
           'settings': store.sharedSettings,
+          'palette': store.palette?.toMap(),
           'rev': _rev,
         });
       case ('POST', 'save'):

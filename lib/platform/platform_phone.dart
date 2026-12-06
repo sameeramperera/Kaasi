@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../data/kasi_db.dart';
 import '../data/kasi_store.dart';
+import '../screens/quick_add.dart';
 import '../services/backup_control.dart';
+import '../services/phone_system.dart';
 
 export '../screens/browser_access_screen.dart' show BrowserAccessTile;
 export '../services/bill_scanner.dart' show scanBill;
@@ -18,10 +20,23 @@ Future<Widget> startApp() async {
   final store = KasiStore(db: await KasiDb.open());
   await store.loadSettings();
   await store.loadData();
-  // The daily backup runs without the app, so Android keeps the settings.
-  store.onSettingsSaved = PhoneBackup.sendSettings;
+  store.setPalette(await PhoneSystem.palette());
+  // Backup and reminders run without the app, so Android keeps the settings.
+  store.onSettingsSaved = (s) {
+    PhoneBackup.sendSettings(s);
+    PhoneSystem.sendReminders(store);
+  };
   PhoneBackup.sendSettings(store.sharedSettings);
+  PhoneSystem.sendReminders(store);
   return ChangeNotifierProvider.value(value: store, child: const KasiApp());
+}
+
+Future<Widget> startQuickAdd() async {
+  final store = KasiStore(db: await KasiDb.open());
+  await store.loadSettings();
+  await store.loadData();
+  store.setPalette(await PhoneSystem.palette());
+  return ChangeNotifierProvider.value(value: store, child: const QuickAddApp());
 }
 
 Widget billImage(String path, {double? width, double? height, BoxFit? fit, int? cacheWidth}) =>

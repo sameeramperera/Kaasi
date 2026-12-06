@@ -26,12 +26,15 @@ String dayAndTime(KasiStore store, DateTime at) => '${dayLabel(at, otherYear: 'd
 
 String backupTime(KasiStore store, BackupStatus s) => store.time(DateTime(2000, 1, 1, s.hour, s.minute));
 
-Future<TimeOfDay?> pickBackupTime(BuildContext context, BackupStatus s) {
+Future<TimeOfDay?> pickBackupTime(BuildContext context, BackupStatus s) => pickKasiTime(context, hour: s.hour, minute: s.minute, help: 'Back up every day at');
+
+/// A time picker in Kasi's colours and time format.
+Future<TimeOfDay?> pickKasiTime(BuildContext context, {required int hour, required int minute, required String help}) {
   final store = context.read<KasiStore>();
   return showTimePicker(
     context: context,
-    initialTime: TimeOfDay(hour: s.hour, minute: s.minute),
-    helpText: 'Back up every day at',
+    initialTime: TimeOfDay(hour: hour, minute: minute),
+    helpText: help,
     builder: (ctx, child) => MediaQuery(
       data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: store.use24h),
       child: Theme(

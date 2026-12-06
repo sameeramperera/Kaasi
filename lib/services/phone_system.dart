@@ -1,0 +1,110 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+
+import '../data/kasi_store.dart';
+import '../data/models.dart';
+import '../theme/kasi_theme.dart';
+
+/// What a home-screen widget button or a reminder asked Kasi to open.
+sealed class LaunchAction {
+  const LaunchAction();
+
+  static LaunchAction? fromMap(Map<Object?, Object?>? m) => switch (m?['open']) {
+    'add' => AddAction(EntryKind.values.firstWhere((k) => k.name == m!['kind'], orElse: () => EntryKind.expense)),
+    'check' => const CheckAction(),
+    'loan' when m!['id'] is String => LoanAction(m['id'] as String),
+    _ => null,
+  };
+}
+
+class AddAction extends LaunchAction {
+  const AddAction(this.kind);
+  final EntryKind kind;
+}
+
+/// The balance reminder: show the morning check.
+class CheckAction extends LaunchAction {
+  const CheckAction();
+}
+
+class LoanAction extends LaunchAction {
+  const LoanAction(this.loanId);
+  final String loanId;
+}
+
+/// Android pieces: wallpaper colours, reminders and launches from the widget or a notification.
+abstract final class PhoneSystem {
+  static const _channel = MethodChannel('kasi/system');
+
+  /// [onReload]: quick add changed the database.
+  static void listen(void Function(LaunchAction action) onLaunch, {required void Function() onReload}) {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'launch':
+          final a = LaunchAction.fromMap(call.arguments as Map<Object?, Object?>?);
+          if (a != null) onLaunch(a);
+        case 'reload':
+          onReload();
+      }
+    });
+  }
+
+  /// Quick add: one call per widget tap.
+  static void listenQuick(void Function(EntryKind kind) onOpen) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'open') onOpen(EntryKind.values.firstWhere((k) => k.name == call.arguments, orElse: () => EntryKind.expense));
+    });
+  }
+
+  /// Quick add: tells a running Kasi to read the database again.
+  static Future<void> dataChanged() async {
+    try {
+      await _channel.invokeMethod('dataChanged');
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
+  static Future<LaunchAction?> takeLaunch() async {
+    try {
+      return LaunchAction.fromMap(await _channel.invokeMethod<Map<Object?, Object?>>('takeLaunch'));
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Null before Android 12.
+  static Future<WallpaperPalette?> palette() async {
+    try {
+      final m = await _channel.invokeMethod<Map<Object?, Object?>>('palette');
+      final p = m == null ? null : WallpaperPalette.fromMap(m);
+      return p != null && p.usable ? p : null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Schedules the reminders that are on and cancels the rest.
+  static Future<void> sendReminders(KasiStore s) async {
+    try {
+      await _channel.invokeMethod(
+        'setReminders',
+        jsonEncode({for (final e in s.reminders.entries) e.key.name: e.value.toJson(), 'symbol': s.currency.symbol, 'hide': s.hideAmounts}),
+      );
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
+  /// Asks Android 13+ for permission to notify. True when Kasi may notify.
+  static Future<bool> askToNotify() async {
+    try {
+      return await _channel.invokeMethod<bool>('askToNotify') ?? false;
+    } on MissingPluginException {
+      return true;
+    }
+  }
+
+  static Future<void> openNotificationSettings() => _channel.invokeMethod('openNotificationSettings').catchError((Object _) => null);
+}

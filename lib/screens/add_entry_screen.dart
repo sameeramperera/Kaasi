@@ -183,10 +183,19 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     return _categoryId != null;
   }
 
-  void _save() {
+  Future<void> _save() async {
     final store = context.read<KasiStore>();
     final v = _value!;
     final e = widget.editing;
+    final changes = store.balanceChanges(
+      kind: _kind,
+      amount: v,
+      accountId: _from,
+      toAccountId: _kind == EntryKind.transfer ? _to : null,
+      fee: e == null ? _feeValue : 0,
+      replacing: e,
+    );
+    if (!await confirmOverdraw(context, store, changes) || !mounted) return;
     if (e != null) {
       // Keep the entry's time of day; only the day may change.
       store.updateEntry(
@@ -206,7 +215,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       return;
     }
     final at = DateTime(_date.year, _date.month, _date.day, DateTime.now().hour, DateTime.now().minute);
-    store.addEntry(
+    final ids = store.addEntry(
       kind: _kind,
       amount: v,
       accountId: _from,
@@ -225,7 +234,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     };
     Navigator.of(context).pop();
     final f = _feeValue;
-    showToast(context, f > 0 ? '$what of ${store.money(v)} saved, with a ${store.money(f)} charge.' : '$what of ${store.money(v)} saved.');
+    showToast(context, f > 0 ? '$what of ${store.money(v)} saved, with a ${store.money(f)} charge.' : '$what of ${store.money(v)} saved.', onUndo: () => store.undoAdd(ids));
   }
 
   Future<void> _confirmDelete() async {

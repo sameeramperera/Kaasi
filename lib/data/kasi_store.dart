@@ -129,6 +129,28 @@ class KasiStore extends ChangeNotifier {
   bool use24h = false;
   bool hideAmounts = false;
 
+  /// Android 12+: accent colours from the wallpaper.
+  bool wallpaperColors = true;
+
+  /// Null before Android 12; the browser gets the phone's.
+  WallpaperPalette? palette;
+
+  void setPalette(WallpaperPalette? p) {
+    if (p == palette) return;
+    palette = p;
+    notifyListeners();
+  }
+
+  /// DateTime.monday … DateTime.sunday.
+  int weekStart = DateTime.monday;
+
+  bool morningCheck = true;
+
+  /// The day the balances were last confirmed, as yyyy-mm-dd.
+  String? checkedOn;
+
+  final Map<ReminderKind, Reminder> reminders = {for (final k in ReminderKind.values) k: k.defaults};
+
   final Set<String> mutedApps = {};
 
   void muteApp(String app) {
@@ -204,6 +226,11 @@ class KasiStore extends ChangeNotifier {
     use24h = p.getBool('use24h') ?? false;
     hideAmounts = p.getBool('hideAmounts') ?? false;
     seenSumTip = p.getBool('seenSumTip') ?? false;
+    wallpaperColors = p.getBool('wallpaperColors') ?? true;
+    weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
+    morningCheck = p.getBool('morningCheck') ?? true;
+    checkedOn = p.getString('checkedOn');
+    _readReminders(p.getString('reminders'));
     mutedApps
       ..clear()
       ..addAll(p.getStringList('mutedApps') ?? const []);
@@ -262,13 +289,44 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// Settings shared by the phone and the browser.
-  Map<String, Object?> get sharedSettings => {'currency': currencyCode, 'use24h': use24h, 'mutedApps': mutedApps.toList(), 'loanPeople': loanPeople};
+  Map<String, Object?> get sharedSettings => {
+    'currency': currencyCode,
+    'use24h': use24h,
+    'mutedApps': mutedApps.toList(),
+    'loanPeople': loanPeople,
+    'weekStart': weekStart,
+    'morningCheck': morningCheck,
+    'checkedOn': checkedOn,
+    'wallpaperColors': wallpaperColors,
+    'reminders': {for (final e in reminders.entries) e.key.name: e.value.toJson()},
+  };
+
+  void _readReminders(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! Map) return;
+    for (final k in ReminderKind.values) {
+      final r = j[k.name];
+      if (r is Map) reminders[k] = Reminder.fromJson(r, k.defaults);
+    }
+  }
 
   /// [replace] (a restore) replaces loan names instead of merging them.
   void applySharedSettings(Map<String, Object?> s, {bool replace = false}) {
     final code = s['currency'];
     if (code is String && currencies.any((c) => c.code == code)) currencyCode = code;
     if (s['use24h'] is bool) use24h = s['use24h'] as bool;
+    if (s['weekStart'] is num) weekStart = (s['weekStart'] as num).toInt().clamp(1, 7);
+    if (s['morningCheck'] is bool) morningCheck = s['morningCheck'] as bool;
+    if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
+    if (s['wallpaperColors'] is bool) wallpaperColors = s['wallpaperColors'] as bool;
+    if (s['reminders'] != null) _readReminders(s['reminders']);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -294,6 +352,15 @@ class KasiStore extends ChangeNotifier {
     await p.setBool('use24h', use24h);
     await p.setBool('hideAmounts', hideAmounts);
     await p.setBool('seenSumTip', seenSumTip);
+    await p.setBool('wallpaperColors', wallpaperColors);
+    await p.setInt('weekStart', weekStart);
+    await p.setBool('morningCheck', morningCheck);
+    if (checkedOn == null) {
+      await p.remove('checkedOn');
+    } else {
+      await p.setString('checkedOn', checkedOn!);
+    }
+    await p.setString('reminders', jsonEncode({for (final e in reminders.entries) e.key.name: e.value.toJson()}));
     await p.setStringList('mutedApps', mutedApps.toList());
     await p.setStringList('loanPeople', loanPeople);
   }
@@ -312,6 +379,52 @@ class KasiStore extends ChangeNotifier {
 
   void setUse24h(bool v) {
     use24h = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setWallpaperColors(bool v) {
+    wallpaperColors = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setWeekStart(int day) {
+    weekStart = day.clamp(1, 7);
+    notifyListeners();
+    _save();
+  }
+
+  void setMorningCheck(bool v) {
+    morningCheck = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setReminder(ReminderKind k, {bool? on, int? minutes}) {
+    final r = reminders[k]!;
+    reminders[k] = Reminder(on: on ?? r.on, minutes: minutes ?? r.minutes);
+    notifyListeners();
+    _save();
+  }
+
+  static String _dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// [forceCheck] shows it even when turned off.
+  bool get needsMorningCheck => (morningCheck || forceCheck) && checkedOn != _dayKey(DateTime.now()) && moneyAccounts.isNotEmpty;
+
+  /// Set when the balance reminder opened the app.
+  bool forceCheck = false;
+
+  void showMorningCheck() {
+    forceCheck = true;
+    if (checkedOn == _dayKey(DateTime.now())) checkedOn = null;
+    notifyListeners();
+  }
+
+  void confirmBalances() {
+    checkedOn = _dayKey(DateTime.now());
+    forceCheck = false;
     notifyListeners();
     _save();
   }
@@ -523,7 +636,8 @@ class KasiStore extends ChangeNotifier {
   int _id = 0;
   String _next(String p) => '$p${DateTime.now().microsecondsSinceEpoch}_${_id++}';
 
-  void addEntry({
+  /// The new ids, for [undoAdd].
+  List<String> addEntry({
     required EntryKind kind,
     required double amount,
     required String accountId,
@@ -559,7 +673,52 @@ class KasiStore extends ChangeNotifier {
     }
     _write(newEntries: added);
     notifyListeners();
+    return [for (final x in added) x.id];
   }
+
+  /// Balances go back too.
+  void undoAdd(List<String> ids) {
+    final gone = entries.where((e) => ids.contains(e.id)).toList();
+    if (gone.isEmpty) return;
+    for (final e in gone) {
+      _applyBalance(e, -1);
+      entries.remove(e);
+    }
+    _write(deletedEntries: [for (final e in gone) e.id]);
+    notifyListeners();
+  }
+
+  /// Per account. [replacing]: an entry being edited.
+  Map<String, double> balanceChanges({required EntryKind kind, required double amount, required String accountId, String? toAccountId, double fee = 0, Entry? replacing}) {
+    final out = <String, double>{};
+    void add(String id, double v) => out[id] = (out[id] ?? 0) + v;
+    void apply(EntryKind k, double v, String from, String? to, int sign) {
+      switch (k) {
+        case EntryKind.expense:
+          add(from, -v * sign);
+        case EntryKind.income:
+          add(from, v * sign);
+        case EntryKind.transfer:
+          add(from, -v * sign);
+          if (to != null) add(to, v * sign);
+        case EntryKind.balanceFix:
+          break;
+      }
+    }
+
+    final r = replacing;
+    if (r != null) apply(r.kind, r.amount, r.accountId, r.toAccountId, -1);
+    apply(kind, amount, accountId, toAccountId, 1);
+    if (fee > 0) add(accountId, -fee);
+    return out;
+  }
+
+  /// Accounts [changes] would take below zero; not credit cards or loans.
+  List<(Account, double)> overdraws(Map<String, double> changes) => [
+    for (final MapEntry(key: id, value: d) in changes.entries)
+      if (d < 0)
+        if (accounts.where((a) => a.id == id).firstOrNull case final a? when !a.isLoan && a.group != AccountGroup.credit && a.balance + d < -0.004) (a, a.balance + d),
+  ];
 
   /// Best guess: the shop's earlier category, the person's own words, then built-in words.
   String? suggestCategoryForBill(String? merchant, List<String> lines, {bool income = false}) {
@@ -832,22 +991,26 @@ class KasiStore extends ChangeNotifier {
   static String loanLine(Account loan) {
     final who = loan.balance > 0 ? 'Owes you' : 'You owe';
     String day(DateTime d) => DateFormat(d.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy').format(d);
+    if (loan.dueDate != null) return '$who · due ${day(loan.dueDate!)}';
     if (loan.lastPaid != null) return '$who · last paid ${day(loan.lastPaid!)}';
     if (loan.since != null) return '$who · since ${day(loan.since!)}';
     return who;
   }
 
-  void addLoan({required String person, required double amount, required bool lent, required String accountId, DateTime? date}) {
-    final loan = Account(
-      id: _next('loan'),
-      name: person,
-      subtitle: '',
-      icon: ms('person'),
-      hue: lent ? Hue.green : Hue.pink,
-      group: AccountGroup.loans,
-      balance: lent ? amount : -amount,
-      isLoan: true,
-    )..since = date ?? DateTime.now();
+  void addLoan({required String person, required double amount, required bool lent, required String accountId, DateTime? date, DateTime? dueDate}) {
+    final loan =
+        Account(
+            id: _next('loan'),
+            name: person,
+            subtitle: '',
+            icon: ms('person'),
+            hue: lent ? Hue.green : Hue.pink,
+            group: AccountGroup.loans,
+            balance: lent ? amount : -amount,
+            isLoan: true,
+          )
+          ..since = date ?? DateTime.now()
+          ..dueDate = dueDate;
     loan.subtitle = loanLine(loan);
     accounts.add(loan);
     account(accountId).balance += lent ? -amount : amount;
@@ -856,6 +1019,15 @@ class KasiStore extends ChangeNotifier {
       ..insert(0, person);
     if (loanPeople.length > 50) loanPeople.removeRange(50, loanPeople.length);
     _save();
+    _write();
+    notifyListeners();
+  }
+
+  /// [due] null clears it.
+  void setLoanDue(String loanId, DateTime? due) {
+    final loan = account(loanId);
+    loan.dueDate = due;
+    loan.subtitle = loanLine(loan);
     _write();
     notifyListeners();
   }
@@ -877,8 +1049,8 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// [title] and [amount] replace what the message said.
-  void acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0, String? title, double? amount}) {
-    addEntry(
+  List<String> acceptDetection(Detection d, {String? categoryId, String? accountId, bool? isIncome, double fee = 0, String? title, double? amount}) {
+    final ids = addEntry(
       kind: (isIncome ?? d.isIncome) ? EntryKind.income : EntryKind.expense,
       amount: amount ?? d.amount,
       accountId: accountId ?? d.accountId,
@@ -891,12 +1063,25 @@ class KasiStore extends ChangeNotifier {
     detections.remove(d);
     _queue(() async => db?.save(deleteDetections: [d.id]));
     notifyListeners();
+    return ids;
   }
 
-  void acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0, double? amount}) {
-    addEntry(kind: EntryKind.transfer, amount: amount ?? d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
+  List<String> acceptTransfer(Detection d, {required String fromId, required String toId, double fee = 0, double? amount}) {
+    final ids = addEntry(kind: EntryKind.transfer, amount: amount ?? d.amount, accountId: fromId, toAccountId: toId, date: d.at, auto: true, fee: fee);
     detections.remove(d);
     _queue(() async => db?.save(deleteDetections: [d.id]));
+    notifyListeners();
+    return ids;
+  }
+
+  /// The payment goes back to Review.
+  void undoAccept(Detection d, List<String> ids) {
+    undoAdd(ids);
+    if (detections.any((x) => x.id == d.id)) return;
+    detections
+      ..add(d)
+      ..sort((a, b) => b.at.compareTo(a.at));
+    _queue(() async => db?.save(detections: [d]));
     notifyListeners();
   }
 

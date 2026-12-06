@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 
+import '../theme/kasi_theme.dart';
 import 'kasi_data.dart';
 import 'models.dart';
 import 'rows.dart';
@@ -32,6 +33,9 @@ class RemoteStorage implements KasiStorage {
 
   Map<String, Object?> settings = const {};
 
+  /// The phone's wallpaper colours, if it has them.
+  WallpaperPalette? palette;
+
   Map<String, Object?>? _data;
   Timer? _ping;
 
@@ -59,6 +63,8 @@ class RemoteStorage implements KasiStorage {
     if (r.statusCode != 200) throw Exception('The phone answered ${r.statusCode}');
     _data = Map<String, Object?>.from(jsonDecode(r.body) as Map);
     settings = Map<String, Object?>.from(_data!['settings'] as Map? ?? const {});
+    final p = _data!['palette'];
+    palette = p is Map ? WallpaperPalette.fromMap(p) : null;
     _rev = (_data!['rev'] as num? ?? 0).toInt();
     online.value = true;
   }

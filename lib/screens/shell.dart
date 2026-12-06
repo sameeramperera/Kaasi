@@ -10,6 +10,7 @@ import '../theme/kasi_theme.dart';
 import '../data/bill_parser.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
+import '../services/phone_system.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
 import 'accounts_screen.dart';
@@ -39,6 +40,34 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _takeNotices();
+    if (!isBrowser) {
+      final store = context.read<KasiStore>();
+      // Quick add from the widget wrote to the database; these balances are old.
+      PhoneSystem.listen(_launch, onReload: () => store.flush().then((_) => store.loadData()));
+      PhoneSystem.takeLaunch().then((a) {
+        if (a != null && mounted) _launch(a);
+      });
+    }
+  }
+
+  /// A home-screen widget button or a reminder notification.
+  void _launch(LaunchAction a) {
+    final store = context.read<KasiStore>();
+    final nav = Navigator.of(context);
+    nav.popUntil((r) => r.isFirst);
+    setState(() => _menu = false);
+    switch (a) {
+      case AddAction(:final kind):
+        nav.push(MaterialPageRoute(builder: (_) => AddEntryScreen(kind: kind), fullscreenDialog: true));
+      case CheckAction():
+        setState(() => _tab = 0);
+        store.showMorningCheck();
+      case LoanAction(:final loanId):
+        final loan = store.accounts.where((x) => x.id == loanId).firstOrNull;
+        setState(() => _tab = 2);
+        if (loan == null) return showToast(context, 'That loan is settled.');
+        showRepaySheet(context, loan);
+    }
   }
 
   @override
@@ -50,7 +79,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   // Bring in payments caught while Kasi was in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _takeNotices();
+    if (state != AppLifecycleState.resumed) return;
+    _takeNotices();
+    // The wallpaper may have changed.
+    if (!isBrowser) PhoneSystem.palette().then((p) => mounted ? context.read<KasiStore>().setPalette(p) : null);
   }
 
   Future<void> _takeNotices() async {
