@@ -16,6 +16,7 @@ Kasi is a free, open-source, local-first personal finance app designed to help y
 [![Version](https://img.shields.io/github/v/release/sameeramperera/Kasi?label=version&color=2F6BFF)](https://github.com/sameeramperera/Kasi/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7%2B%20(API%2024)-3DDC84)](#phones-and-browsers)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B?logo=flutter&logoColor=white)](#building-from-source)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 [![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 
 <p align="center">
@@ -151,6 +152,7 @@ builds the release APK in `build/app/outputs/flutter-apk/`. With the release key
 in `android/key.properties`, it also writes `build/kasi-vX.Y.Z.apk` and its
 `.sha256` for the release; without it, the APK is signed with your debug key.
 
+## License
 
-
-
+Kasi is released under the [MIT License](LICENSE). The bundled fonts, icons and
+flags keep their own licences, in their folders under `assets/`.
