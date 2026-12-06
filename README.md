@@ -100,11 +100,29 @@ phone. With Kasi, you can:
 3. **Enable smart capture (optional):** Allow notification access to automatically detect payments. You can enable it later in Settings.
 4. **Start tracking:** Tap the **+** button to add your first entry.
 
+<details>
+<summary><b>Verify your download (optional)</b></summary>
+
+<br>
+
+Every release lists the APK's SHA-256 next to it (`kasi-vX.Y.Z.apk.sha256`). Check it with `sha256sum -c kasi-vX.Y.Z.apk.sha256`.
+
+Release APKs are signed with this certificate, and Android refuses an update signed with any other:
+
+```
+SHA-256: F5:6F:EC:22:78:D5:FB:B9:AA:56:F8:02:EE:92:0A:90:EA:1E:B5:7E:4C:1E:69:3A:7A:86:5A:8D:EC:DE:B9:CA
+```
+
+Check it with `apksigner verify --print-certs kasi-vX.Y.Z.apk` (Android SDK build-tools).
+
+</details>
+
 
 ## Privacy and permissions
 
 Kasi has **no account, no cloud and no tracking**. Everything stays on your phone unless you export it or save a backup somewhere else.
 
+<details>
 <summary><b>Every permission, and why</b></summary>
 
 <table>
@@ -114,6 +132,8 @@ Kasi has **no account, no cloud and no tracking**. Everything stays on your phon
 <tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on.</td></tr>
 <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To schedule the daily backup and the reminders again after the phone restarts.</td></tr>
 </table>
+
+</details>
 
 ## Building from source
 
@@ -127,8 +147,9 @@ sh tool/build_apk.sh                 # release APK with the browser version insi
 ```
 
 `build_apk.sh` builds the browser version first and packs it into the app, then
-builds the release APK in `build/app/outputs/flutter-apk/` and copies it to
-`build/kasi-vX.Y.Z.apk` for the release.
+builds the release APK in `build/app/outputs/flutter-apk/`. With the release key
+in `android/key.properties`, it also writes `build/kasi-vX.Y.Z.apk` and its
+`.sha256` for the release; without it, the APK is signed with your debug key.
 
 
 
