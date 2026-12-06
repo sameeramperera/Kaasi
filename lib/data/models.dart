@@ -74,6 +74,9 @@ class Account {
   DateTime? since;
   DateTime? lastPaid;
 
+  /// Loans only: the day it should be paid back.
+  DateTime? dueDate;
+
   bool archived = false;
 }
 

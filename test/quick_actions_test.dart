@@ -107,6 +107,32 @@ void main() {
     });
   });
 
+  group('loan due dates', () {
+    test('show on the loan and can be cleared', () {
+      final s = KasiStore();
+      s.addLoan(person: 'Nimal', amount: 3000, lent: true, accountId: 'cash', dueDate: DateTime(2027, 1, 20));
+      final loan = s.accounts.last;
+      expect(loan.subtitle, contains('due 20 Jan'));
+      s.setLoanDue(loan.id, null);
+      expect(loan.dueDate, isNull);
+      expect(loan.subtitle, isNot(contains('due')));
+    });
+
+    test('survive a restart', () async {
+      final path = '${await databaseFactoryFfi.getDatabasesPath()}/kasi_due_${DateTime.now().microsecondsSinceEpoch}.db';
+      final s = KasiStore(db: await openWithStarters(path));
+      await s.loadData();
+      s.addLoan(person: 'Nimal', amount: 3000, lent: false, accountId: 'cash', dueDate: DateTime(2027, 2, 1));
+      await s.flush();
+      await (s.db! as KasiDb).close();
+      final again = KasiStore(
+        db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+      );
+      await again.loadData();
+      expect(again.accounts.last.dueDate, DateTime(2027, 2, 1));
+    });
+  });
+
   testWidgets("the toast's Undo button runs the undo once", (t) async {
     var undone = 0;
     await t.pumpWidget(

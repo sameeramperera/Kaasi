@@ -878,22 +878,26 @@ class KasiStore extends ChangeNotifier {
   static String loanLine(Account loan) {
     final who = loan.balance > 0 ? 'Owes you' : 'You owe';
     String day(DateTime d) => DateFormat(d.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy').format(d);
+    if (loan.dueDate != null) return '$who · due ${day(loan.dueDate!)}';
     if (loan.lastPaid != null) return '$who · last paid ${day(loan.lastPaid!)}';
     if (loan.since != null) return '$who · since ${day(loan.since!)}';
     return who;
   }
 
-  void addLoan({required String person, required double amount, required bool lent, required String accountId, DateTime? date}) {
-    final loan = Account(
-      id: _next('loan'),
-      name: person,
-      subtitle: '',
-      icon: ms('person'),
-      hue: lent ? Hue.green : Hue.pink,
-      group: AccountGroup.loans,
-      balance: lent ? amount : -amount,
-      isLoan: true,
-    )..since = date ?? DateTime.now();
+  void addLoan({required String person, required double amount, required bool lent, required String accountId, DateTime? date, DateTime? dueDate}) {
+    final loan =
+        Account(
+            id: _next('loan'),
+            name: person,
+            subtitle: '',
+            icon: ms('person'),
+            hue: lent ? Hue.green : Hue.pink,
+            group: AccountGroup.loans,
+            balance: lent ? amount : -amount,
+            isLoan: true,
+          )
+          ..since = date ?? DateTime.now()
+          ..dueDate = dueDate;
     loan.subtitle = loanLine(loan);
     accounts.add(loan);
     account(accountId).balance += lent ? -amount : amount;
@@ -902,6 +906,15 @@ class KasiStore extends ChangeNotifier {
       ..insert(0, person);
     if (loanPeople.length > 50) loanPeople.removeRange(50, loanPeople.length);
     _save();
+    _write();
+    notifyListeners();
+  }
+
+  /// [due] null clears it.
+  void setLoanDue(String loanId, DateTime? due) {
+    final loan = account(loanId);
+    loan.dueDate = due;
+    loan.subtitle = loanLine(loan);
     _write();
     notifyListeners();
   }

@@ -22,6 +22,7 @@ abstract final class Rows {
     'is_loan': a.isLoan ? 1 : 0,
     'since': _ms(a.since),
     'last_paid': _ms(a.lastPaid),
+    'due_date': _ms(a.dueDate),
     'position': position,
     'archived': a.archived ? 1 : 0,
   };
@@ -40,6 +41,7 @@ abstract final class Rows {
         )
         ..since = _date(r['since'])
         ..lastPaid = _date(r['last_paid'])
+        ..dueDate = _date(r['due_date'])
         ..archived = r['archived'] == 1;
 
   static Map<String, Object?> entry(Entry e) => {

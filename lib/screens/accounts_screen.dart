@@ -310,6 +310,7 @@ Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
   final amount = TextEditingController();
   var accountId = store.defaultAccountId();
   var date = DateTime.now();
+  DateTime? due;
   return showKasiSheet(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
@@ -395,6 +396,8 @@ Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
             ),
             const SizedBox(height: 8),
             _DateRow(date: date, onChanged: (d) => set(() => date = d)),
+            const SizedBox(height: 8),
+            DueDateRow(due: due, onChanged: (d) => set(() => due = d)),
             if (valid) ...[
               const SizedBox(height: 12),
               Text(
@@ -419,7 +422,7 @@ Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
                         ? () async {
                             if (lent && !await confirmOverdraw(ctx, store, {accountId: -v})) return;
                             if (!ctx.mounted) return;
-                            store.addLoan(person: name, amount: v, lent: lent, accountId: accountId, date: date);
+                            store.addLoan(person: name, amount: v, lent: lent, accountId: accountId, date: date, dueDate: due);
                             Navigator.of(ctx).pop();
                             showToast(context, lent ? 'Saved. $name owes you ${store.money(v)}.' : 'Saved. You owe $name ${store.money(v)}.');
                           }
@@ -877,6 +880,8 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
             Text(owedToYou ? '${loan.name} paid you back' : 'Pay back ${loan.name}', style: ts(19, 800, c.text)),
             const SizedBox(height: 4),
             Text(owedToYou ? '${loan.name} owes you ${store.money(owed)}.' : 'You owe ${loan.name} ${store.money(owed)}.', style: ts(13, 500, c.muted)),
+            const SizedBox(height: 12),
+            DueDateRow(due: loan.dueDate, onChanged: (d) => set(() => store.setLoanDue(loan.id, d))),
             const SizedBox(height: 14),
             _BigAmountField(label: 'How much was paid?', controller: amount, symbol: store.currency.symbol, onChanged: () => set(() {})),
             const SizedBox(height: 8),
@@ -989,6 +994,60 @@ Future<String?> showAccountPicker(BuildContext context, {required String title, 
       ],
     );
   });
+}
+
+/// When a loan should be paid back; optional.
+class DueDateRow extends StatelessWidget {
+  const DueDateRow({super.key, required this.due, required this.onChanged});
+  final DateTime? due;
+  final ValueChanged<DateTime?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final d = due;
+    final overdue = d != null && DateTime(d.year, d.month, d.day).isBefore(DateUtils.dateOnly(DateTime.now()));
+    return Material(
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: c.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () async {
+          final now = DateTime.now();
+          final picked = await showKasiDatePicker(context, initial: d ?? now.add(const Duration(days: 30)), last: DateTime(now.year + 10), title: 'Due date');
+          if (picked != null) onChanged(picked);
+        },
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(14, d == null ? 14 : 4, d == null ? 14 : 4, d == null ? 14 : 4),
+          child: Row(
+            children: [
+              AppIcon(ms('event'), size: 16, color: c.muted),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Due', style: ts(14, 500, c.muted))),
+              if (d == null) ...[
+                Text('Add a date', style: ts(15, 700, c.link)),
+                const SizedBox(width: 6),
+                AppIcon(ms('chevron_right'), size: 14, color: c.muted),
+              ] else ...[
+                Text(
+                  dayLabel(d, pattern: 'EEE, d MMM', otherYear: 'd MMM yyyy'),
+                  style: ts(15, 700, overdue ? c.warn : c.text),
+                ),
+                IconButton(
+                  tooltip: 'No due date',
+                  onPressed: () => onChanged(null),
+                  icon: AppIcon(ms('close'), size: 16, color: c.muted),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _DateRow extends StatelessWidget {
