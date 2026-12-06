@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
 class Swatch {
@@ -49,6 +50,54 @@ class Hue {
 
   @override
   String toString() => 'Hue($name)';
+}
+
+/// Android 12+ wallpaper tones, keyed 0 … 1000.
+@immutable
+class WallpaperPalette {
+  const WallpaperPalette({required this.accent, required this.neutral});
+
+  factory WallpaperPalette.fromMap(Map<Object?, Object?> m) {
+    Map<int, Color> tones(Object? v) => {
+      if (v is Map)
+        for (final e in v.entries) ?int.tryParse('${e.key}'): Color((e.value as num).toInt() | 0xFF000000),
+    };
+    return WallpaperPalette(accent: tones(m['accent']), neutral: tones(m['neutral']));
+  }
+
+  final Map<int, Color> accent;
+  final Map<int, Color> neutral;
+
+  bool get usable => accent.containsKey(600) && accent.containsKey(100) && neutral.containsKey(50);
+
+  Map<String, Object?> toMap() => {
+    'accent': {for (final e in accent.entries) '${e.key}': e.value.toARGB32()},
+    'neutral': {for (final e in neutral.entries) '${e.key}': e.value.toARGB32()},
+  };
+
+  /// Kasi's colours with the wallpaper's accent.
+  KasiColors apply(KasiColors base) {
+    if (!usable) return base;
+    Color a(int t) => accent[t] ?? accent[600]!;
+    Color n(int t) => neutral[t] ?? base.bg;
+    return base.isDark
+        ? base.copyWith(accent: a(600), accentTint: a(900), link: a(200), track: Color.alphaBlend(a(200).withValues(alpha: 0.10), base.track))
+        : base.copyWith(
+            accent: a(600),
+            accentTint: a(100),
+            link: a(700),
+            bg: n(50),
+            surface2: n(100),
+            seg: n(100),
+            track: Color.alphaBlend(a(600).withValues(alpha: 0.10), base.track),
+          );
+  }
+
+  @override
+  bool operator ==(Object other) => other is WallpaperPalette && mapEquals(other.accent, accent) && mapEquals(other.neutral, neutral);
+
+  @override
+  int get hashCode => Object.hashAll([...accent.values, ...neutral.values]);
 }
 
 @immutable
@@ -195,7 +244,29 @@ class KasiColors extends ThemeExtension<KasiColors> {
   );
 
   @override
-  KasiColors copyWith() => this;
+  KasiColors copyWith({Color? bg, Color? surface2, Color? link, Color? accent, Color? accentTint, Color? seg, Color? track}) => KasiColors(
+    isDark: isDark,
+    bg: bg ?? this.bg,
+    surface: surface,
+    surface2: surface2 ?? this.surface2,
+    border: border,
+    text: text,
+    muted: muted,
+    link: link ?? this.link,
+    accent: accent ?? this.accent,
+    accentTint: accentTint ?? this.accentTint,
+    pos: pos,
+    posTint: posTint,
+    warn: warn,
+    nav: nav,
+    inactive: inactive,
+    track: track ?? this.track,
+    seg: seg ?? this.seg,
+    thumb: thumb,
+    scrim: scrim,
+    shadow: shadow,
+    swatches: swatches,
+  );
 
   @override
   KasiColors lerp(ThemeExtension<KasiColors>? other, double t) => t < 0.5 ? this : (other as KasiColors? ?? this);

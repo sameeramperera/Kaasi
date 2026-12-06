@@ -21,6 +21,13 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
+        // Wallpaper colours.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/system").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "palette" -> result.success(Palette.read(this))
+                else -> result.notImplemented()
+            }
+        }
         // Backup, restore and export file dialogs.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/data").setMethodCallHandler { call, result ->
             when (call.method) {

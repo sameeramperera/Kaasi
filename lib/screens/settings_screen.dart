@@ -64,6 +64,16 @@ class SettingsScreen extends StatelessWidget {
                     ThemeMode.dark => 'Always dark.',
                     _ => 'Always light.',
                   }, style: ts(12, 500, c.muted)),
+                  // Android 12 and later only.
+                  if (store.palette != null) ...[
+                    const _Rule(),
+                    SwitchRow(
+                      title: 'Wallpaper colours',
+                      note: store.wallpaperColors ? 'Kasi takes its accent from your wallpaper.' : "Kasi's own blue.",
+                      value: store.wallpaperColors,
+                      onChanged: store.setWallpaperColors,
+                    ),
+                  ],
                   const _Rule(),
                   Text('Time format', style: ts(15, 700, c.text)),
                   const SizedBox(height: 12),

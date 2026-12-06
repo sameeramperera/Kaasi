@@ -10,6 +10,7 @@ import '../theme/kasi_theme.dart';
 import '../data/bill_parser.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
+import '../services/phone_system.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
 import 'accounts_screen.dart';
@@ -50,7 +51,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   // Bring in payments caught while Kasi was in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _takeNotices();
+    if (state != AppLifecycleState.resumed) return;
+    _takeNotices();
+    // The wallpaper may have changed.
+    if (!isBrowser) PhoneSystem.palette().then((p) => mounted ? context.read<KasiStore>().setPalette(p) : null);
   }
 
   Future<void> _takeNotices() async {

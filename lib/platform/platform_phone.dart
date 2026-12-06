@@ -8,6 +8,7 @@ import '../app.dart';
 import '../data/kasi_db.dart';
 import '../data/kasi_store.dart';
 import '../services/backup_control.dart';
+import '../services/phone_system.dart';
 
 export '../screens/browser_access_screen.dart' show BrowserAccessTile;
 export '../services/bill_scanner.dart' show scanBill;
@@ -18,6 +19,7 @@ Future<Widget> startApp() async {
   final store = KasiStore(db: await KasiDb.open());
   await store.loadSettings();
   await store.loadData();
+  store.setPalette(await PhoneSystem.palette());
   // The daily backup runs without the app, so Android keeps the settings.
   store.onSettingsSaved = PhoneBackup.sendSettings;
   PhoneBackup.sendSettings(store.sharedSettings);

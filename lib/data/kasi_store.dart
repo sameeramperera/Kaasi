@@ -129,6 +129,18 @@ class KasiStore extends ChangeNotifier {
   bool use24h = false;
   bool hideAmounts = false;
 
+  /// Android 12+: accent colours from the wallpaper.
+  bool wallpaperColors = true;
+
+  /// Null before Android 12; the browser gets the phone's.
+  WallpaperPalette? palette;
+
+  void setPalette(WallpaperPalette? p) {
+    if (p == palette) return;
+    palette = p;
+    notifyListeners();
+  }
+
   /// DateTime.monday … DateTime.sunday.
   int weekStart = DateTime.monday;
 
@@ -212,6 +224,7 @@ class KasiStore extends ChangeNotifier {
     use24h = p.getBool('use24h') ?? false;
     hideAmounts = p.getBool('hideAmounts') ?? false;
     seenSumTip = p.getBool('seenSumTip') ?? false;
+    wallpaperColors = p.getBool('wallpaperColors') ?? true;
     weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
     morningCheck = p.getBool('morningCheck') ?? true;
     checkedOn = p.getString('checkedOn');
@@ -281,6 +294,7 @@ class KasiStore extends ChangeNotifier {
     'weekStart': weekStart,
     'morningCheck': morningCheck,
     'checkedOn': checkedOn,
+    'wallpaperColors': wallpaperColors,
   };
 
   /// [replace] (a restore) replaces loan names instead of merging them.
@@ -291,6 +305,7 @@ class KasiStore extends ChangeNotifier {
     if (s['weekStart'] is num) weekStart = (s['weekStart'] as num).toInt().clamp(1, 7);
     if (s['morningCheck'] is bool) morningCheck = s['morningCheck'] as bool;
     if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
+    if (s['wallpaperColors'] is bool) wallpaperColors = s['wallpaperColors'] as bool;
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -316,6 +331,7 @@ class KasiStore extends ChangeNotifier {
     await p.setBool('use24h', use24h);
     await p.setBool('hideAmounts', hideAmounts);
     await p.setBool('seenSumTip', seenSumTip);
+    await p.setBool('wallpaperColors', wallpaperColors);
     await p.setInt('weekStart', weekStart);
     await p.setBool('morningCheck', morningCheck);
     if (checkedOn == null) {
@@ -341,6 +357,12 @@ class KasiStore extends ChangeNotifier {
 
   void setUse24h(bool v) {
     use24h = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setWallpaperColors(bool v) {
+    wallpaperColors = v;
     notifyListeners();
     _save();
   }

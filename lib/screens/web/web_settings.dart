@@ -47,6 +47,14 @@ class _WebSettingsState extends State<WebSettings> {
               onChanged: store.setThemeMode,
             ),
           ),
+          if (store.palette != null) ...[
+            const SizedBox(height: 14),
+            _Row(
+              title: 'Wallpaper colours',
+              note: store.wallpaperColors ? "Kasi takes its accent from your phone's wallpaper." : "Kasi's own blue.",
+              control: KasiSwitch(value: store.wallpaperColors, onChanged: store.setWallpaperColors),
+            ),
+          ],
           const SizedBox(height: 14),
           _Row(
             title: 'Currency',
