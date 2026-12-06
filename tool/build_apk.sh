@@ -27,15 +27,22 @@ with tarfile.open('assets/web/kasi_web.tar', 'w', format=tarfile.USTAR_FORMAT) a
 print('browser version:', os.path.getsize('assets/web/kasi_web.tar') // 1024, 'KB')
 PY
 
-flutter build apk --release "$@"
-
-# Release files, named as on GitHub: only from a build signed with the release key.
+# Release key missing: one APK, signed with the debug key, no release files.
 if [ ! -f android/key.properties ]; then
+  flutter build apk --release "$@"
   echo "No android/key.properties: signed with the debug key, so no release files."
   exit 0
 fi
+
 version=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)
-apk="kasi-v$version.apk"
-cp build/app/outputs/flutter-apk/app-release.apk "build/$apk"
-(cd build && sha256sum "$apk" > "$apk.sha256")
-echo "release files: build/$apk and build/$apk.sha256"
+release() {
+  apk="kasi-v$version-$2.apk"
+  cp "build/app/outputs/flutter-apk/$1" "build/$apk"
+  (cd build && sha256sum "$apk" > "$apk.sha256")
+  echo "release file: build/$apk (+ .sha256)"
+}
+# All share one version code (android/gradle.properties), so any APK of a newer release updates any older one.
+flutter build apk --release "$@"
+release app-release.apk universal
+flutter build apk --release --split-per-abi "$@"
+for abi in arm64-v8a armeabi-v7a x86_64; do release "app-$abi-release.apk" "$abi"; done

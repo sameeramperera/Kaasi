@@ -96,7 +96,7 @@ phone. With Kasi, you can:
 
 ## Get started
 
-1. **Install Kasi:** Download `kasi-vX.Y.Z.apk` (for example `kasi-v1.0.0.apk`) from the [latest release](https://github.com/sameeramperera/Kasi/releases/latest) and install it.
+1. **Install Kasi:** Download `kasi-vX.Y.Z-arm64-v8a.apk` from the [latest release](https://github.com/sameeramperera/Kasi/releases/latest) and install it. That file suits nearly every phone; `armeabi-v7a` is for old 32-bit phones and `x86_64` for emulators and Chromebooks. Not sure? `kasi-vX.Y.Z-universal.apk` works on all of them, but is twice the size.
 2. **Set up your finances:** Choose your currency, select your accounts, and enter their current balances.
 3. **Enable smart capture (optional):** Allow notification access to automatically detect payments. You can enable it later in Settings.
 4. **Start tracking:** Tap the **+** button to add your first entry.
@@ -106,7 +106,7 @@ phone. With Kasi, you can:
 
 <br>
 
-Every release lists the APK's SHA-256 next to it (`kasi-vX.Y.Z.apk.sha256`). Check it with `sha256sum -c kasi-vX.Y.Z.apk.sha256`.
+Every APK in a release has its SHA-256 next to it (for example `kasi-vX.Y.Z-arm64-v8a.apk.sha256`). Check it with `sha256sum -c kasi-vX.Y.Z-arm64-v8a.apk.sha256`.
 
 Release APKs are signed with this certificate, and Android refuses an update signed with any other:
 
@@ -114,7 +114,7 @@ Release APKs are signed with this certificate, and Android refuses an update sig
 SHA-256: F5:6F:EC:22:78:D5:FB:B9:AA:56:F8:02:EE:92:0A:90:EA:1E:B5:7E:4C:1E:69:3A:7A:86:5A:8D:EC:DE:B9:CA
 ```
 
-Check it with `apksigner verify --print-certs kasi-vX.Y.Z.apk` (Android SDK build-tools).
+Check it with `apksigner verify --print-certs kasi-vX.Y.Z-arm64-v8a.apk` (Android SDK build-tools).
 
 </details>
 
@@ -144,13 +144,14 @@ Needs Flutter 3.50 or newer and the Android SDK.
 flutter pub get
 flutter run                          # with an Android phone connected or an emulator running
 flutter test                         # store, database, parsers and screens
-sh tool/build_apk.sh                 # release APK with the browser version inside
+sh tool/build_apk.sh                 # release APKs with the browser version inside
 ```
 
 `build_apk.sh` builds the browser version first and packs it into the app, then
-builds the release APK in `build/app/outputs/flutter-apk/`. With the release key
-in `android/key.properties`, it also writes `build/kasi-vX.Y.Z.apk` and its
-`.sha256` for the release; without it, the APK is signed with your debug key.
+builds a universal release APK and one per processor type (arm64-v8a,
+armeabi-v7a, x86_64) in `build/app/outputs/flutter-apk/`. With the release key in `android/key.properties`,
+it also writes `build/kasi-vX.Y.Z-<type>.apk` and a `.sha256` for each; without
+it, the APKs are signed with your debug key.
 
 ## License
 
