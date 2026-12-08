@@ -12,10 +12,55 @@ import '../widgets/layout.dart';
 /// Opens the list: a page on the phone, a dialog on a wide screen.
 void openNotifications(BuildContext context) {
   if (isDesktop(context)) {
-    showKasiSheet<void>(context, (_) => const NotificationsPanel());
+    _dropDown(context);
   } else {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
+}
+
+/// A panel hanging from the bell, as web apps do; a click outside closes it.
+void _dropDown(BuildContext bell) {
+  final box = bell.findRenderObject()! as RenderBox;
+  final at = box.localToGlobal(Offset.zero);
+  final screen = MediaQuery.sizeOf(bell);
+  final top = at.dy + box.size.height + 8;
+  final right = (screen.width - at.dx - box.size.width).clamp(12.0, screen.width);
+  showGeneralDialog<void>(
+    context: bell,
+    barrierDismissible: true,
+    barrierLabel: 'Close notifications',
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 160),
+    pageBuilder: (ctx, _, _) {
+      final c = ctx.c;
+      return Stack(
+        children: [
+          Positioned(
+            top: top,
+            right: right,
+            child: Material(
+              color: c.surface,
+              elevation: 12,
+              shadowColor: Colors.black38,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 400, minWidth: 400, maxHeight: (screen.height - top - 24).clamp(200.0, 640.0)),
+                child: const SingleChildScrollView(padding: EdgeInsets.all(16), child: NotificationsPanel(compact: true)),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+    transitionBuilder: (ctx, anim, _, child) => FadeTransition(
+      opacity: anim,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, -0.02), end: Offset.zero).animate(anim),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// A bell with the unread count.
@@ -75,8 +120,11 @@ class NotificationsScreen extends StatelessWidget {
 
 /// The list with its heading; marks everything seen when opened.
 class NotificationsPanel extends StatefulWidget {
-  const NotificationsPanel({super.key, this.leading});
+  const NotificationsPanel({super.key, this.leading, this.compact = false});
   final Widget? leading;
+
+  /// The drop-down from the bell: a smaller title.
+  final bool compact;
 
   @override
   State<NotificationsPanel> createState() => _NotificationsPanelState();
@@ -142,7 +190,7 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text('Notifications', maxLines: 1, style: ts(26, 800, c.text, spacing: -0.6)),
+                child: Text('Notifications', maxLines: 1, style: ts(widget.compact ? 18 : 26, 800, c.text, spacing: widget.compact ? -0.2 : -0.6)),
               ),
             ),
           ],
