@@ -15,6 +15,7 @@ import 'web/web_kit.dart';
 import 'web/web_overview.dart';
 import 'web/web_review.dart';
 import 'web/web_settings.dart';
+import 'web/web_subscriptions.dart';
 import 'web/web_transactions.dart';
 
 class DesktopShell extends StatefulWidget {
@@ -73,6 +74,7 @@ class _DesktopShellState extends State<DesktopShell> {
                   WebTab.analytics => const WebAnalytics(),
                   WebTab.accounts => const WebAccounts(),
                   WebTab.assets => const WebAssets(),
+                  WebTab.subscriptions => const WebSubscriptions(),
                   WebTab.review => const WebReview(),
                   WebTab.settings => const WebSettings(),
                 },
@@ -120,6 +122,7 @@ class _Sidebar extends StatelessWidget {
           item(WebTab.analytics, 'bar_chart', 'Analytics'),
           item(WebTab.accounts, 'account_balance_wallet', 'Accounts'),
           item(WebTab.assets, 'real_estate_agent', 'Assets'),
+          item(WebTab.subscriptions, 'autorenew', 'Subscriptions'),
           item(WebTab.review, 'inbox', 'Review', badge: review),
           item(WebTab.settings, 'settings', 'Settings'),
           const Spacer(),

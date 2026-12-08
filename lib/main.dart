@@ -13,6 +13,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Material Symbols'], icons);
     final flags = await rootBundle.loadString('assets/flags/LICENSE.txt');
     yield LicenseEntryWithLineBreaks(['circle-flags'], flags);
+    final brands = await rootBundle.loadString('assets/icons/brands/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Simple Icons'], brands);
   });
   runApp(await startApp());
 }

@@ -44,6 +44,7 @@ void main() {
       ('Accounts', 'Fix balance'),
       ('Assets', 'No assets yet'),
       ('Review', 'Found payments'),
+      ('Subscriptions', 'No subscriptions yet'),
       ('Settings', 'Time format'),
     ]) {
       await t.tap(find.text(page).first);

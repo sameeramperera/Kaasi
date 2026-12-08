@@ -24,6 +24,7 @@ import 'home_screen.dart';
 import 'notifications_screen.dart';
 import 'review_screen.dart';
 import 'settings_screen.dart';
+import 'subscriptions_screen.dart';
 
 const navClearance = 120.0;
 
@@ -71,6 +72,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         store.showMorningCheck();
       case ReviewAction():
         setState(() => _tab = 3);
+      case SubscriptionsAction():
+        nav.push(MaterialPageRoute(builder: (_) => const SubscriptionsScreen()));
       case LoanAction(:final loanId):
         final loan = store.accounts.where((x) => x.id == loanId).firstOrNull;
         setState(() => _tab = 2);
@@ -162,6 +165,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         _pop = _Pop.none;
                       }),
                       onAssets: () => _open(const AssetsScreen(), page: true),
+                      onSubscriptions: () => _open(const SubscriptionsScreen(), page: true),
                       onSettings: () => _open(const SettingsScreen(), page: true),
                     ),
             ),
@@ -351,11 +355,13 @@ class _MoreMenu extends StatelessWidget {
     required this.accountsOpen,
     required this.onAccounts,
     required this.onAssets,
+    required this.onSubscriptions,
     required this.onSettings,
   });
   final bool accountsOpen;
   final VoidCallback onAccounts;
   final VoidCallback onAssets;
+  final VoidCallback onSubscriptions;
   final VoidCallback onSettings;
 
   @override
@@ -365,6 +371,7 @@ class _MoreMenu extends StatelessWidget {
       children: [
         _MenuRow(ms('account_balance_wallet'), c.swatch(Hue.blue), 'Accounts', 'Balances, cards and loans', onAccounts, selected: accountsOpen),
         _MenuRow(ms('real_estate_agent'), c.swatch(Hue.orange), 'Assets', 'Property, vehicles, gold and investments', onAssets),
+        _MenuRow(ms('autorenew'), c.swatch(Hue.pink), 'Subscriptions', 'What renews, when, and what it costs a month', onSubscriptions),
         _MenuRow(ms('settings'), c.swatch(Hue.gray), 'Settings', 'Theme, reminders, backup and more', onSettings),
       ],
     );

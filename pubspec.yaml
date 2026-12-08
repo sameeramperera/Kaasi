@@ -43,6 +43,7 @@ flutter:
 
   assets:
     - assets/icons/material/
+    - assets/icons/brands/
     - assets/brand/
     - assets/flags/
     - assets/icons/LICENSE.txt

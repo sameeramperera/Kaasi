@@ -15,6 +15,7 @@ sealed class LaunchAction {
     'check' => const CheckAction(),
     'loan' when m!['id'] is String => LoanAction(m['id'] as String),
     'review' => const ReviewAction(),
+    'subs' => const SubscriptionsAction(),
     _ => null,
   };
 }
@@ -27,6 +28,11 @@ class AddAction extends LaunchAction {
 /// The balance reminder: show the morning check.
 class CheckAction extends LaunchAction {
   const CheckAction();
+}
+
+/// A renewal reminder: open Subscriptions.
+class SubscriptionsAction extends LaunchAction {
+  const SubscriptionsAction();
 }
 
 /// The review reminder: open Review.
@@ -93,10 +99,18 @@ abstract final class PhoneSystem {
 
   /// Schedules the reminders that are on and cancels the rest.
   static Future<void> sendReminders(KasiStore s) async {
+    final subs = s.subscriptionReminders(DateTime.now());
     try {
       await _channel.invokeMethod(
         'setReminders',
-        jsonEncode({for (final e in s.reminders.entries) e.key.name: e.value.toJson(), 'symbol': s.currency.symbol, 'hide': s.hideAmounts}),
+        jsonEncode({
+          for (final e in s.reminders.entries) e.key.name: e.value.toJson(),
+          'symbol': s.currency.symbol,
+          'hide': s.hideAmounts,
+          // Subscription renewals: a check every day at 9 AM while any are coming.
+          'subs': {'on': subs.isNotEmpty, 'minutes': 9 * 60},
+          'subEvents': subs,
+        }),
       );
     } on MissingPluginException {
       // Tests.

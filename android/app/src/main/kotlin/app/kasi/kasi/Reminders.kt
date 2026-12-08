@@ -28,7 +28,7 @@ object Reminders {
     private const val REVIEW_CHANNEL = "review"
     private const val REVIEW_ID = 3
     private const val REVIEW_EVERY = 2 * 60 * 60 * 1000L
-    private val kinds = listOf("nudge", "balance", "loans", "review")
+    private val kinds = listOf("nudge", "balance", "loans", "review", "subs")
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -122,6 +122,7 @@ object Reminders {
                 "balance" -> balances(c, symbol, hide)
                 "loans" -> loans(c, symbol, hide)
                 "review" -> review(c)
+                "subs" -> renewals(c, cfg)
             }
         } catch (_: Exception) {
             // A missing or busy database: try again tomorrow.
@@ -191,6 +192,19 @@ object Reminders {
                 "Pay $name back today" to "You owe$amount. Tap to record it."
             }
             post(c, "loans", 1000 + i, title, text, Launch.pending(c, 1000 + (id.hashCode() and 0xFFFF), "loan", id = id))
+        }
+    }
+
+    /** Today's subscription reminders, worded by Kasi when it last saved them. */
+    private fun renewals(c: Context, cfg: JSONObject) {
+        val events = cfg.optJSONArray("subEvents") ?: return
+        val now = Calendar.getInstance()
+        val today = String.format(Locale.US, "%04d-%02d-%02d", now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH))
+        var n = 0
+        for (i in 0 until events.length()) {
+            val e = events.optJSONObject(i) ?: continue
+            if (e.optString("day") != today) continue
+            post(c, "subscription", 3000 + n++, e.optString("title"), e.optString("text"), Launch.pending(c, 104, "subs"))
         }
     }
 

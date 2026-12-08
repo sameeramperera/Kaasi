@@ -1,0 +1,197 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:kasi/data/kasi_store.dart';
+import 'package:kasi/data/models.dart';
+import 'package:kasi/data/subscription.dart';
+import 'package:kasi/screens/subscriptions_screen.dart';
+import 'package:kasi/theme/kasi_theme.dart';
+
+Subscription sub({
+  String id = 's',
+  double price = 942,
+  BillingCycle cycle = BillingCycle.monthly,
+  required DateTime start,
+  DateTime? end,
+  DateTime? trialEnd,
+  bool remind = false,
+  int remindDays = 1,
+}) => Subscription(
+  id: id,
+  name: 'Video',
+  icon: 'movie',
+  hue: Hue.pink,
+  price: price,
+  cycle: cycle,
+  start: start,
+  end: end,
+  trialEnd: trialEnd,
+  remind: remind,
+  remindDays: remindDays,
+);
+
+void main() {
+  test('monthly renewals keep the day, and month ends stay at month ends', () {
+    final x = sub(start: DateTime(2026, 1, 31));
+    expect(x.paymentsBetween(DateTime(2026, 1, 1), DateTime(2026, 4, 30)).toList(), [DateTime(2026, 1, 31), DateTime(2026, 2, 28), DateTime(2026, 3, 31), DateTime(2026, 4, 30)]);
+    expect(sub(start: DateTime(2026, 12, 8)).nextPayment(DateTime(2026, 12, 9)), DateTime(2027, 1, 8));
+  });
+
+  test('a trial moves the first payment, and an end date stops renewals', () {
+    final trial = sub(start: DateTime(2026, 12, 1), trialEnd: DateTime(2026, 12, 31));
+    expect(trial.nextPayment(DateTime(2026, 12, 2)), DateTime(2026, 12, 31));
+    final ending = sub(start: DateTime(2026, 1, 5), end: DateTime(2026, 3, 1));
+    expect(ending.paymentsBetween(DateTime(2026, 1, 1), DateTime(2026, 12, 31)).length, 2);
+    expect((ending.isEnded(DateTime(2026, 3, 2)), ending.nextPayment(DateTime(2026, 3, 2))), (true, null));
+  });
+
+  test('cost per month evens out weekly and yearly prices; saved ones load back', () {
+    expect(sub(start: DateTime(2026), price: 1200, cycle: BillingCycle.yearly).monthlyCost, 100);
+    expect(sub(start: DateTime(2026), price: 100, cycle: BillingCycle.weekly).monthlyCost, closeTo(434.8, 0.1));
+    final x = sub(start: DateTime(2026, 2, 3), trialEnd: DateTime(2026, 3, 3), remind: true, remindDays: 3);
+    final back = Subscription.fromJson(x.toJson())!;
+    expect((back.trialEnd, back.remindDays, back.hue, back.cycle), (DateTime(2026, 3, 3), 3, Hue.pink, BillingCycle.monthly));
+  });
+
+  test('reminders are worded for Android on the right days', () {
+    SharedPreferences.setMockInitialValues({});
+    final s = KasiStore()..saveSubscription(sub(start: DateTime(2026, 12, 20), remind: true, remindDays: 1));
+    final first = s.subscriptionReminders(DateTime(2026, 12, 8)).first;
+    expect(first, {'day': '2026-12-19', 'title': 'Video renews tomorrow', 'text': 'Rs 942.00 on Sun 20 Dec.'});
+    expect(KasiStore()..applySharedSettings(s.sharedSettings), isA<KasiStore>().having((x) => x.subscriptions.single.name, 'name', 'Video'));
+  });
+
+  testWidgets('the bubbles, calendar and list views show the subscriptions', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(1080, 4800);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final now = DateTime.now();
+    final s = KasiStore()
+      ..saveSubscription(sub(id: 'a', start: DateTime(now.year, now.month, now.day)))
+      ..saveSubscription(
+        Subscription(id: 'b', name: 'Cloud', icon: 'cloud', hue: Hue.blue, price: 300, cycle: BillingCycle.monthly, start: DateTime(now.year, now.month, now.day + 3)),
+      );
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+      ),
+    );
+    expect(find.text('Next: Video'), findsOneWidget);
+    expect(find.text('Rs 1,242.00'), findsOneWidget);
+    await t.tap(find.text('Analytics'));
+    await t.pump();
+    expect(find.text('Top estimated spending'), findsOneWidget);
+    expect(find.text('Estimated total'), findsOneWidget);
+    await t.tap(find.text('Calendar'));
+    await t.pump();
+    expect(find.text('Due this month'), findsOneWidget);
+    await t.tap(find.text('Cloud').last);
+    await t.pumpAndSettle();
+    expect(find.text('Edit subscription'), findsOneWidget);
+  });
+
+  testWidgets('a new subscription is added from the editor on a narrow phone', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(1080, 9000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final s = KasiStore();
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+      ),
+    );
+    await t.tap(find.text('Add subscription'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Custom'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'Music');
+    await t.enterText(find.widgetWithText(TextField, '0'), '450');
+    await t.tap(find.text('Yearly'));
+    await t.pump();
+    await t.tap(find.text('Add subscription').last);
+    await t.pump(const Duration(seconds: 1));
+    final x = s.subscriptions.single;
+    expect((x.name, x.price, x.cycle, x.categoryId), ('Music', 450, BillingCycle.yearly, 'recurring'));
+  });
+
+  testWidgets('a popular service is picked from the list and needs no icon or name', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(1080, 9000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final s = KasiStore();
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+      ),
+    );
+    await t.tap(find.text('Add subscription'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'netf');
+    await t.pump();
+    expect(find.text('Spotify'), findsNothing);
+    await t.tap(find.text('Netflix'));
+    await t.pumpAndSettle();
+    expect(find.text('ICON'), findsNothing);
+    await t.enterText(find.widgetWithText(TextField, '0'), '1500');
+    await t.pump();
+    await t.tap(find.text('Add subscription').last);
+    await t.pump(const Duration(seconds: 1));
+    expect((s.subscriptions.single.name, s.subscriptions.single.service), ('Netflix', 'netflix'));
+  });
+
+  test("a month's payment is written once as an expense, and undo takes it back", () {
+    SharedPreferences.setMockInitialValues({});
+    final s = KasiStore()..addAccount(name: 'Cash', group: AccountGroup.cash, iconName: 'wallet', hue: Hue.green, balance: 5000);
+    final now = DateTime.now();
+    s.saveSubscription(sub(start: DateTime(now.year, now.month, 1)));
+    final x = s.subscriptions.single, day = x.paymentsInMonth(now).single;
+    final ids = s.paySubscription(x, day);
+    final e = s.entries.firstWhere((e) => e.id == ids.first);
+    expect((e.amount, e.title, e.kind, s.subscriptionPaid(s.subscriptions.single, day)), (942, 'Video', EntryKind.expense, true));
+    expect(Subscription.fromJson(s.subscriptions.single.toJson())!.paid, {payKey(day): ids.first});
+    s.undoSubscriptionPayment(s.subscriptions.single, day, ids);
+    expect((s.subscriptionPaid(s.subscriptions.single, day), s.entries.any((e) => e.id == ids.first)), (false, false));
+  });
+
+  testWidgets('tapping a bubble opens what that subscription has cost', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(1080, 6000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final now = DateTime.now();
+    final s = KasiStore()..saveSubscription(sub(start: DateTime(now.year - 1, now.month, 1)));
+    await t.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: s,
+        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+      ),
+    );
+    await t.tap(find.bySemanticsLabel(RegExp('^Video, ')));
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Subscribed'), findsOneWidget);
+    expect(find.text('Mark paid'), findsWidgets);
+    expect(find.text('Paid so far'), findsOneWidget);
+    expect(find.text('13 payments in 1 year'), findsOneWidget);
+  });
+
+  test('the pay button is offered only from a few days before a payment', () {
+    final today = DateTime(2026, 12, 8);
+    expect(
+      [
+        for (final d in [5, 8, 11, 12, 31]) PayButton.isDueSoon(DateTime(2026, 12, d), today),
+      ],
+      [true, true, true, false, false],
+    );
+    expect(PayButton.isDueSoon(DateTime(2026, 11, 30), today), false);
+  });
+}

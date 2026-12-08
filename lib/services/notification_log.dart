@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/kasi_store.dart';
 import '../data/remote_storage.dart';
 
-enum NoticeKind { nudge, balance, loans, review, backup, backupFailed }
+enum NoticeKind { nudge, balance, loans, review, subscription, backup, backupFailed }
 
 /// A reminder or backup Kasi told the user about.
 class AppNotification {

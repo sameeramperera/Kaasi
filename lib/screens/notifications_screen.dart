@@ -263,6 +263,7 @@ class _Row extends StatelessWidget {
       NoticeKind.balance => ('account_balance', c.swatch(Hue.blue)),
       NoticeKind.loans => ('handshake', c.swatch(Hue.purple)),
       NoticeKind.review => ('inbox', c.swatch(Hue.cyan)),
+      NoticeKind.subscription => ('autorenew', c.swatch(Hue.pink)),
       NoticeKind.backup => ('task_alt', c.swatch(Hue.green)),
       NoticeKind.backupFailed => ('error', Swatch(c.warn, c.warn.withValues(alpha: 0.14))),
     };

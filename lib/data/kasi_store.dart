@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/kasi_theme.dart';
 import 'bill_parser.dart';
 import 'kasi_data.dart';
+import 'subscription.dart';
 import 'notice_parser.dart';
 import 'models.dart';
 import 'storage.dart';
@@ -103,6 +104,7 @@ class KasiStore extends ChangeNotifier {
       'mutedApps': data.settings['mutedApps'] ?? const <String>[],
       'assets': data.settings['assets'] ?? const <Object>[],
       'assetTypes': data.settings['assetTypes'] ?? const <Object>[],
+      'subscriptions': data.settings['subscriptions'] ?? const <Object>[],
     }, replace: true);
   }
 
@@ -241,6 +243,7 @@ class KasiStore extends ChangeNotifier {
       ..addAll(p.getStringList('loanPeople') ?? const []);
     _readAssets(p.getString('assets'));
     _readAssetTypes(p.getString('assetTypes'));
+    _readSubscriptions(p.getString('subscriptions'));
     customCategories
       ..clear()
       ..addAll(_decodeCategories(p.getString('customCategories')));
@@ -305,7 +308,111 @@ class KasiStore extends ChangeNotifier {
     'reminders': {for (final e in reminders.entries) e.key.name: e.value.toJson()},
     'assets': [for (final a in assets) a.toJson()],
     'assetTypes': [for (final t in customAssetTypes) t.toJson()],
+    'subscriptions': [for (final x in subscriptions) x.toJson()],
   };
+
+  final List<Subscription> subscriptions = [];
+
+  void _readSubscriptions(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    subscriptions
+      ..clear()
+      ..addAll(j.map(Subscription.fromJson).whereType<Subscription>());
+  }
+
+  String newSubscriptionId() => _next('sub');
+
+  void saveSubscription(Subscription x) {
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i < 0) {
+      subscriptions.add(x);
+    } else {
+      subscriptions[i] = x;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  void deleteSubscription(String id) {
+    subscriptions.removeWhere((x) => x.id == id);
+    notifyListeners();
+    _save();
+  }
+
+  /// True while the expense written for [day] still exists.
+  bool subscriptionPaid(Subscription x, DateTime day) {
+    final id = x.paid[payKey(day)];
+    return id != null && entries.any((e) => e.id == id);
+  }
+
+  /// The next payment on or after [today] not yet marked paid; null once ended.
+  DateTime? subscriptionNextDue(Subscription x, DateTime today) =>
+      x.paymentsBetween(today, DateTime(today.year + 2, today.month, today.day)).where((d) => !subscriptionPaid(x, d)).firstOrNull;
+
+  /// Payments due by [today], plus any later ones already marked paid.
+  List<DateTime> subscriptionPastPayments(Subscription x, DateTime today) => [
+    ...x.paymentsBetween(x.firstPayment, today),
+    ...x.paymentsBetween(today.add(const Duration(days: 1)), DateTime(today.year + 1, today.month, today.day)).where((d) => subscriptionPaid(x, d)),
+  ];
+
+  /// Writes [day]'s payment as an expense; a payment still ahead is dated today. Returns the ids for [undoAdd].
+  List<String> paySubscription(Subscription x, DateTime day) {
+    final today = DateTime(now.year, now.month, now.day);
+    final ids = addEntry(
+      kind: EntryKind.expense,
+      amount: x.price,
+      accountId: x.accountId != null && accounts.any((a) => a.id == x.accountId) ? x.accountId! : defaultAccountId(),
+      categoryId: category(x.categoryId) == null ? null : x.categoryId,
+      title: x.name,
+      date: day.isAfter(today) ? now : DateTime(day.year, day.month, day.day, now.hour, now.minute),
+    );
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid, payKey(day): ids.first}));
+    return ids;
+  }
+
+  void undoSubscriptionPayment(Subscription x, DateTime day, List<String> ids) {
+    undoAdd(ids);
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid}..remove(payKey(day))));
+  }
+
+  /// Not ended, cheapest per month last.
+  List<Subscription> activeSubscriptions(DateTime today) => subscriptions.where((x) => !x.isEnded(today)).toList()..sort((a, b) => b.monthlyCost.compareTo(a.monthlyCost));
+
+  /// Renewal reminders for the next 400 days, worded here so Android only posts them.
+  List<Map<String, String>> subscriptionReminders(DateTime today) {
+    String day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final out = <Map<String, String>>[];
+    for (final x in subscriptions.where((x) => x.remind)) {
+      for (final pay in x.paymentsBetween(today, today.add(const Duration(days: 400)))) {
+        final on = DateTime(pay.year, pay.month, pay.day - x.remindDays);
+        final when = switch (x.remindDays) {
+          0 => 'renews today',
+          1 => 'renews tomorrow',
+          7 => 'renews in a week',
+          final n => 'renews in $n days',
+        };
+        final account = accounts.where((a) => a.id == x.accountId).firstOrNull;
+        out.add({
+          'day': day(on),
+          'title': '${x.name} $when',
+          'text': '${hideAmounts ? 'A payment' : money(x.price)}${account == null ? '' : ' from ${account.name}'} on ${DateFormat('EEE d MMM').format(pay)}.',
+        });
+      }
+    }
+    return out;
+  }
+
+  double subscriptionsPerMonth(DateTime today) => activeSubscriptions(today).fold(0, (s, x) => s + x.monthlyCost);
 
   final List<Asset> assets = [];
 
@@ -425,6 +532,7 @@ class KasiStore extends ChangeNotifier {
     if (s['reminders'] != null) _readReminders(s['reminders']);
     if (s['assets'] is List) _readAssets(s['assets']);
     if (s['assetTypes'] is List) _readAssetTypes(s['assetTypes']);
+    if (s['subscriptions'] is List) _readSubscriptions(s['subscriptions']);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -463,6 +571,7 @@ class KasiStore extends ChangeNotifier {
     await p.setStringList('loanPeople', loanPeople);
     await p.setString('assets', jsonEncode([for (final a in assets) a.toJson()]));
     await p.setString('assetTypes', jsonEncode([for (final t in customAssetTypes) t.toJson()]));
+    await p.setString('subscriptions', jsonEncode([for (final x in subscriptions) x.toJson()]));
   }
 
   void setThemeMode(ThemeMode m) {
