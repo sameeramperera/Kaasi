@@ -12,7 +12,7 @@ import '../../widgets/common.dart';
 import '../entry_view.dart';
 import '../notifications_screen.dart';
 
-enum WebTab { overview, transactions, analytics, accounts, assets, subscriptions, review, capture, settings }
+enum WebTab { overview, transactions, analytics, accounts, assets, subscriptions, review, settings }
 
 class WebNav extends InheritedWidget {
   const WebNav({super.key, required super.child, required this.go, required this.search, required this.entry, required this.showCategory});
