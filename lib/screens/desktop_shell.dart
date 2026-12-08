@@ -7,6 +7,7 @@ import '../data/history_filter.dart';
 import '../data/models.dart';
 import '../services/notification_log.dart';
 import '../theme/kasi_theme.dart';
+import 'quick_split_screen.dart';
 import 'web/web_accounts.dart';
 import 'web/web_analytics.dart';
 import 'web/web_assets.dart';
@@ -125,6 +126,8 @@ class _Sidebar extends StatelessWidget {
           item(WebTab.accounts, 'account_balance_wallet', 'Accounts'),
           item(WebTab.assets, 'real_estate_agent', 'Assets'),
           item(WebTab.subscriptions, 'autorenew', 'Subscriptions'),
+          // Opens as a dialog over the page, like the phone's menu does.
+          _NavItem(icon: 'call_split', label: 'Quick split', selected: false, onTap: () => openQuickSplit(context)),
           item(WebTab.review, 'inbox', 'Review', badge: review),
           item(WebTab.capture, 'sms', 'Smart capture'),
           item(WebTab.settings, 'settings', 'Settings'),
