@@ -12,12 +12,13 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity() {
+// A FragmentActivity so the fingerprint prompt (local_auth) can show.
+class MainActivity : FlutterFragmentActivity() {
     private val io = Executors.newSingleThreadExecutor()
 
     /** The Dart call waiting for a file dialog. */
@@ -93,6 +94,8 @@ class MainActivity : FlutterActivity() {
                         Reminders.reviewChanged(this@MainActivity)
                         runOnUiThread { result.success(null) }
                     }
+                    // The fingerprint prompt needs an AppCompat theme before Android 9, which Kasi doesn't use.
+                    "canLock" -> result.success(Build.VERSION.SDK_INT >= 28)
                     "shareImage" -> {
                         val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
                         val file = java.io.File(dir, call.argument<String>("name") ?: "kasi.png")

@@ -114,6 +114,7 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 10),
             const _RemindersCard(),
             const SizedBox(height: 18),
+            if (!isBrowser) ...[const SectionLabel('Privacy'), const SizedBox(height: 10), const AppLockTile(), const SizedBox(height: 18)],
             const SectionLabel('Your data'),
             const SizedBox(height: 10),
             const YourDataSection(),

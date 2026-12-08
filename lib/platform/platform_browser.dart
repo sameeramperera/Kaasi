@@ -81,5 +81,15 @@ Future<bool> saveDataFile(String name, String mime, Uint8List bytes) async {
   return true;
 }
 
+Widget lockGate(Widget child) => child;
+
+/// Phone only.
+class AppLockTile extends StatelessWidget {
+  const AppLockTile({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 /// The browser can't open a share sheet, so the picture is downloaded.
 Future<void> shareImage(Uint8List png, String text, String name) => saveDataFile(name, 'image/png', png);

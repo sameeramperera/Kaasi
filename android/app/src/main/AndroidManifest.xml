@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <!-- Reminders: asked for when one is turned on; and set again after a restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- App lock: the fingerprint or screen lock, when turned on in Settings. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The count on the app icon, on Honor and Huawei launchers. -->
     <uses-permission android:name="com.hihonor.android.launcher.permission.CHANGE_BADGE" />

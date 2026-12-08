@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'data/kasi_store.dart';
+import 'platform/platform.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/shell.dart';
 import 'theme/kasi_theme.dart';
@@ -28,7 +29,7 @@ class KasiApp extends StatelessWidget {
       darkTheme: buildTheme(look(KasiColors.dark)),
       builder: (context, child) {
         final dark = Theme.of(context).brightness == Brightness.dark;
-        var page = child!;
+        var page = kIsWeb ? child! : lockGate(child!);
         if (kIsWeb) {
           page = SelectableRoot(
             child: PhoneFrame(online: online, child: page),

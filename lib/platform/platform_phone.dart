@@ -8,11 +8,13 @@ import '../app.dart';
 import '../data/kasi_db.dart';
 import '../data/kasi_store.dart';
 import '../data/models.dart';
+import '../screens/app_lock.dart';
 import '../screens/quick_add.dart';
 import '../services/backup_control.dart';
 import '../services/phone_system.dart';
 
 export '../screens/browser_access_screen.dart' show BrowserAccessTile;
+export '../screens/app_lock.dart' show AppLockTile;
 export '../screens/bill_scan_tile.dart' show BillScanTile;
 export '../services/bill_scanner.dart' show ImageSource, scanBill;
 export '../services/ocr_models.dart' show OcrModels, OcrState;
@@ -59,6 +61,9 @@ void saveTextFile(String name, String text, {String type = 'text/csv'}) {}
 Future<({String name, Uint8List bytes})?> pickDataFile() => PhoneBackup.openFile();
 
 Future<bool> saveDataFile(String name, String mime, Uint8List bytes) async => await PhoneBackup.saveFile(name, mime, bytes) != null;
+
+/// Covered until the fingerprint is given, when App lock is on.
+Widget lockGate(Widget child) => AppLockGate(child: child);
 
 /// Android's share sheet, with the picture and a line of text.
 Future<void> shareImage(Uint8List png, String text, String name) =>

@@ -166,6 +166,9 @@ class KasiStore extends ChangeNotifier {
   /// Never planned below this.
   double safetyBuffer = 0;
 
+  /// Ask for the fingerprint when the app opens. This phone only, so not in [sharedSettings].
+  bool appLock = false;
+
   bool morningCheck = true;
 
   /// The day the balances were last confirmed, as yyyy-mm-dd.
@@ -254,6 +257,7 @@ class KasiStore extends ChangeNotifier {
     essentialCategories = (p.getStringList('essentials') ?? defaultEssentials.toList()).toSet();
     payday = (p.getInt('payday') ?? 0).clamp(-1, 31);
     safetyBuffer = p.getDouble('safetyBuffer') ?? 0;
+    appLock = p.getBool('appLock') ?? false;
     morningCheck = p.getBool('morningCheck') ?? true;
     checkedOn = p.getString('checkedOn');
     _readReminders(p.getString('reminders'));
@@ -778,6 +782,7 @@ class KasiStore extends ChangeNotifier {
     await p.setStringList('essentials', essentialCategories.toList());
     await p.setInt('payday', payday);
     await p.setDouble('safetyBuffer', safetyBuffer);
+    await p.setBool('appLock', appLock);
     await p.setBool('morningCheck', morningCheck);
     if (checkedOn == null) {
       await p.remove('checkedOn');
@@ -815,6 +820,12 @@ class KasiStore extends ChangeNotifier {
 
   void setWallpaperColors(bool v) {
     wallpaperColors = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setAppLock(bool on) {
+    appLock = on;
     notifyListeners();
     _save();
   }
