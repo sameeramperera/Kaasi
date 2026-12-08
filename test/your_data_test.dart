@@ -46,7 +46,7 @@ void main() {
   group('backup and restore', () {
     test('a backup restores everything on another phone, and it survives a restart', () async {
       final (a, _) = await fresh();
-      a.addEntry(kind: EntryKind.expense, amount: 1250, accountId: 'cash', categoryId: 'food', title: 'Keells', note: 'lunch', fee: 25);
+      a.addEntry(kind: EntryKind.expense, amount: 1250, accountId: 'cash', categoryId: 'food', title: 'Fresh Mart', note: 'lunch', fee: 25);
       a.addEntry(kind: EntryKind.transfer, amount: 500, accountId: 'main', toAccountId: 'cash');
       final pizza = a.addCategory(name: 'Pizza', iconName: '$emojiIcon🍕', hue: Hue.custom(const Color(0xFFE0457B)), income: false);
       a.addLoan(person: 'Dilani', amount: 300, lent: true, accountId: 'cash');
@@ -63,7 +63,7 @@ void main() {
         expect(s.account('main').balance, a.account('main').balance);
         expect(s.category(pizza.id)?.icon, '$emojiIcon🍕');
         expect(s.accounts.where((x) => x.isLoan).single.name, 'Dilani');
-        expect(s.entries.firstWhere((e) => e.title == 'Keells').note, 'lunch');
+        expect(s.entries.firstWhere((e) => e.title == 'Fresh Mart').note, 'lunch');
       }
       expect(b.currencyCode, 'USD');
       expect(b.loanPeople, ['Dilani']);
@@ -145,7 +145,7 @@ void main() {
         book({
           'Accounts': [
             [t('Name'), t('Type'), t('Balance'), t('Colour'), t('Icon')],
-            [t('HNB'), t('Bank'), const DoubleCellValue(1000.5), t('#DF5F2B'), t('🏦')],
+            [t('Union Bank'), t('Bank'), const DoubleCellValue(1000.5), t('#DF5F2B'), t('🏦')],
             [t('Wallet'), t('Cash')], // balance worked out from entries
           ],
           'Categories': [
@@ -157,9 +157,19 @@ void main() {
           ],
           'Entries': [
             [t('Date'), t('Time'), t('Type'), t('Amount'), t('Account'), t('To account'), t('Category'), t('Paid to / Received from'), t('Note')],
-            [const DateCellValue(year: 2026, month: 11, day: 10), t('9:05 PM'), t('Expense'), const IntCellValue(250), t('Wallet'), null, t('Groceries'), t('Keells'), t('milk')],
+            [
+              const DateCellValue(year: 2026, month: 11, day: 10),
+              t('9:05 PM'),
+              t('Expense'),
+              const IntCellValue(250),
+              t('Wallet'),
+              null,
+              t('Groceries'),
+              t('Fresh Mart'),
+              t('milk'),
+            ],
             [t('2026-11-11'), t('08:00'), t('Income'), const IntCellValue(1000), t('Wallet'), null, t('Salary')],
-            [t('11/11/2026'), null, t('Transfer'), const IntCellValue(100), t('Wallet'), t('HNB')],
+            [t('11/11/2026'), null, t('Transfer'), const IntCellValue(100), t('Wallet'), t('Union Bank')],
             [t('2026-11-12'), null, t('Balance fix'), const DoubleCellValue(-50), t('Wallet')],
             [t('2026-11-12'), null, t('Expense'), const IntCellValue(80), t('Wallet'), null, t('Bills › Gas')],
             [t('2026-11-13'), null, t('Expense'), const IntCellValue(40), t('Pocket'), null, t('Snacks')], // new account and category
@@ -181,7 +191,7 @@ void main() {
       final s = KasiStore();
       await s.restore(file.data);
 
-      final hnb = s.accounts.firstWhere((a) => a.name == 'HNB');
+      final hnb = s.accounts.firstWhere((a) => a.name == 'Union Bank');
       expect((hnb.group, hnb.balance, hnb.hue.name, hnb.icon), (AccountGroup.bank, 1000.5, '#DF5F2B', '$emojiIcon🏦'));
       final wallet = s.accounts.firstWhere((a) => a.name == 'Wallet');
       expect(wallet.balance, -250 + 1000 - 100 - 50 - 80, reason: 'worked out from its entries');
@@ -195,8 +205,8 @@ void main() {
       expect(s.subcategoriesOf('bills').any((c) => c.name == 'Gas'), isTrue);
       expect(s.allCategories.firstWhere((c) => c.name == 'Old').archived, isTrue);
 
-      final keells = s.entries.firstWhere((e) => e.title == 'Keells');
-      expect((keells.date, keells.note, keells.categoryId), (DateTime(2026, 11, 10, 21, 5), 'milk', 'groceries'));
+      final fresh = s.entries.firstWhere((e) => e.title == 'Fresh Mart');
+      expect((fresh.date, fresh.note, fresh.categoryId), (DateTime(2026, 11, 10, 21, 5), 'milk', 'groceries'));
       expect(s.entries.where((e) => e.kind == EntryKind.balanceFix).single.amount, 50);
       expect(s.category(s.entries.firstWhere((e) => e.amount == 80).categoryId)!.name, 'Gas');
 

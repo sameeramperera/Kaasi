@@ -7,9 +7,9 @@ BillReading read(String text) => readBill(text.trim().split('\n'), today: today)
 void main() {
   test('a supermarket bill: name, total and date', () {
     final r = read('''
-KEELLS SUPER
-No. 117, Galle Road, Colombo 03
-Tel: 011 2303500
+FRESH MART
+117 Main Street, Springfield
+Tel: 012 3456789
 Date: 02/12/2026  Time: 18:42
 Bill No: 00451
 Milk Powder 400g     1    1,150.00
@@ -21,7 +21,7 @@ CASH                      2,000.00
 CHANGE                      550.00
 No of items: 3
 ''');
-    expect(r.merchant, 'Keells Super');
+    expect(r.merchant, 'Fresh Mart');
     expect(r.total, 1450.00);
     expect(r.date, DateTime(2026, 12, 2));
   });

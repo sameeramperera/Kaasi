@@ -130,7 +130,7 @@ void main() {
   group('loan due dates', () {
     test('show on the loan and can be cleared', () {
       final s = KasiStore();
-      s.addLoan(person: 'Nimal', amount: 3000, lent: true, accountId: 'cash', dueDate: DateTime(2027, 1, 20));
+      s.addLoan(person: 'Alex', amount: 3000, lent: true, accountId: 'cash', dueDate: DateTime(2027, 1, 20));
       final loan = s.accounts.last;
       expect(loan.subtitle, contains('due 20 Jan'));
       s.setLoanDue(loan.id, null);
@@ -142,7 +142,7 @@ void main() {
       final path = '${await databaseFactoryFfi.getDatabasesPath()}/kasi_due_${DateTime.now().microsecondsSinceEpoch}.db';
       final s = KasiStore(db: await openWithStarters(path));
       await s.loadData();
-      s.addLoan(person: 'Nimal', amount: 3000, lent: false, accountId: 'cash', dueDate: DateTime(2027, 2, 1));
+      s.addLoan(person: 'Alex', amount: 3000, lent: false, accountId: 'cash', dueDate: DateTime(2027, 2, 1));
       await s.flush();
       await (s.db! as KasiDb).close();
       final again = KasiStore(

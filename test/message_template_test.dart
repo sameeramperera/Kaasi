@@ -9,8 +9,8 @@ import 'package:kasi/data/message_template.dart';
 import 'package:kasi/screens/templates_screen.dart';
 import 'package:kasi/theme/kasi_theme.dart';
 
-const sample = '''LKR 1,750.00 debited from AC **6789 via POS at Corner Cafe 40012345
-07/12/2026 12:30:15
+const sample = '''USD 1,750.00 debited from AC **1234 via POS at Corner Cafe 61200958
+07/12/2026 17:54:47
 To Inq Call 0100000000
 Get protected -Do not Share OTP''';
 
@@ -18,25 +18,26 @@ String marked(String text, List<Slot> slots) => [for (final s in slots) '${s.kin
 
 void main() {
   test('the amount, shop, date, time and long numbers are found in a pasted message', () {
-    expect(marked(sample, guessSlots(sample)), 'amount:LKR 1,750.00 | party:Corner Cafe | skip:40012345 | skip:07/12/2026 | skip:12:30:15 | skip:0100000000');
+    expect(marked(sample, guessSlots(sample)), 'amount:USD 1,750.00 | party:Corner Cafe | skip:61200958 | skip:07/12/2026 | skip:17:54:47 | skip:0100000000');
   });
 
   test('a message like the sample gives its amount and shop; other messages do not match', () {
     final t = MessageTemplate(id: 't', name: 'Card', sample: sample, slots: guessSlots(sample), isIncome: false);
-    final m = t.match('''LKR 12,400.50 debited from AC **6789 via POS at Green Grocer Central 70012345
+    final m = t.match('''USD 12,400.50 debited from AC **1234 via POS at Green Grocer Central 70012345
 08/12/2026 09:02:11
 To Inq Call 0100000000
 Get protected -Do not Share OTP''')!;
     expect((m.amount, m.party), (12400.5, 'Green Grocer Central'));
     // Another card.
-    expect(t.match(sample.replaceAll('6789', '1111')), isNull);
+    expect(t.match(sample.replaceAll('1234', '9999')), isNull);
     expect(t.match('Your OTP is 123456'), isNull);
     // Spacing and line breaks may differ.
     expect(t.match(sample.replaceAll('\n', ' '))?.amount, 1750);
   });
 
   test('without a Paid to part the template still matches, and saved templates load back', () {
-    final slots = guessSlots(sample).where((s) => s.kind != SlotKind.party).toList()..add(Slot(sample.indexOf('Corner Cafe'), sample.indexOf('Corner Cafe') + 11, SlotKind.skip));
+    final slots = guessSlots(sample).where((s) => s.kind != SlotKind.party).toList()
+      ..add(Slot(sample.indexOf('Corner Cafe'), sample.indexOf('Corner Cafe') + 'Corner Cafe'.length, SlotKind.skip));
     final t = MessageTemplate(id: 't', name: 'Card', sample: sample, slots: slots, isIncome: false, party: 'Food court', categoryId: 'food');
     expect(t.match(sample)?.party, isNull);
     final back = MessageTemplate.fromJson(t.toJson())!;
@@ -56,9 +57,9 @@ Get protected -Do not Share OTP''')!;
     expect((d.merchant, d.amount, d.accountId, d.suggestedCategoryId, d.reason), ('Corner Cafe', 1750, 'cash', 'food', 'From your template "Card"'));
 
     s.importNotices([
-      {...note, 'id': 'n2', 'text': sample.replaceAll('1,750.00', '980.00').replaceAll('Corner Cafe', 'Pizza Hut')},
+      {...note, 'id': 'n2', 'text': sample.replaceAll('1,750.00', '980.00').replaceAll('Corner Cafe', 'Pizza Place')},
     ]);
-    expect(s.detections.firstWhere((x) => x.id == 'n2').merchant, 'Pizza Hut');
+    expect(s.detections.firstWhere((x) => x.id == 'n2').merchant, 'Pizza Place');
     expect(KasiStore()..applySharedSettings(s.sharedSettings), isA<KasiStore>().having((x) => x.templates.single.name, 'template', 'Card'));
   });
 

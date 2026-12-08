@@ -36,7 +36,7 @@ void main() {
     final fields = find.byType(TextField);
     await t.enterText(fields.at(0), 'Wallet');
     await t.enterText(fields.at(1), '1500');
-    await t.enterText(fields.at(2), 'HNB');
+    await t.enterText(fields.at(2), 'Union Bank');
     await t.enterText(fields.at(3), '250000.50');
     await t.scrollUntilVisible(find.text('Credit card'), 100, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
     await t.ensureVisible(find.text('Credit card'));
@@ -51,7 +51,7 @@ void main() {
 
     expect(s.accounts.map((a) => (a.name, a.group, a.balance)), [
       ('Wallet', AccountGroup.cash, 1500),
-      ('HNB', AccountGroup.bank, 250000.5),
+      ('Union Bank', AccountGroup.bank, 250000.5),
       ('Credit card', AccountGroup.credit, -4000),
     ]);
     expect(find.text('Smart capture'), findsOneWidget);

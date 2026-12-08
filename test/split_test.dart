@@ -57,17 +57,17 @@ void main() {
 
   test('when you pay, only your share is spending and the rest is owed to you', () {
     final s = store();
-    final undo = s.saveSplit(myShare: 1440, others: {'Nimal': 2160, 'Sara': 1080}, accountId: 'main', title: 'Dinner', categoryId: 'food');
+    final undo = s.saveSplit(myShare: 1440, others: {'Alex': 2160, 'Sara': 1080}, accountId: 'main', title: 'Dinner', categoryId: 'food');
     expect(s.account('main').balance, 10000 - 4680);
     expect(s.entries.single.amount, 1440);
     final owed = {for (final a in s.accounts.where((a) => a.isLoan)) a.name: a.balance};
-    expect(owed, {'Nimal': 2160.0, 'Sara': 1080.0});
+    expect(owed, {'Alex': 2160.0, 'Sara': 1080.0});
     // Paying back in parts is not income.
-    final nimal = s.accounts.firstWhere((a) => a.name == 'Nimal');
-    s.repayLoan(nimal.id, 1000, accountId: 'main');
-    expect((nimal.balance, s.account('main').balance, s.entries.length), (1160.0, 10000 - 4680 + 1000.0, 1));
-    s.repayLoan(nimal.id, 1160, accountId: 'main');
-    expect(s.accounts.any((a) => a.id == nimal.id), isFalse);
+    final alex = s.accounts.firstWhere((a) => a.name == 'Alex');
+    s.repayLoan(alex.id, 1000, accountId: 'main');
+    expect((alex.balance, s.account('main').balance, s.entries.length), (1160.0, 10000 - 4680 + 1000.0, 1));
+    s.repayLoan(alex.id, 1160, accountId: 'main');
+    expect(s.accounts.any((a) => a.id == alex.id), isFalse);
     // A second split with Sara adds to what she already owes.
     s.saveSplit(myShare: 500, others: {'sara': 500}, accountId: 'main');
     expect(s.accounts.where((a) => a.isLoan && a.name == 'Sara').single.balance, 1580);
@@ -78,7 +78,7 @@ void main() {
     final s = store();
     s.addEntry(kind: EntryKind.expense, amount: 4680, accountId: 'main', categoryId: 'food', title: 'Dinner');
     final e = s.entries.single;
-    final undo = s.saveSplit(myShare: 1440, others: {'Nimal': 3240}, accountId: 'main', entry: e);
+    final undo = s.saveSplit(myShare: 1440, others: {'Alex': 3240}, accountId: 'main', entry: e);
     expect((s.entries.length, s.entries.single.amount, s.account('main').balance), (1, 1440.0, 10000 - 4680.0));
     undo();
     expect((s.entries.single.amount, s.account('main').balance, s.accounts.any((a) => a.isLoan)), (4680.0, 10000 - 4680.0, false));
@@ -86,9 +86,9 @@ void main() {
 
   test('when someone else pays, your share is owed to them and no account moves until you pay', () {
     final s = store();
-    s.saveSplit(myShare: 1440, others: const {}, accountId: 'main', payer: 'Nimal', title: 'Dinner', categoryId: 'food');
+    s.saveSplit(myShare: 1440, others: const {}, accountId: 'main', payer: 'Alex', title: 'Dinner', categoryId: 'food');
     final loan = s.accounts.firstWhere((a) => a.isLoan);
-    expect((loan.name, loan.balance, s.account('main').balance), ('Nimal', -1440.0, 10000.0));
+    expect((loan.name, loan.balance, s.account('main').balance), ('Alex', -1440.0, 10000.0));
     expect(s.entries.single.accountId, loan.id);
     s.repayLoan(loan.id, 1440, accountId: 'main');
     // Settled, but kept (out of sight) because the expense points at it.
@@ -98,8 +98,8 @@ void main() {
 
   test('a Review payment can settle what someone owes', () {
     final s = store();
-    s.saveSplit(myShare: 0, others: {'Nimal': 2000}, accountId: 'main');
-    s.detections.add(Detection(id: 'd1', merchant: 'Nimal', amount: 2000, isIncome: true, source: 'Bank', accountId: 'main', at: DateTime.now()));
+    s.saveSplit(myShare: 0, others: {'Alex': 2000}, accountId: 'main');
+    s.detections.add(Detection(id: 'd1', merchant: 'Alex', amount: 2000, isIncome: true, source: 'Bank', accountId: 'main', at: DateTime.now()));
     s.settleWithDetection(s.detections.single, s.accounts.firstWhere((a) => a.isLoan).id);
     expect((s.detections.isEmpty, s.accounts.any((a) => a.isLoan), s.account('main').balance, s.entries.isEmpty), (true, false, 10000.0, true));
   });
@@ -150,7 +150,7 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     await t.tap(find.text('+ Add person'));
     await t.pump();
-    await t.enterText(find.byType(TextField).first, 'Nimal');
+    await t.enterText(find.byType(TextField).first, 'Alex');
     await t.pump();
     await t.tap(find.text('+ Add person'));
     await t.pump();
@@ -179,7 +179,7 @@ void main() {
     await t.pumpAndSettle();
     expect(s.entries.single.amount, 1440);
     final loans = s.accounts.where((a) => a.isLoan).toList();
-    expect({for (final a in loans) a.name: a.balance}, {'Nimal': 2160.0, 'Sara': 1080.0});
+    expect({for (final a in loans) a.name: a.balance}, {'Alex': 2160.0, 'Sara': 1080.0});
     expect(loans.first.subtitle, 'Owes you · Dinner split');
   });
 }

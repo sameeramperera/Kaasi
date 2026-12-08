@@ -9,15 +9,15 @@ import 'package:kasi/data/message_template.dart';
 import 'package:kasi/screens/templates_screen.dart';
 import 'package:kasi/theme/kasi_theme.dart';
 
-const card = 'LKR 1,750.00 debited from AC **6789 via POS at Corner Cafe 40012345';
+const card = 'USD 1,750.00 debited from AC **1234 via POS at Corner Cafe 61200958';
 
 Map<String, Object?> notice(String id, String text) => {'id': id, 'app': 'Bank', 'title': '', 'text': text, 'time': DateTime(2026, 12, 8).millisecondsSinceEpoch};
 
 void main() {
   test('masked numbers are found, and a link matches its number but not an amount', () {
-    expect(maskedNumbers('Card xx4821 used. A/C ...7788, ending in 1234, **6789'), ['4821', '7788', '1234', '6789']);
-    const l = AccountLink(id: 'l', digits: '6789', accountId: 'card');
-    expect((l.matches(card), l.matches('Paid 5,394.00'), l.matches('Ref 667891')), (true, false, false));
+    expect(maskedNumbers('Card xx4821 used. A/C ...7788, ending in 1234, **6543'), ['4821', '7788', '1234', '6543']);
+    const l = AccountLink(id: 'l', digits: '1234', accountId: 'card');
+    expect((l.matches(card), l.matches('Paid 1,234.00'), l.matches('Ref 812345')), (true, false, false));
   });
 
   test('debited, credited and own-account words choose the way', () {
@@ -32,18 +32,18 @@ void main() {
     final s = KasiStore();
     s.importNotices([notice('n1', card)]);
     expect(s.detections.firstWhere((d) => d.id == 'n1').accountId, isNot('card'));
-    expect(s.unlinkedNumbers(), contains('6789'));
-    expect(s.saveLink(AccountLink(id: s.newLinkId(), digits: '6789', accountId: 'card')), 1);
+    expect(s.unlinkedNumbers(), contains('1234'));
+    expect(s.saveLink(AccountLink(id: s.newLinkId(), digits: '1234', accountId: 'card')), 1);
     expect(s.detections.firstWhere((d) => d.id == 'n1').accountId, 'card');
     s.importNotices([notice('n2', card.replaceAll('1,750.00', '90.00'))]);
     expect(s.detections.firstWhere((d) => d.id == 'n2').accountId, 'card');
-    expect(s.unlinkedNumbers(), isNot(contains('6789')));
+    expect(s.unlinkedNumbers(), isNot(contains('1234')));
   });
 
   test('a rule renames the shop and sets its category, but a template category wins', () {
     SharedPreferences.setMockInitialValues({});
     final s = KasiStore();
-    s.importNotices([notice('n1', 'LKR 820.00 debited from AC **6789 via POS at UBER TRIP HELP.UBER.COM 40012345')]);
+    s.importNotices([notice('n1', 'USD 820.00 debited from AC **1234 via POS at UBER TRIP HELP.UBER.COM 61200958')]);
     expect(s.saveRule(CaptureRule(id: s.newRuleId(), contains: 'uber', rename: 'Uber', categoryId: 'transport')), 1);
     final d = s.detections.firstWhere((d) => d.id == 'n1');
     expect((d.merchant, d.suggestedCategoryId), ('Uber', 'transport'));
@@ -85,7 +85,7 @@ void main() {
             builder: (context) => Scaffold(
               body: Center(
                 child: TextButton(
-                  onPressed: () => openTemplateEditor(context, sample: 'LKR 5,000.00 credited to AC **6789 from John Silva'),
+                  onPressed: () => openTemplateEditor(context, sample: 'LKR 5,000.00 credited to AC **1234 from John Silva'),
                   child: const Text('open'),
                 ),
               ),
@@ -98,7 +98,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('says "credited"'), findsOneWidget);
     expect(find.text('RECEIVED INTO'), findsOneWidget);
-    expect(find.text('Link ••6789'), findsOneWidget);
+    expect(find.text('Link ••1234'), findsOneWidget);
     await t.tap(find.text('Transfer'));
     await t.pump();
     expect((find.text('MOVED TO').evaluate().length, find.text('CATEGORY').evaluate().length), (1, 0));

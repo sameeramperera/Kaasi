@@ -108,12 +108,12 @@ void main() {
     final (s, path) = await fresh();
     expect(s.accountNameProblem('cash'), contains('Cash'));
     expect(s.accountNameProblem('  '), isNotNull);
-    final bank = s.addAccount(name: 'Commercial Bank', group: AccountGroup.bank, iconName: 'account_balance', hue: Hue.blue, balance: 120000);
+    final bank = s.addAccount(name: 'City Bank', group: AccountGroup.bank, iconName: 'account_balance', hue: Hue.blue, balance: 120000);
     final card = s.addAccount(name: 'Visa', group: AccountGroup.credit, iconName: 'credit_card', hue: Hue.purple, balance: 15000);
     expect(s.account(card.id).balance, -15000);
     expect(s.totalBalance, 120000 - 15000);
     final again = await reopen(s, path);
-    expect(again.account(bank.id).name, 'Commercial Bank');
+    expect(again.account(bank.id).name, 'City Bank');
     expect(again.account(card.id).group, AccountGroup.credit);
     expect(again.account(card.id).balance, -15000);
   });
