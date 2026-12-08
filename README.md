@@ -83,15 +83,17 @@ else. Kasi works without sign-up or a bank login, and your data stays on your
 phone. With Kasi, you can:
 
 - **Quick entries:** Quickly record expenses, income, and transfers, even from a home-screen widget, and undo a save right from its message.
-- **Smart capture:** Automatically detect payment notifications and review them before adding.
-- **Scan a bill:** Scan bills to automatically fill in amounts, dates, and shop details.
-- **Manage everything:** Track bank accounts, cash, wallets, credit cards, loans with due dates, and net worth. Kasi asks before a save takes an account below zero.
-- **Stay on track:** A morning check of your balances, plus optional reminders: an evening nudge when nothing was written, a daily balance check, and loan due dates.
-- **Understand your money:** Explore spending, savings, categories, and income through clear insights.
+- **Smart capture:** Automatically detect payment notifications and review them before adding. Teach Kasi your bank's messages with templates (money out, money in or transfers), link card and account numbers to accounts, set rules that rename shops and pick categories, and test any message before it arrives.
+- **Scan a bill:** Scan bills to automatically fill in amounts, dates, and shop details, with the open-source PaddleOCR reader you turn on in Settings.
+- **Manage everything:** Track bank accounts, savings accounts, cash, wallets, credit cards, loans with due dates, and assets such as property, vehicles and gold, all adding up to your net worth. Kasi asks before a save takes an account below zero.
+- **Subscriptions:** See what renews and when, pick popular services by their logo, get a reminder before a renewal, and add a month's payment to your spending in one tap.
+- **Quick split:** Split a bill with friends, equally or by what each person had with tax and service shared fairly, share it as a picture, and keep track of who owes whom.
+- **Stay on track:** A morning check of your balances, plus optional reminders: an evening nudge when nothing was written, a daily balance check, loan due dates, and payments waiting for review. Every reminder and backup is also listed under the bell in Kasi.
+- **Understand your money:** Explore spending, savings, categories, and income through clear insights. Spendable shows what you can spend until payday after bills, essentials and your savings goal, and Spending fingerprint shows how you spend.
 - **Find anything:** Search and filter your financial history with ease.
 - **Make it yours:** Customize categories, icons, colours, and subcategories.
 - **Use it on desktop:** Use Kasi from your computer or other devices connected to the same local network as your phone.
-- **Own your data:** Automatic backups, restore options, and CSV exports.
+- **Own your data:** Automatic backups, restore options, CSV exports, and an optional fingerprint lock.
 - **Your way:** Supports any currency, time formats, the first day of the week, light or dark themes, and your wallpaper's colours on Android 12+.
 
 ## Get started
@@ -99,7 +101,8 @@ phone. With Kasi, you can:
 1. **Install Kasi:** Download `kasi-vX.Y.Z-arm64-v8a.apk` from the [latest release](https://github.com/sameeramperera/Kasi/releases/latest) and install it. That file suits nearly every phone; `armeabi-v7a` is for old 32-bit phones and `x86_64` for emulators and Chromebooks. Not sure? `kasi-vX.Y.Z-universal.apk` works on all of them, but is twice the size.
 2. **Set up your finances:** Choose your currency, select your accounts, and enter their current balances.
 3. **Enable smart capture (optional):** Allow notification access to automatically detect payments. You can enable it later in Settings.
-4. **Start tracking:** Tap the **+** button to add your first entry.
+4. **Turn on bill scanning (optional):** In Settings > Bill scanning, download the text reader once (31 MB). Scanning needs a 64-bit phone with Android 8 or later.
+5. **Start tracking:** Tap the **+** button to add your first entry.
 
 <details>
 <summary><b>Verify your download (optional)</b></summary>
@@ -123,21 +126,22 @@ Check it with `apksigner verify --print-certs kasi-vX.Y.Z-arm64-v8a.apk` (Androi
 
 Kasi has **no account, no cloud and no tracking**. Everything stays on your phone unless you export it or save a backup somewhere else.
 
-> [!IMPORTANT]
-> **Bill scanning uses Google ML Kit, which is closed source.** Everything else in Kasi is open source.
-> Scanning still works fully offline: the photo is read on your phone and never uploaded. The camera scanner comes
-> through Google Play services, so scanning needs them; on phones without them, the rest of Kasi works as normal.
-> We plan to replace ML Kit with an open-source engine, such as [Tesseract](https://github.com/tesseract-ocr/tesseract)
-> or [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), so that all of Kasi is open source.
+> [!NOTE]
+> **Bill scanning downloads its text reader once.** When you turn scanning on in Settings, Kasi downloads the
+> [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 models (31 MB) from PaddlePaddle's Hugging Face
+> page and checks them against known checksums. That is the only thing Kasi ever downloads; your bills are read on
+> your phone and never uploaded. All of Kasi, scanning included, is open source.
 
 <details>
 <summary><b>Every permission, and why</b></summary>
 
 <table>
-<tr><td><code>INTERNET</code></td><td>Only for the browser version over your Wi-Fi. Kasi doesn't contact any server.</td></tr>
+<tr><td><code>INTERNET</code></td><td>For the browser version over your Wi-Fi, and to download the bill-scanning reader once when you turn it on. Kasi sends none of your data anywhere.</td></tr>
 <tr><td><code>BIND_NOTIFICATION_LISTENER_SERVICE</code></td><td>Lets Android hand Kasi new notifications for Smart capture, once you allow notification access.</td></tr>
 <tr><td><code>FOREGROUND_SERVICE</code>, <code>WAKE_LOCK</code></td><td>Used by Android's WorkManager so the daily backup can finish.</td></tr>
-<tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on.</td></tr>
+<tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on, or when the first payment arrives for review.</td></tr>
+<tr><td><code>USE_BIOMETRIC</code></td><td>For App lock, if you turn it on in Settings: your fingerprint or screen lock opens Kasi.</td></tr>
+<tr><td><code>CHANGE_BADGE</code> (Honor and Huawei)</td><td>To show how many payments wait for review on the app icon, on launchers that need it.</td></tr>
 <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To schedule the daily backup and the reminders again after the phone restarts.</td></tr>
 </table>
 
@@ -154,6 +158,9 @@ flutter test                         # store, database, parsers and screens
 sh tool/build_apk.sh                 # release APKs with the browser version inside
 ```
 
+Bill scanning uses a trimmed copy of the `paddle_ocr_native` plugin in `packages/paddle_ocr_native`; its
+`KASI.md` says what changed. The models aren't in the repository or the APK: the app downloads them.
+
 `build_apk.sh` builds the browser version first and packs it into the app, then
 builds a universal release APK and one per processor type (arm64-v8a,
 armeabi-v7a, x86_64) in `build/app/outputs/flutter-apk/`. With the release key in `android/key.properties`,
@@ -163,4 +170,7 @@ it, the APKs are signed with your debug key.
 ## License
 
 Kasi is released under the [MIT License](LICENSE). The bundled fonts, icons and
-flags keep their own licences, in their folders under `assets/`.
+flags keep their own licences, in their folders under `assets/`. Service logos come
+from [Simple Icons](https://simpleicons.org) (CC0); the brands remain their owners'
+trademarks. Bill scanning uses PaddleOCR (Apache 2.0), ONNX Runtime (MIT) and
+OpenCV (Apache 2.0), listed with their licences on Kasi's About screen.
