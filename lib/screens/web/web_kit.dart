@@ -10,7 +10,7 @@ import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 
-enum WebTab { overview, transactions, analytics, accounts, review, settings }
+enum WebTab { overview, transactions, analytics, accounts, assets, review, settings }
 
 class WebNav extends InheritedWidget {
   const WebNav({super.key, required super.child, required this.go, required this.search, required this.entry, required this.showCategory});

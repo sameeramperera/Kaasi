@@ -42,6 +42,7 @@ void main() {
       ('Transactions', 'This view'),
       ('Analytics', 'Month by month'),
       ('Accounts', 'Fix balance'),
+      ('Assets', 'No assets yet'),
       ('Review', 'Found payments'),
       ('Settings', 'Time format'),
     ]) {

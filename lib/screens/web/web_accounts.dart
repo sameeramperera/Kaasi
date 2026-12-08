@@ -6,7 +6,7 @@ import '../../data/kasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/common.dart';
-import '../accounts_screen.dart' show showAddAccountSheet, showLoanSheet, showRepaySheet, showUnarchiveSheet;
+import '../accounts_screen.dart' show NetWorthSplit, showAddAccountSheet, showLoanSheet, showRepaySheet, showUnarchiveSheet;
 import 'web_kit.dart';
 
 class WebAccounts extends StatefulWidget {
@@ -54,7 +54,12 @@ class _WebAccountsState extends State<WebAccounts> {
             minWidth: 220,
             children: [
               StatCard(label: 'Net worth', value: amt(store.netWorth), note: 'You have minus you owe'),
-              StatCard(label: 'You have', value: amt(store.youHave), note: '$have ${have == 1 ? 'account' : 'accounts'}', color: c.pos),
+              StatCard(
+                label: 'You have',
+                value: amt(store.youHave),
+                note: '$have ${have == 1 ? 'account' : 'accounts'}${store.assets.isEmpty ? '' : ' and ${store.assets.length} ${store.assets.length == 1 ? 'asset' : 'assets'}'}',
+                color: c.pos,
+              ),
               StatCard(
                 label: 'You owe',
                 value: amt(store.youOwe),
@@ -62,6 +67,10 @@ class _WebAccountsState extends State<WebAccounts> {
                 color: store.youOwe > 0 ? c.warn : null,
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          WebCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const WebLabel('WHAT YOU HAVE'), const SizedBox(height: 12), const NetWorthSplit()]),
           ),
           const SizedBox(height: 16),
           WebGrid(

@@ -16,6 +16,7 @@ import '../widgets/layout.dart';
 import 'accounts_screen.dart';
 import 'add_entry_screen.dart';
 import 'analytics_screen.dart';
+import 'assets_screen.dart';
 import 'desktop_shell.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
@@ -23,6 +24,9 @@ import 'review_screen.dart';
 import 'settings_screen.dart';
 
 const navClearance = 120.0;
+
+/// What opens above the bar.
+enum _Pop { none, add, menu }
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -33,7 +37,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int _tab = 0;
-  bool _menu = false;
+  _Pop _pop = _Pop.none;
 
   @override
   void initState() {
@@ -55,7 +59,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final store = context.read<KasiStore>();
     final nav = Navigator.of(context);
     nav.popUntil((r) => r.isFirst);
-    setState(() => _menu = false);
+    setState(() => _pop = _Pop.none);
     switch (a) {
       case AddAction(:final kind):
         nav.push(MaterialPageRoute(builder: (_) => AddEntryScreen(kind: kind), fullscreenDialog: true));
@@ -92,13 +96,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     context.read<KasiStore>().importNotices(raw);
   }
 
-  void _open(Widget screen) {
-    setState(() => _menu = false);
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen, fullscreenDialog: true));
+  /// [page]: slides in, instead of rising like an entry form.
+  void _open(Widget screen, {bool page = false}) {
+    setState(() => _pop = _Pop.none);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen, fullscreenDialog: !page));
   }
 
   Future<void> _scan() async {
-    setState(() => _menu = false);
+    setState(() => _pop = _Pop.none);
     var reading = false;
     ScannedBill? bill;
     try {
@@ -128,10 +133,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       body: Stack(
         children: [
           IndexedStack(index: _tab, children: const [HomeScreen(), AnalyticsScreen(), AccountsScreen(), ReviewScreen()]),
-          if (_menu) ...[
+          if (_pop != _Pop.none) ...[
             Positioned.fill(
               child: GestureDetector(
-                onTap: () => setState(() => _menu = false),
+                onTap: () => setState(() => _pop = _Pop.none),
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                   child: ColoredBox(color: c.scrim),
@@ -142,7 +147,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               left: 20,
               right: 20,
               bottom: 112,
-              child: _AddMenu(onPick: _open, onScan: _scan),
+              child: _pop == _Pop.add
+                  ? _AddMenu(onPick: _open, onScan: _scan)
+                  : _MoreMenu(
+                      accountsOpen: _tab == 2,
+                      onAccounts: () => setState(() {
+                        _tab = 2;
+                        _pop = _Pop.none;
+                      }),
+                      onAssets: () => _open(const AssetsScreen(), page: true),
+                      onSettings: () => _open(const SettingsScreen(), page: true),
+                    ),
             ),
           ],
           Positioned(
@@ -153,13 +168,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               top: false,
               child: _NavBar(
                 tab: _tab,
-                menuOpen: _menu,
+                pop: _pop,
                 reviewCount: reviewCount,
                 onTab: (i) => setState(() {
                   _tab = i;
-                  _menu = false;
+                  _pop = _Pop.none;
                 }),
-                onAdd: () => setState(() => _menu = !_menu),
+                onAdd: () => setState(() => _pop = _pop == _Pop.add ? _Pop.none : _Pop.add),
+                onMenu: () => setState(() => _pop = _pop == _Pop.menu ? _Pop.none : _Pop.menu),
               ),
             ),
           ),
@@ -170,25 +186,28 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 }
 
 class _NavBar extends StatelessWidget {
-  const _NavBar({required this.tab, required this.menuOpen, required this.reviewCount, required this.onTab, required this.onAdd});
+  const _NavBar({required this.tab, required this.pop, required this.reviewCount, required this.onTab, required this.onAdd, required this.onMenu});
   final int tab;
-  final bool menuOpen;
+  final _Pop pop;
   final int reviewCount;
   final ValueChanged<int> onTab;
   final VoidCallback onAdd;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    Widget item(int i, String icon, String label, {int badge = 0}) {
-      final on = tab == i;
+    final menuOpen = pop == _Pop.add;
+    // Accounts lives in the menu, so the menu tab lights up for it.
+    Widget item(int i, String icon, String label, {int badge = 0, bool? selected, VoidCallback? onTap}) {
+      final on = selected ?? tab == i;
       return Expanded(
         child: Semantics(
           selected: on,
           button: true,
           label: label,
           child: InkResponse(
-            onTap: () => onTab(i),
+            onTap: onTap ?? () => onTab(i),
             containedInkWell: true,
             highlightShape: BoxShape.rectangle,
             borderRadius: BorderRadius.circular(18),
@@ -292,8 +311,8 @@ class _NavBar extends StatelessWidget {
                   ),
                 ),
               ),
-              item(2, ms('account_balance_wallet'), 'Accounts'),
               item(3, ms('inbox'), 'Review', badge: reviewCount),
+              item(-1, ms(pop == _Pop.menu ? 'close' : 'menu'), 'Menu', selected: pop == _Pop.menu || (tab == 2 && pop == _Pop.none), onTap: onMenu),
             ],
           ),
         ),
@@ -310,33 +329,49 @@ class _AddMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    Widget row(String icon, Swatch sw, String title, String sub, VoidCallback onTap) => Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          child: Row(
-            children: [
-              IconTile(icon: icon, swatch: sw, size: 44, circle: true),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: ts(16, 700, c.text)),
-                    const SizedBox(height: 2),
-                    Text(sub, style: ts(13, 500, c.muted)),
-                  ],
-                ),
-              ),
-              AppIcon(ms('chevron_right'), size: 16, color: c.muted),
-            ],
-          ),
-        ),
-      ),
+    return _MenuCard(
+      children: [
+        _MenuRow(ms('north_east'), c.swatch(Hue.orange), 'Add expense', 'Money you spent', () => onPick(const AddEntryScreen(kind: EntryKind.expense))),
+        _MenuRow(ms('south_west'), c.swatch(Hue.green), 'Add income', 'Money you received', () => onPick(const AddEntryScreen(kind: EntryKind.income))),
+        _MenuRow(ms('swap_horiz'), c.swatch(Hue.purple), 'Transfer', 'Move money between your accounts', () => onPick(const AddEntryScreen(kind: EntryKind.transfer))),
+        if (!isBrowser) _MenuRow(ms('photo_camera'), Swatch(c.link, c.accentTint), 'Scan a bill', 'Take a photo, we fill in the details', onScan),
+      ],
     );
+  }
+}
+
+class _MoreMenu extends StatelessWidget {
+  const _MoreMenu({
+    required this.accountsOpen,
+    required this.onAccounts,
+    required this.onAssets,
+    required this.onSettings,
+  });
+  final bool accountsOpen;
+  final VoidCallback onAccounts;
+  final VoidCallback onAssets;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return _MenuCard(
+      children: [
+        _MenuRow(ms('account_balance_wallet'), c.swatch(Hue.blue), 'Accounts', 'Balances, cards and loans', onAccounts, selected: accountsOpen),
+        _MenuRow(ms('real_estate_agent'), c.swatch(Hue.orange), 'Assets', 'Property, vehicles, gold and investments', onAssets),
+        _MenuRow(ms('settings'), c.swatch(Hue.gray), 'Settings', 'Theme, reminders, backup and more', onSettings),
+      ],
+    );
+  }
+}
+
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -345,14 +380,52 @@ class _AddMenu extends StatelessWidget {
         border: Border.all(color: c.border),
         boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 60, offset: Offset(0, 24))],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          row(ms('north_east'), c.swatch(Hue.orange), 'Add expense', 'Money you spent', () => onPick(const AddEntryScreen(kind: EntryKind.expense))),
-          row(ms('south_west'), c.swatch(Hue.green), 'Add income', 'Money you received', () => onPick(const AddEntryScreen(kind: EntryKind.income))),
-          row(ms('swap_horiz'), c.swatch(Hue.purple), 'Transfer', 'Move money between your accounts', () => onPick(const AddEntryScreen(kind: EntryKind.transfer))),
-          if (!isBrowser) row(ms('photo_camera'), Swatch(c.link, c.accentTint), 'Scan a bill', 'Take a photo, we fill in the details', onScan),
-        ],
+      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow(this.icon, this.swatch, this.title, this.sub, this.onTap, {this.selected = false});
+  final String icon;
+  final Swatch swatch;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected ? c.accentTint : Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: [
+                IconTile(icon: icon, swatch: swatch, size: 44, circle: true),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: ts(16, 700, c.text)),
+                      const SizedBox(height: 2),
+                      Text(sub, style: ts(13, 500, c.muted)),
+                    ],
+                  ),
+                ),
+                AppIcon(ms('chevron_right'), size: 16, color: c.muted),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

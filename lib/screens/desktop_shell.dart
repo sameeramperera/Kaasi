@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import 'web/web_accounts.dart';
 import 'web/web_analytics.dart';
+import 'web/web_assets.dart';
 import 'web/web_entry_dialog.dart';
 import 'web/web_kit.dart';
 import 'web/web_overview.dart';
@@ -64,6 +65,7 @@ class _DesktopShellState extends State<DesktopShell> {
                   WebTab.transactions => WebTransactions(query: _query, preset: _preset),
                   WebTab.analytics => const WebAnalytics(),
                   WebTab.accounts => const WebAccounts(),
+                  WebTab.assets => const WebAssets(),
                   WebTab.review => const WebReview(),
                   WebTab.settings => const WebSettings(),
                 },
@@ -110,6 +112,7 @@ class _Sidebar extends StatelessWidget {
           item(WebTab.transactions, 'history', 'Transactions'),
           item(WebTab.analytics, 'bar_chart', 'Analytics'),
           item(WebTab.accounts, 'account_balance_wallet', 'Accounts'),
+          item(WebTab.assets, 'real_estate_agent', 'Assets'),
           item(WebTab.review, 'inbox', 'Review', badge: review),
           item(WebTab.settings, 'settings', 'Settings'),
           const Spacer(),

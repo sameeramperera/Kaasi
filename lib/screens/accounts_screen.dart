@@ -62,6 +62,8 @@ class AccountsScreen extends StatelessWidget {
                     child: Text(store.money(store.netWorth), maxLines: 1, style: ts(34, 800, c.text, spacing: -1)),
                   ),
                   const SizedBox(height: 14),
+                  const NetWorthSplit(),
+                  const SizedBox(height: 14),
                   Container(height: 1, color: c.border),
                   const SizedBox(height: 14),
                   IntrinsicHeight(
@@ -130,6 +132,91 @@ class AccountsScreen extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// What you have, split into money in accounts and assets.
+class NetWorthSplit extends StatelessWidget {
+  const NetWorthSplit({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final c = context.c;
+    final assets = store.assetsTotal, cash = store.youHave - assets, total = cash + assets;
+    final cashColor = c.swatch(Hue.blue).fg, assetColor = c.swatch(Hue.orange).fg;
+    String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
+    String pct(double v) => total <= 0 ? '' : '  ${(v / total * 100).round()}%';
+    Widget part(String label, double v, Color color) => Expanded(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            margin: const EdgeInsets.only(top: 3, right: 8),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 600, c.muted)),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: amt(v), style: ts(15, 800, c.text)),
+                        TextSpan(text: pct(v), style: ts(12, 600, c.muted)),
+                      ],
+                    ),
+                    maxLines: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      label: 'Money in accounts ${amt(cash)}, assets ${amt(assets)}',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 10,
+              child: total <= 0
+                  ? ColoredBox(color: c.surface2)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (cash > 0)
+                          Expanded(
+                            flex: (cash / total * 1000).round().clamp(1, 1000),
+                            child: ColoredBox(color: cashColor),
+                          ),
+                        if (cash > 0 && assets > 0) const SizedBox(width: 3),
+                        if (assets > 0)
+                          Expanded(
+                            flex: (assets / total * 1000).round().clamp(1, 1000),
+                            child: ColoredBox(color: assetColor),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [part('Cash & accounts', cash, cashColor), const SizedBox(width: 12), part('Assets', assets, assetColor)]),
         ],
       ),
     );
@@ -259,7 +346,7 @@ Future<void> showFixBalanceSheet(BuildContext context, Account account) {
               ],
             ),
             const SizedBox(height: 16),
-            _BigAmountField(label: "What's really in it now?", controller: ctrl, symbol: store.currency.symbol, onChanged: () => set(() {})),
+            BigAmountField(label: "What's really in it now?", controller: ctrl, symbol: store.currency.symbol, onChanged: () => set(() {})),
             const SizedBox(height: 14),
             if (has) ...[
               Row(
@@ -367,7 +454,7 @@ Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
               ),
             ],
             const SizedBox(height: 14),
-            _BigAmountField(label: 'How much?', controller: amount, symbol: store.currency.symbol, onChanged: () => set(() {})),
+            BigAmountField(label: 'How much?', controller: amount, symbol: store.currency.symbol, onChanged: () => set(() {})),
             const SizedBox(height: 12),
             Material(
               color: Colors.transparent,
@@ -648,7 +735,7 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
             ],
             const SizedBox(height: 14),
             if (e == null)
-              _BigAmountField(
+              BigAmountField(
                 label: credit ? 'How much do you owe on it?' : 'How much is in it now?',
                 controller: amount,
                 symbol: store.currency.symbol,
@@ -883,7 +970,7 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
             const SizedBox(height: 12),
             DueDateRow(due: loan.dueDate, onChanged: (d) => set(() => store.setLoanDue(loan.id, d))),
             const SizedBox(height: 14),
-            _BigAmountField(label: 'How much was paid?', controller: amount, symbol: store.currency.symbol, onChanged: () => set(() {})),
+            BigAmountField(label: 'How much was paid?', controller: amount, symbol: store.currency.symbol, onChanged: () => set(() {})),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -1085,8 +1172,8 @@ class _DateRow extends StatelessWidget {
   }
 }
 
-class _BigAmountField extends StatelessWidget {
-  const _BigAmountField({required this.label, required this.controller, required this.symbol, required this.onChanged, this.autofocus = true});
+class BigAmountField extends StatelessWidget {
+  const BigAmountField({super.key, required this.label, required this.controller, required this.symbol, required this.onChanged, this.autofocus = true});
   final String label;
   final bool autofocus;
   final TextEditingController controller;

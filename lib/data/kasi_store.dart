@@ -101,6 +101,8 @@ class KasiStore extends ChangeNotifier {
       ...data.settings,
       'loanPeople': data.settings['loanPeople'] ?? const <String>[],
       'mutedApps': data.settings['mutedApps'] ?? const <String>[],
+      'assets': data.settings['assets'] ?? const <Object>[],
+      'assetTypes': data.settings['assetTypes'] ?? const <Object>[],
     }, replace: true);
   }
 
@@ -237,6 +239,8 @@ class KasiStore extends ChangeNotifier {
     loanPeople
       ..clear()
       ..addAll(p.getStringList('loanPeople') ?? const []);
+    _readAssets(p.getString('assets'));
+    _readAssetTypes(p.getString('assetTypes'));
     customCategories
       ..clear()
       ..addAll(_decodeCategories(p.getString('customCategories')));
@@ -299,7 +303,99 @@ class KasiStore extends ChangeNotifier {
     'checkedOn': checkedOn,
     'wallpaperColors': wallpaperColors,
     'reminders': {for (final e in reminders.entries) e.key.name: e.value.toJson()},
+    'assets': [for (final a in assets) a.toJson()],
+    'assetTypes': [for (final t in customAssetTypes) t.toJson()],
   };
+
+  final List<Asset> assets = [];
+
+  double get assetsTotal => assets.fold(0, (s, a) => s + a.value);
+
+  void _readAssets(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    assets
+      ..clear()
+      ..addAll(j.map(Asset.fromJson).whereType<Asset>());
+  }
+
+  final List<AssetType> customAssetTypes = [];
+
+  /// Built-in types first, "Other" last.
+  List<AssetType> get assetTypes => [
+    for (final k in AssetKind.values)
+      if (k != AssetKind.other) k.type,
+    ...customAssetTypes,
+    AssetKind.other.type,
+  ];
+
+  /// Unknown ids fall back to "Other".
+  AssetType assetType(String id) => assetTypes.where((t) => t.id == id).firstOrNull ?? AssetKind.other.type;
+
+  void _readAssetTypes(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    customAssetTypes
+      ..clear()
+      ..addAll(j.map(AssetType.fromJson).whereType<AssetType>());
+  }
+
+  /// Returns the type's id.
+  String saveAssetType({String? id, required String label, required String icon, required Hue hue}) {
+    final t = AssetType(id: id ?? _next('atype'), label: label, icon: icon, hue: hue);
+    final i = customAssetTypes.indexWhere((x) => x.id == t.id);
+    if (i < 0) {
+      customAssetTypes.add(t);
+    } else {
+      customAssetTypes[i] = t;
+    }
+    notifyListeners();
+    _save();
+    return t.id;
+  }
+
+  /// Its assets move to "Other".
+  void deleteAssetType(String id) {
+    customAssetTypes.removeWhere((t) => t.id == id);
+    for (var i = 0; i < assets.length; i++) {
+      final a = assets[i];
+      if (a.kind == id) assets[i] = Asset(id: a.id, name: a.name, kind: AssetKind.other.name, value: a.value, updated: a.updated);
+    }
+    notifyListeners();
+    _save();
+  }
+
+  void saveAsset({String? id, required String name, required String kind, required double value}) {
+    final a = Asset(id: id ?? _next('asset'), name: name, kind: kind, value: value, updated: DateTime.now());
+    final i = assets.indexWhere((x) => x.id == a.id);
+    if (i < 0) {
+      assets.add(a);
+    } else {
+      assets[i] = a;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  void deleteAsset(String id) {
+    assets.removeWhere((a) => a.id == id);
+    notifyListeners();
+    _save();
+  }
 
   void _readReminders(Object? raw) {
     Object? j = raw;
@@ -327,6 +423,8 @@ class KasiStore extends ChangeNotifier {
     if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
     if (s['wallpaperColors'] is bool) wallpaperColors = s['wallpaperColors'] as bool;
     if (s['reminders'] != null) _readReminders(s['reminders']);
+    if (s['assets'] is List) _readAssets(s['assets']);
+    if (s['assetTypes'] is List) _readAssetTypes(s['assetTypes']);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -363,6 +461,8 @@ class KasiStore extends ChangeNotifier {
     await p.setString('reminders', jsonEncode({for (final e in reminders.entries) e.key.name: e.value.toJson()}));
     await p.setStringList('mutedApps', mutedApps.toList());
     await p.setStringList('loanPeople', loanPeople);
+    await p.setString('assets', jsonEncode([for (final a in assets) a.toJson()]));
+    await p.setString('assetTypes', jsonEncode([for (final t in customAssetTypes) t.toJson()]));
   }
 
   void setThemeMode(ThemeMode m) {
@@ -583,7 +683,8 @@ class KasiStore extends ChangeNotifier {
 
   double get totalBalance => moneyAccounts.fold(0, (s, a) => s + a.balance);
 
-  double get youHave => accounts.where((a) => a.balance > 0).fold(0, (s, a) => s + a.balance);
+  /// Assets count as something you have.
+  double get youHave => accounts.where((a) => a.balance > 0).fold<double>(0, (s, a) => s + a.balance) + assetsTotal;
   double get youOwe => accounts.where((a) => a.balance < 0).fold(0, (s, a) => s - a.balance);
   double get netWorth => youHave - youOwe;
 
