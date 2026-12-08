@@ -888,12 +888,8 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
             Wrap(
               spacing: 6,
               children: [
-                ChoiceChipPill(label: 'Full · ${store.money(owed, cents: false)}', selected: valid && paid == owed, onTap: () => set(() => amount.text = plainAmount(owed))),
-                ChoiceChipPill(
-                  label: 'Half · ${store.money(owed / 2, cents: false)}',
-                  selected: valid && v == owed / 2,
-                  onTap: () => set(() => amount.text = plainAmount(owed / 2)),
-                ),
+                ChoiceChipPill(label: 'Full · ${store.money(owed)}', selected: valid && paid == owed, onTap: () => set(() => amount.text = plainAmount(owed))),
+                ChoiceChipPill(label: 'Half · ${store.money(owed / 2)}', selected: valid && v == owed / 2, onTap: () => set(() => amount.text = plainAmount(owed / 2))),
               ],
             ),
             const SizedBox(height: 12),

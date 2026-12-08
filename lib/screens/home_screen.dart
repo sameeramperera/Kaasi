@@ -106,8 +106,10 @@ class _BalanceCard extends StatelessWidget {
     final muted = dark ? Colors.white.withValues(alpha: 0.72) : c.muted;
     final line = dark ? Colors.white.withValues(alpha: 0.10) : const Color(0x14141428);
     final total = store.totalBalance;
-    final whole = store.number(total.truncateToDouble().abs(), cents: false);
-    final cents = (total.abs() - total.abs().truncateToDouble()).toStringAsFixed(2).substring(1);
+    // Split after rounding, so 9.999 shows as 10.00.
+    final shown = store.number(total.abs());
+    final whole = shown.substring(0, shown.length - 3);
+    final cents = shown.substring(shown.length - 3);
 
     Widget flow(String icon, Color iconColor, String label, String value) => Expanded(
       child: Column(
@@ -161,9 +163,9 @@ class _BalanceCard extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                flow(ms('south_west'), dark ? const Color(0xFF5BE0A4) : c.pos, 'In this month', hidden ? '••••' : '+${store.number(store.incomeIn(now), cents: false)}'),
+                flow(ms('south_west'), dark ? const Color(0xFF5BE0A4) : c.pos, 'In this month', hidden ? '••••' : '+${store.number(store.incomeIn(now))}'),
                 const SizedBox(width: 12),
-                flow(ms('north_east'), dark ? const Color(0xFFFFAE73) : c.warn, 'Out this month', hidden ? '••••' : '−${store.number(store.spentIn(now), cents: false)}'),
+                flow(ms('north_east'), dark ? const Color(0xFFFFAE73) : c.warn, 'Out this month', hidden ? '••••' : '−${store.number(store.spentIn(now))}'),
               ],
             ),
           ],
@@ -253,7 +255,12 @@ class _AccountCard extends StatelessWidget {
           const Spacer(),
           Text(account.name, style: ts(13, 500, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
-          Text(store.hideAmounts ? '••••' : store.money(account.balance, cents: false), style: ts(16, 700, c.text), maxLines: 1),
+          // Shrinks large balances to fit the card.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(store.hideAmounts ? '••••' : store.money(account.balance), style: ts(16, 700, c.text), maxLines: 1),
+          ),
         ],
       ),
     );

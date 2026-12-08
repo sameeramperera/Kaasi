@@ -26,7 +26,7 @@ class WebOverview extends StatelessWidget {
     final inn = store.incomeIn(month), out = store.spentIn(month);
     int count(EntryKind k) => store.entries.where((e) => e.kind == k && e.date.year == now.year && e.date.month == now.month).length;
     String entries(int n) => '$n ${n == 1 ? 'entry' : 'entries'}';
-    String amt(double v, {String sign = ''}) => hidden ? '••••' : '$sign${store.money(v, cents: false)}';
+    String amt(double v, {String sign = ''}) => hidden ? '••••' : '$sign${store.money(v)}';
     final saved = inn - out;
     final recent = [...store.entries]..sort((a, b) => b.date.compareTo(a.date));
     final review = store.detections.length;
@@ -180,7 +180,7 @@ class AccountLine extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(store.hideAmounts ? '••••' : store.money(a.balance, cents: false), style: ts(14, 700, a.balance < 0 ? c.warn : c.text)),
+          Text(store.hideAmounts ? '••••' : store.money(a.balance), style: ts(14, 700, a.balance < 0 ? c.warn : c.text)),
         ],
       ),
     );

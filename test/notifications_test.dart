@@ -95,7 +95,7 @@ void main() {
   test('a payment can be added as a transfer between own accounts', () {
     final s = KasiStore();
     s.detections.clear();
-    s.importNotices([note('t', 'ComBank', 'LKR 10,000.00 debited from AC **5394 transfer to own account')]);
+    s.importNotices([note('t', 'MyBank', 'LKR 10,000.00 debited from AC **6789 transfer to own account')]);
     final d = s.detections.single;
     final bank = s.account('main').balance, cash = s.account('cash').balance, spent = s.spentIn(DateTime(2026, 12));
     s.acceptTransfer(d, fromId: 'main', toId: 'cash');
@@ -109,7 +109,7 @@ void main() {
   test('a payment from Review can carry a charge, saved as Fees', () {
     final s = KasiStore();
     s.detections.clear();
-    s.importNotices([note('f', 'ComBank', 'LKR 5,000.00 debited from AC **5394 transfer to KAMAL. Charges LKR 25.00')]);
+    s.importNotices([note('f', 'MyBank', 'LKR 5,000.00 debited from AC **6789 transfer to KAMAL. Charges LKR 25.00')]);
     final before = s.account('main').balance;
     s.acceptDetection(s.detections.single, categoryId: 'gifts', accountId: 'main', fee: 25);
     expect(s.account('main').balance, before - 5025);

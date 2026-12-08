@@ -648,9 +648,9 @@ class FlowChart extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  _Bar(value: m.$2, top: top, color: inColor, tip: 'Income ${store.money(m.$2, cents: false)}'),
+                                  _Bar(value: m.$2, top: top, color: inColor, tip: 'Income ${store.money(m.$2)}'),
                                   const SizedBox(width: 6),
-                                  _Bar(value: m.$3, top: top, color: outColor, tip: 'Spent ${store.money(m.$3, cents: false)}'),
+                                  _Bar(value: m.$3, top: top, color: outColor, tip: 'Spent ${store.money(m.$3)}'),
                                 ],
                               ),
                             ),

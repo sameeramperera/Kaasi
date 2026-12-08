@@ -144,7 +144,7 @@ class _WebAccountsState extends State<WebAccounts> {
                                     ],
                                   ),
                                 ),
-                                Text(store.hideAmounts ? '••••' : store.money(l.balance.abs(), cents: false), style: ts(14, 700, l.balance < 0 ? c.warn : c.pos)),
+                                Text(store.hideAmounts ? '••••' : store.money(l.balance.abs()), style: ts(14, 700, l.balance < 0 ? c.warn : c.pos)),
                               ],
                             ),
                           ),

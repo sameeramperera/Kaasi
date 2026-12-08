@@ -72,7 +72,7 @@ class _WebTransactionsState extends State<WebTransactions> {
           ..sort((a, b) => b.date.compareTo(a.date));
         double sum(EntryKind k) => list.where((e) => e.kind == k).fold(0, (s, e) => s + e.amount);
         final inn = sum(EntryKind.income), out = sum(EntryKind.expense), moved = sum(EntryKind.transfer);
-        String amt(double v, [String sign = '']) => store.hideAmounts ? '••••' : '$sign${store.money(v, cents: false)}';
+        String amt(double v, [String sign = '']) => store.hideAmounts ? '••••' : '$sign${store.money(v)}';
         final kind = _f.kinds.length == 1 ? _f.kinds.first : null;
 
         final periods = <String, String>{

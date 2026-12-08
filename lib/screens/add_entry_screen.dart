@@ -863,11 +863,8 @@ class _TransferCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(store.hideAmounts ? '••••' : store.money(a.balance, cents: false), style: ts(13, 600, after == null ? c.text : c.muted)),
-                  if (after != null && !store.hideAmounts) ...[
-                    const SizedBox(height: 2),
-                    Text('→ ${store.money(after, cents: false)}', style: ts(14, 800, after < a.balance ? c.warn : c.pos)),
-                  ],
+                  Text(store.hideAmounts ? '••••' : store.money(a.balance), style: ts(13, 600, after == null ? c.text : c.muted)),
+                  if (after != null && !store.hideAmounts) ...[const SizedBox(height: 2), Text('→ ${store.money(after)}', style: ts(14, 800, after < a.balance ? c.warn : c.pos))],
                 ],
               ),
               const SizedBox(width: 6),

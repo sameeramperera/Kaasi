@@ -70,7 +70,7 @@ class _WebAnalyticsState extends State<WebAnalytics> {
       byCat[id] = (byCat[id] ?? 0) + e.amount;
     }
     final spending = byCat.entries.map((t) => MapEntry(store.category(t.key)!, t.value)).toList()..sort((a, b) => b.value.compareTo(a.value));
-    String amt(double v) => store.hideAmounts ? '••••' : store.money(v, cents: false);
+    String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
     String share(double v) => inn > 0 ? '${(v / inn * 100).round()}% of income' : 'No income';
     final chartEnd = _span == _Span.year ? DateTime(start.year, 12) : DateTime(start.year, start.month);
     final months = monthsUpTo(store, chartEnd, count: _span == _Span.year ? 12 : 6);
@@ -134,7 +134,7 @@ class _WebAnalyticsState extends State<WebAnalytics> {
               StatCard(label: 'Spent', value: amt(out), note: share(out)),
               StatCard(
                 label: 'Saved',
-                value: store.hideAmounts ? '••••' : '${saved < 0 ? '−' : ''}${store.money(saved.abs(), cents: false)}',
+                value: store.hideAmounts ? '••••' : '${saved < 0 ? '−' : ''}${store.money(saved.abs())}',
                 note: share(saved),
                 color: saved < 0 ? c.warn : null,
               ),
@@ -188,7 +188,7 @@ class _WebAnalyticsState extends State<WebAnalytics> {
                     final (_, mi, mo) = months[i];
                     final ms = mi - mo;
                     return _MonthRow(
-                      cells: [DateFormat('MMM yyyy').format(m), amt(mi), amt(mo), store.hideAmounts ? '••••' : '${ms < 0 ? '−' : ''}${store.money(ms.abs(), cents: false)}'],
+                      cells: [DateFormat('MMM yyyy').format(m), amt(mi), amt(mo), store.hideAmounts ? '••••' : '${ms < 0 ? '−' : ''}${store.money(ms.abs())}'],
                       savedColor: ms < 0 ? c.warn : c.pos,
                     );
                   }(),

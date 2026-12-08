@@ -436,16 +436,15 @@ class KasiStore extends ChangeNotifier {
   }
 
   final _num = NumberFormat('#,##0.00', 'en_US');
-  final _whole = NumberFormat('#,##0', 'en_US');
 
-  String money(double v, {bool sign = false, bool cents = true}) {
-    final body = '${currency.symbol} ${cents ? _num.format(v.abs()) : _whole.format(v.abs())}';
+  String money(double v, {bool sign = false}) {
+    final body = '${currency.symbol} ${_num.format(v.abs())}';
     if (v < 0) return '−$body';
     if (sign && v > 0) return '+$body';
     return body;
   }
 
-  String number(double v, {bool cents = true}) => cents ? _num.format(v) : _whole.format(v);
+  String number(double v) => _num.format(v);
 
   String time(DateTime d) => use24h ? DateFormat('HH:mm').format(d) : DateFormat('h:mm a').format(d);
 

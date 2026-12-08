@@ -22,10 +22,10 @@ void main() {
       ),
     );
     double bottom(String tip) => t.getBottomLeft(find.byWidgetPredicate((w) => w is Tooltip && w.message == tip)).dy;
-    final zero = bottom('Income Rs 0');
-    expect(bottom('Income Rs 200,000'), moreOrLessEquals(zero));
-    expect(bottom('Spent Rs 110,000'), moreOrLessEquals(zero));
-    final top = t.getTopLeft(find.byWidgetPredicate((w) => w is Tooltip && w.message == 'Income Rs 200,000')).dy;
+    final zero = bottom('Income Rs 0.00');
+    expect(bottom('Income Rs 200,000.00'), moreOrLessEquals(zero));
+    expect(bottom('Spent Rs 110,000.00'), moreOrLessEquals(zero));
+    final top = t.getTopLeft(find.byWidgetPredicate((w) => w is Tooltip && w.message == 'Income Rs 200,000.00')).dy;
     expect(zero - top, greaterThan(150));
   });
 }
