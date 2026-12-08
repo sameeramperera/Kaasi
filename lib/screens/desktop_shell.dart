@@ -10,6 +10,7 @@ import '../theme/kasi_theme.dart';
 import 'web/web_accounts.dart';
 import 'web/web_analytics.dart';
 import 'web/web_assets.dart';
+import 'web/web_capture.dart';
 import 'web/web_entry_dialog.dart';
 import 'web/web_kit.dart';
 import 'web/web_overview.dart';
@@ -76,6 +77,7 @@ class _DesktopShellState extends State<DesktopShell> {
                   WebTab.assets => const WebAssets(),
                   WebTab.subscriptions => const WebSubscriptions(),
                   WebTab.review => const WebReview(),
+                  WebTab.capture => const WebSmartCapture(),
                   WebTab.settings => const WebSettings(),
                 },
               ),
@@ -124,6 +126,7 @@ class _Sidebar extends StatelessWidget {
           item(WebTab.assets, 'real_estate_agent', 'Assets'),
           item(WebTab.subscriptions, 'autorenew', 'Subscriptions'),
           item(WebTab.review, 'inbox', 'Review', badge: review),
+          item(WebTab.capture, 'sms', 'Smart capture'),
           item(WebTab.settings, 'settings', 'Settings'),
           const Spacer(),
           Padding(

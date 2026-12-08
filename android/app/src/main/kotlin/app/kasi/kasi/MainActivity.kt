@@ -171,6 +171,10 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "take" -> result.success(CaptureQueue.take(this))
+                "test" -> {
+                    Reminders.test(this, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

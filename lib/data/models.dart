@@ -235,6 +235,7 @@ class Detection {
     this.text = '',
     this.suggestedCategoryId,
     this.reason,
+    this.toAccountId,
   });
 
   final String id;
@@ -250,6 +251,9 @@ class Detection {
   final String? suggestedCategoryId;
 
   final String? reason;
+
+  /// Set when it's a move to this account from [accountId].
+  final String? toAccountId;
 }
 
 class Currency {

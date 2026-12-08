@@ -27,6 +27,7 @@ object Reminders {
     private const val CHANNEL = "reminders"
     private const val REVIEW_CHANNEL = "review"
     private const val REVIEW_ID = 3
+    private const val TEST_ID = 4
     private const val REVIEW_EVERY = 2 * 60 * 60 * 1000L
     private val kinds = listOf("nudge", "balance", "loans", "review", "subs")
 
@@ -219,8 +220,12 @@ object Reminders {
 
     private fun money(symbol: String, v: Double): String = (if (v < 0) "−" else "") + "$symbol ${number.format(abs(v))}".trim()
 
-    private fun post(c: Context, kind: String, id: Int, title: String, text: String, tap: PendingIntent, lines: List<String>? = null, number: Int = 0, channel: String = CHANNEL) {
-        NotificationLog.add(c, kind, title, text)  // Listed in Kasi even when Android notifications are off.
+    /** A bank message as a real notification, from the template editor. */
+    fun test(c: Context, title: String, text: String) =
+        post(c, "review", TEST_ID, title, text, Launch.pending(c, 103, "review"), channel = REVIEW_CHANNEL, log = false)
+
+    private fun post(c: Context, kind: String, id: Int, title: String, text: String, tap: PendingIntent, lines: List<String>? = null, number: Int = 0, channel: String = CHANNEL, log: Boolean = true) {
+        if (log) NotificationLog.add(c, kind, title, text)  // Listed in Kasi even when Android notifications are off.
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val b = if (Build.VERSION.SDK_INT >= 26) {

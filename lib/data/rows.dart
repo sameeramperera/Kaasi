@@ -103,6 +103,7 @@ abstract final class Rows {
     'text': d.text,
     'category_id': d.suggestedCategoryId,
     'reason': d.reason,
+    'to_account_id': d.toAccountId,
   };
 
   static Detection toDetection(Map<String, Object?> r) => Detection(
@@ -116,5 +117,6 @@ abstract final class Rows {
     text: r['text'] as String,
     suggestedCategoryId: r['category_id'] as String?,
     reason: r['reason'] as String?,
+    toAccountId: r['to_account_id'] as String?,
   );
 }

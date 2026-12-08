@@ -44,6 +44,7 @@ void main() {
       ('Accounts', 'Fix balance'),
       ('Assets', 'No assets yet'),
       ('Review', 'Found payments'),
+      ('Smart capture', 'No templates yet'),
       ('Subscriptions', 'No subscriptions yet'),
       ('Settings', 'Time format'),
     ]) {
