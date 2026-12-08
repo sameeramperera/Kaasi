@@ -13,7 +13,9 @@ import '../services/backup_control.dart';
 import '../services/phone_system.dart';
 
 export '../screens/browser_access_screen.dart' show BrowserAccessTile;
-export '../services/bill_scanner.dart' show scanBill;
+export '../screens/bill_scan_tile.dart' show BillScanTile;
+export '../services/bill_scanner.dart' show ImageSource, scanBill;
+export '../services/ocr_models.dart' show OcrModels, OcrState;
 
 const isBrowser = false;
 

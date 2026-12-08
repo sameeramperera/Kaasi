@@ -1,12 +1,6 @@
-# Kasi bundles the Latin text reader only.
--dontwarn com.google.mlkit.vision.text.chinese.**
--dontwarn com.google.mlkit.vision.text.devanagari.**
--dontwarn com.google.mlkit.vision.text.japanese.**
--dontwarn com.google.mlkit.vision.text.korean.**
-
-# ML Kit creates its registrars by name.
--keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
--keep class com.google.mlkit.**.*Registrar { <init>(); }
+# ONNX Runtime and OpenCV call into Java from native code (PaddleOCR bill scanning).
+-keep class ai.onnxruntime.** { *; }
+-keep class org.opencv.** { *; }
 
 # Room creates WorkManager's database by name.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }

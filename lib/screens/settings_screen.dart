@@ -108,6 +108,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             if (!isBrowser && store.mutedApps.isNotEmpty) ...[const SizedBox(height: 10), const _MutedAppsCard()],
+            if (!isBrowser) ...[const SizedBox(height: 18), const SectionLabel('Bill scanning'), const SizedBox(height: 10), const BillScanTile()],
             const SizedBox(height: 18),
             const SectionLabel('Reminders'),
             const SizedBox(height: 10),

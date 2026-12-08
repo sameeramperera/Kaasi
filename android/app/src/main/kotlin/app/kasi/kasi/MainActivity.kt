@@ -92,6 +92,8 @@ class MainActivity : FlutterActivity() {
                         Reminders.reviewChanged(this@MainActivity)
                         runOnUiThread { result.success(null) }
                     }
+                    // PaddleOCR is built for 64-bit ARM and needs Android 8.
+                    "canScanBills" -> result.success(Build.VERSION.SDK_INT >= 26 && Build.SUPPORTED_ABIS.contains("arm64-v8a"))
                     "notifications" -> result.success(NotificationLog.read(this@MainActivity))
                     "notificationsSeen" -> {
                         NotificationLog.seen(this@MainActivity)

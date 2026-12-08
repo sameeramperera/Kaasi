@@ -50,6 +50,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _takeNotices();
     NotificationLog.refresh(context.read<KasiStore>());
     if (!isBrowser) {
+      OcrModels.state.addListener(_scanChanged);
+      OcrModels.check();
       final store = context.read<KasiStore>();
       // Quick add from the widget wrote to the database; these balances are old.
       PhoneSystem.listen(_launch, onReload: () => store.flush().then((_) => store.loadData()));
@@ -86,6 +88,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    OcrModels.state.removeListener(_scanChanged);
     super.dispose();
   }
 
@@ -112,12 +115,41 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen, fullscreenDialog: !page));
   }
 
+  /// On once the text reader is downloaded in Settings; never on phones it can't run on.
+  bool get _canScan => OcrModels.state.value == OcrState.ready;
+
+  void _scanChanged() => setState(() {});
+
   Future<void> _scan() async {
     setState(() => _pop = _Pop.none);
+    final source = await showKasiSheet<ImageSource>(context, (ctx) {
+      final c = ctx.c;
+      Widget option(String icon, String title, String sub, ImageSource s) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        leading: IconTile(icon: ms(icon), swatch: Swatch(c.link, c.accentTint), size: 44, circle: true),
+        title: Text(title, style: ts(16, 700, c.text)),
+        subtitle: Text(sub, style: ts(13, 500, c.muted)),
+        onTap: () => Navigator.of(ctx).pop(s),
+      );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Scan a bill', style: ts(19, 800, c.text)),
+          const SizedBox(height: 4),
+          Text('Lay the bill flat in good light, with the total in view.', style: ts(13, 500, c.muted, height: 1.4)),
+          const SizedBox(height: 10),
+          option('photo_camera', 'Take a photo', 'Opens your camera', ImageSource.camera),
+          option('photo_library', 'Choose a photo', 'A bill you already photographed', ImageSource.gallery),
+        ],
+      );
+    });
+    if (source == null || !mounted) return;
     var reading = false;
     ScannedBill? bill;
     try {
       bill = await scanBill(
+        source: source,
         onReading: () {
           reading = true;
           showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const _ReadingCard());
@@ -125,7 +157,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
     } catch (_) {
       if (reading && mounted) Navigator.of(context).pop();
-      if (mounted) showToast(context, "The scanner couldn't open. Check that Google Play services is up to date.");
+      if (mounted) showToast(context, "Kasi couldn't read that photo. Try again, or add the bill by hand.");
       return;
     }
     if (!mounted) return;
@@ -158,7 +190,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               right: 20,
               bottom: 112,
               child: _pop == _Pop.add
-                  ? _AddMenu(onPick: _open, onScan: _scan)
+                  ? _AddMenu(onPick: _open, onScan: _canScan ? _scan : null)
                   : _MoreMenu(
                       accountsOpen: _tab == 2,
                       onAccounts: () => setState(() {
@@ -334,9 +366,9 @@ class _NavBar extends StatelessWidget {
 }
 
 class _AddMenu extends StatelessWidget {
-  const _AddMenu({required this.onPick, required this.onScan});
+  const _AddMenu({required this.onPick, this.onScan});
   final ValueChanged<Widget> onPick;
-  final VoidCallback onScan;
+  final VoidCallback? onScan;
 
   @override
   Widget build(BuildContext context) {
@@ -346,7 +378,7 @@ class _AddMenu extends StatelessWidget {
         _MenuRow(ms('north_east'), c.swatch(Hue.orange), 'Add expense', 'Money you spent', () => onPick(const AddEntryScreen(kind: EntryKind.expense))),
         _MenuRow(ms('south_west'), c.swatch(Hue.green), 'Add income', 'Money you received', () => onPick(const AddEntryScreen(kind: EntryKind.income))),
         _MenuRow(ms('swap_horiz'), c.swatch(Hue.purple), 'Transfer', 'Move money between your accounts', () => onPick(const AddEntryScreen(kind: EntryKind.transfer))),
-        if (!isBrowser) _MenuRow(ms('photo_camera'), Swatch(c.link, c.accentTint), 'Scan a bill', 'Take a photo, we fill in the details', onScan),
+        if (onScan != null) _MenuRow(ms('photo_camera'), Swatch(c.link, c.accentTint), 'Scan a bill', 'Take a photo, we fill in the details', onScan!),
       ],
     );
   }

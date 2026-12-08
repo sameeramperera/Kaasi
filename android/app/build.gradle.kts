@@ -43,6 +43,10 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            // Bill scanning runs on 64-bit ARM only, so other builds skip its engine.
+            for (abi in listOf("armeabi-v7a", "x86", "x86_64")) {
+                for (lib in listOf("libonnxruntime.so", "libonnxruntime4j_jni.so", "libopencv_java4.so")) excludes += "lib/$abi/$lib"
+            }
         }
     }
 
