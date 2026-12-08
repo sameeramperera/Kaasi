@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import '../widgets/morning_check.dart';
 import 'accounts_screen.dart' show showAddAccountSheet, showFixBalanceSheet;
 import 'add_entry_screen.dart';
+import 'entry_view.dart';
 import 'history_screen.dart';
 import 'shell.dart';
 
@@ -297,7 +298,7 @@ class _AddAccountCard extends StatelessWidget {
   }
 }
 
-/// A balance fix can't be edited, so tapping it explains why.
+/// Tapping it shows the entry; editing is a tap on the pencil there.
 class EntryRow extends StatelessWidget {
   const EntryRow({super.key, required this.entry});
   final Entry entry;
@@ -320,13 +321,11 @@ class EntryRow extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () {
-          if (!store.canEdit(entry)) {
-            showToast(context, "A balance fix can't be changed. Fix the balance again to correct it.");
-            return;
-          }
-          Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => AddEntryScreen(editing: entry)));
-        },
+        onTap: () => showEntryView(
+          context,
+          entry,
+          onEdit: () => Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => AddEntryScreen(editing: entry))),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(

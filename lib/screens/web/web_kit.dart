@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
+import '../entry_view.dart';
 import '../notifications_screen.dart';
 
 enum WebTab { overview, transactions, analytics, accounts, assets, subscriptions, review, capture, settings }
@@ -542,7 +543,7 @@ class _Row extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: store.canEdit(e) ? () => WebNav.of(context).entry(editing: e) : null,
+        onTap: () => showEntryView(context, e, onEdit: () => WebNav.of(context).entry(editing: e)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(

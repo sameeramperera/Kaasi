@@ -16,6 +16,7 @@ import '../widgets/date_sheet.dart';
 import '../widgets/layout.dart';
 import '../data/bill_parser.dart';
 import '../platform/platform.dart';
+import 'entry_view.dart';
 import 'new_category_sheet.dart';
 
 class AddEntryScreen extends StatefulWidget {
@@ -241,42 +242,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     _closeInputs();
     final store = context.read<KasiStore>();
     final e = widget.editing!;
-    final sure = await showKasiSheet<bool>(context, (ctx) {
-      final c = ctx.c;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Delete this entry?', style: ts(19, 800, c.text)),
-          const SizedBox(height: 8),
-          Text("${e.title} · ${store.money(e.amount)}. Balances go back to how they were before it. This can't be undone.", style: ts(14, 500, c.muted, height: 1.4)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: PillButton(label: 'Keep it', primary: false, onTap: () => Navigator.of(ctx).pop(false)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Material(
-                  color: c.warn,
-                  shape: const StadiumBorder(),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => Navigator.of(ctx).pop(true),
-                    child: SizedBox(
-                      height: 54,
-                      child: Center(child: Text('Delete', style: ts(15, 700, Colors.white))),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    });
-    if (sure != true || !mounted) return;
+    if (!await confirmEntryDelete(context, e) || !mounted) return;
     store.deleteEntry(e.id);
     Navigator.of(context).pop();
     showToast(context, 'Entry deleted.');
