@@ -297,25 +297,27 @@ class _RemindersCard extends StatelessWidget {
               note: k.note,
               value: store.reminders[k]!.on,
               onChanged: (v) => setReminderOn(context, k, v),
-              trailing: Semantics(
-                button: true,
-                label: '${k.label} time',
-                child: Material(
-                  color: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: c.border, width: 1.5),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => pickReminderTime(context, k),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      child: Text(reminderTime(store, store.reminders[k]!), style: ts(14, 700, store.reminders[k]!.on ? c.text : c.muted)),
+              trailing: !k.timed
+                  ? null
+                  : Semantics(
+                      button: true,
+                      label: '${k.label} time',
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: c.border, width: 1.5),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => pickReminderTime(context, k),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            child: Text(reminderTime(store, store.reminders[k]!), style: ts(14, 700, store.reminders[k]!.on ? c.text : c.muted)),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ],
         ],

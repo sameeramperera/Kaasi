@@ -14,6 +14,7 @@ sealed class LaunchAction {
     'add' => AddAction(EntryKind.values.firstWhere((k) => k.name == m!['kind'], orElse: () => EntryKind.expense)),
     'check' => const CheckAction(),
     'loan' when m!['id'] is String => LoanAction(m['id'] as String),
+    'review' => const ReviewAction(),
     _ => null,
   };
 }
@@ -26,6 +27,11 @@ class AddAction extends LaunchAction {
 /// The balance reminder: show the morning check.
 class CheckAction extends LaunchAction {
   const CheckAction();
+}
+
+/// The review reminder: open Review.
+class ReviewAction extends LaunchAction {
+  const ReviewAction();
 }
 
 class LoanAction extends LaunchAction {
@@ -92,6 +98,15 @@ abstract final class PhoneSystem {
         'setReminders',
         jsonEncode({for (final e in s.reminders.entries) e.key.name: e.value.toJson(), 'symbol': s.currency.symbol, 'hide': s.hideAmounts}),
       );
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
+  /// Found payments changed: updates the icon badge and the review reminder.
+  static Future<void> reviewChanged() async {
+    try {
+      await _channel.invokeMethod('reviewChanged');
     } on MissingPluginException {
       // Tests.
     }

@@ -10,6 +10,7 @@ import '../theme/kasi_theme.dart';
 import '../data/bill_parser.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
+import '../services/notification_log.dart';
 import '../services/phone_system.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
@@ -20,6 +21,7 @@ import 'assets_screen.dart';
 import 'desktop_shell.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
+import 'notifications_screen.dart';
 import 'review_screen.dart';
 import 'settings_screen.dart';
 
@@ -44,6 +46,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _takeNotices();
+    NotificationLog.refresh(context.read<KasiStore>());
     if (!isBrowser) {
       final store = context.read<KasiStore>();
       // Quick add from the widget wrote to the database; these balances are old.
@@ -66,6 +69,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       case CheckAction():
         setState(() => _tab = 0);
         store.showMorningCheck();
+      case ReviewAction():
+        setState(() => _tab = 3);
       case LoanAction(:final loanId):
         final loan = store.accounts.where((x) => x.id == loanId).firstOrNull;
         setState(() => _tab = 2);
@@ -85,6 +90,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _takeNotices();
+    NotificationLog.refresh(context.read<KasiStore>());
     // The wallpaper may have changed.
     if (!isBrowser) PhoneSystem.palette().then((p) => mounted ? context.read<KasiStore>().setPalette(p) : null);
   }
@@ -458,11 +464,7 @@ class ScreenHeader extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen(focusSearch: true))),
           ),
           const SizedBox(width: 8),
-          RoundIconButton(
-            icon: ms('settings'),
-            label: 'Settings',
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          ),
+          const NotificationBell(),
         ],
       ),
     );

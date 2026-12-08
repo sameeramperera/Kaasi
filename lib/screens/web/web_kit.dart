@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
+import '../notifications_screen.dart';
 
 enum WebTab { overview, transactions, analytics, accounts, assets, review, settings }
 
@@ -65,6 +66,8 @@ class WebPage extends StatelessWidget {
               ),
               if (search) ...[const SizedBox(width: 16), const _SearchBox()],
               for (final a in actions) ...[const SizedBox(width: 12), a],
+              const SizedBox(width: 12),
+              const NotificationBell(),
               const SizedBox(width: 12),
               WebButton(
                 label: 'New entry',

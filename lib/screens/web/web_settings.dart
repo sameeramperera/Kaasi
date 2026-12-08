@@ -189,8 +189,10 @@ class _RemindersCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  WebButton(label: reminderTime(store, store.reminders[k]!), icon: 'schedule', onTap: () => pickReminderTime(context, k)),
-                  const SizedBox(width: 10),
+                  if (k.timed) ...[
+                    WebButton(label: reminderTime(store, store.reminders[k]!), icon: 'schedule', onTap: () => pickReminderTime(context, k)),
+                    const SizedBox(width: 10),
+                  ],
                   KasiSwitch(value: store.reminders[k]!.on, onChanged: (v) => setReminderOn(context, k, v)),
                 ],
               ),

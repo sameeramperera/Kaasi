@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../data/kasi_store.dart';
 import '../data/history_filter.dart';
 import '../data/models.dart';
+import '../services/notification_log.dart';
 import '../theme/kasi_theme.dart';
 import 'web/web_accounts.dart';
 import 'web/web_analytics.dart';
@@ -29,6 +30,12 @@ class _DesktopShellState extends State<DesktopShell> {
   final _query = ValueNotifier<String>('');
 
   final _preset = ValueNotifier<HistoryFilter?>(null);
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationLog.refresh(context.read<KasiStore>());
+  }
 
   @override
   void dispose() {

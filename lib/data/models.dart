@@ -88,14 +88,19 @@ class Asset {
 enum ReminderKind {
   nudge('Evening nudge', 'If nothing was written that day', 20 * 60 + 30),
   balance('Balance check', 'Your balances, to compare with your bank', 9 * 60),
-  loans('Loan due dates', 'On the day a loan is due', 9 * 60);
+  loans('Loan due dates', 'On the day a loan is due', 9 * 60),
+  review('Payments to review', 'Every 2 hours while found payments wait, not between 10 PM and 8 AM', 0, timed: false, onByDefault: true);
 
-  const ReminderKind(this.label, this.note, this._at);
+  const ReminderKind(this.label, this.note, this._at, {this.timed = true, this.onByDefault = false});
   final String label;
   final String note;
   final int _at;
 
-  Reminder get defaults => Reminder(on: false, minutes: _at);
+  /// False when it has no time of day to pick.
+  final bool timed;
+  final bool onByDefault;
+
+  Reminder get defaults => Reminder(on: onByDefault, minutes: _at);
 }
 
 @immutable

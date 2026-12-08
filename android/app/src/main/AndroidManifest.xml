@@ -6,6 +6,9 @@
     <!-- Reminders: asked for when one is turned on; and set again after a restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The count on the app icon, on Honor and Huawei launchers. -->
+    <uses-permission android:name="com.hihonor.android.launcher.permission.CHANGE_BADGE" />
+    <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" />
     <application
         android:label="Kasi"
         android:name="${applicationName}"

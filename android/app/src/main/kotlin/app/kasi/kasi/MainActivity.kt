@@ -63,7 +63,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
-        Reminders.scheduleAll(this)
+        io.execute { Reminders.scheduleAll(this) }  // Reads the database.
         live = this
         window.decorView.post { QuickAddActivity.warm(this) }  // After Kasi's first frame.
         // Wallpaper colours, reminders and launches.
@@ -75,9 +75,9 @@ class MainActivity : FlutterActivity() {
                         launch = null
                     }
                     "palette" -> result.success(Palette.read(this@MainActivity))
-                    "setReminders" -> {
+                    "setReminders" -> io.execute {
                         Reminders.set(this@MainActivity, call.arguments as String)
-                        result.success(null)
+                        runOnUiThread { result.success(null) }
                     }
                     "askToNotify" -> when {
                         mayNotify() -> result.success(true)
@@ -87,6 +87,23 @@ class MainActivity : FlutterActivity() {
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
                         }
                         else -> result.success(false)  // Turned off in Android settings.
+                    }
+                    "reviewChanged" -> io.execute {
+                        Reminders.reviewChanged(this@MainActivity)
+                        runOnUiThread { result.success(null) }
+                    }
+                    "notifications" -> result.success(NotificationLog.read(this@MainActivity))
+                    "notificationsSeen" -> {
+                        NotificationLog.seen(this@MainActivity)
+                        result.success(null)
+                    }
+                    "removeNotification" -> {
+                        NotificationLog.remove(this@MainActivity, (call.argument<Number>("at") ?: 0).toLong())
+                        result.success(null)
+                    }
+                    "clearNotifications" -> {
+                        NotificationLog.clear(this@MainActivity)
+                        result.success(null)
                     }
                     "openNotificationSettings" -> {
                         val i = if (Build.VERSION.SDK_INT >= 26) {

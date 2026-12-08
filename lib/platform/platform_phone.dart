@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../data/kasi_db.dart';
 import '../data/kasi_store.dart';
+import '../data/models.dart';
 import '../screens/quick_add.dart';
 import '../services/backup_control.dart';
 import '../services/phone_system.dart';
@@ -28,6 +29,15 @@ Future<Widget> startApp() async {
   };
   PhoneBackup.sendSettings(store.sharedSettings);
   PhoneSystem.sendReminders(store);
+  // The icon badge counts found payments; written first, as Android reads the database.
+  var waiting = store.detections.length;
+  store.addListener(() {
+    if (store.detections.length == waiting) return;
+    // The review reminder is on by default, so permission is asked when the first payment arrives.
+    if (waiting == 0 && store.reminders[ReminderKind.review]!.on) PhoneSystem.askToNotify();
+    waiting = store.detections.length;
+    store.flush().then((_) => PhoneSystem.reviewChanged());
+  });
   return ChangeNotifierProvider.value(value: store, child: const KasiApp());
 }
 

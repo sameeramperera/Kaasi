@@ -11,6 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import android.os.Bundle
 import android.os.Build
 import org.json.JSONObject
 import java.text.DecimalFormat
@@ -19,11 +21,14 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
 
-/** Daily reminders; each alarm posts, then sets the next day's. */
+/** Daily reminders, plus the review reminder every 2 hours; each alarm posts, then sets the next one. */
 object Reminders {
     private const val PREFS = "kasi_reminders"
     private const val CHANNEL = "reminders"
-    private val kinds = listOf("nudge", "balance", "loans")
+    private const val REVIEW_CHANNEL = "review"
+    private const val REVIEW_ID = 3
+    private const val REVIEW_EVERY = 2 * 60 * 60 * 1000L
+    private val kinds = listOf("nudge", "balance", "loans", "review")
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -35,12 +40,54 @@ object Reminders {
         scheduleAll(c)
     }
 
-    fun scheduleAll(c: Context) {
+    /** [restart]: alarms were lost (restart, clock change), so the review one is set again too. */
+    fun scheduleAll(c: Context, restart: Boolean = false) {
         val cfg = config(c)
         for (k in kinds) {
             val o = cfg?.optJSONObject(k)
-            if (o?.optBoolean("on") == true) schedule(c, k, o.optInt("minutes")) else alarms(c).cancel(alarm(c, k))
+            when {
+                o?.optBoolean("on") != true -> alarms(c).cancel(alarm(c, k)).also { if (k == "review") prefs(c).edit().remove("reviewAt").apply() }
+                k == "review" -> scheduleReview(c, restart)
+                else -> schedule(c, k, o.optInt("minutes"))
+            }
         }
+        reviewChanged(c)
+    }
+
+    /** Payments waiting in Kasi, plus captured ones Kasi has not read yet. */
+    private fun waiting(c: Context): Int =
+        (runCatching { withDb(c) { db -> db.rawQuery("SELECT COUNT(*) FROM detections", null).use { it.moveToFirst(); it.getInt(0) } } }.getOrNull() ?: 0) +
+            CaptureQueue.size(c)
+
+    /** Updates the icon badge; clears the review notification when nothing waits. */
+    fun reviewChanged(c: Context) {
+        val n = waiting(c)
+        Badge.set(c, n)
+        if (n == 0) {
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(REVIEW_ID)
+            return
+        }
+        if (config(c)?.optJSONObject("review")?.optBoolean("on") == true) scheduleReview(c, false)
+    }
+
+    /** In 2 hours, moved out of the night (10 PM to 8 AM); kept if one is already set. */
+    private fun scheduleReview(c: Context, restart: Boolean) {
+        val p = prefs(c)
+        val now = System.currentTimeMillis()
+        if (!restart && p.getLong("reviewAt", 0) > now) return
+        if (waiting(c) == 0) return
+        val next = Calendar.getInstance().apply {
+            timeInMillis = now + REVIEW_EVERY
+            val h = get(Calendar.HOUR_OF_DAY)
+            if (h >= 22 || h < 8) {
+                if (h >= 22) add(Calendar.DAY_OF_YEAR, 1)
+                set(Calendar.HOUR_OF_DAY, 8)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+            }
+        }
+        p.edit().putLong("reviewAt", next.timeInMillis).apply()
+        alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, alarm(c, "review"))
     }
 
     private fun alarms(c: Context) = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -74,10 +121,12 @@ object Reminders {
                 "nudge" -> nudge(c)
                 "balance" -> balances(c, symbol, hide)
                 "loans" -> loans(c, symbol, hide)
+                "review" -> review(c)
             }
         } catch (_: Exception) {
             // A missing or busy database: try again tomorrow.
         } finally {
+            if (kind == "review") prefs(c).edit().remove("reviewAt").apply()
             scheduleAll(c)
         }
     }
@@ -110,7 +159,7 @@ object Reminders {
             db.rawQuery("SELECT COUNT(*) FROM entries WHERE date >= ? AND date < ?", arrayOf(from.toString(), to.toString())).use { it.moveToFirst(); it.getInt(0) }
         } ?: return
         if (written > 0) return
-        post(c, 1, "Nothing written today", "Spent or received anything? Add it before you forget.", QuickAddActivity.pending(c, 101, "expense"))
+        post(c, "nudge", 1, "Nothing written today", "Spent or received anything? Add it before you forget.", QuickAddActivity.pending(c, 101, "expense"))
     }
 
     private fun balances(c: Context, symbol: String, hide: Boolean) {
@@ -122,7 +171,7 @@ object Reminders {
         if (rows.isEmpty()) return
         val lines = rows.map { (name, v) -> if (hide) name else "$name  ${money(symbol, v)}" }
         val text = if (hide) "Open Kasi to compare them with your bank and wallet." else lines.joinToString(" · ")
-        post(c, 2, "Do your balances still match?", text, Launch.pending(c, 102, "check"), if (hide) null else lines)
+        post(c, "balance", 2, "Do your balances still match?", text, Launch.pending(c, 102, "check"), if (hide) null else lines)
     }
 
     private fun loans(c: Context, symbol: String, hide: Boolean) {
@@ -141,22 +190,34 @@ object Reminders {
             } else {
                 "Pay $name back today" to "You owe$amount. Tap to record it."
             }
-            post(c, 1000 + i, title, text, Launch.pending(c, 1000 + (id.hashCode() and 0xFFFF), "loan", id = id))
+            post(c, "loans", 1000 + i, title, text, Launch.pending(c, 1000 + (id.hashCode() and 0xFFFF), "loan", id = id))
         }
+    }
+
+    private fun review(c: Context) {
+        val n = waiting(c)
+        if (n == 0) return
+        val title = if (n == 1) "1 payment to review" else "$n payments to review"
+        post(c, "review", REVIEW_ID, title, "Tap to check them and add them to your spending.", Launch.pending(c, 103, "review"), number = n, channel = REVIEW_CHANNEL)
     }
 
     private val number = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
 
     private fun money(symbol: String, v: Double): String = (if (v < 0) "−" else "") + "$symbol ${number.format(abs(v))}".trim()
 
-    private fun post(c: Context, id: Int, title: String, text: String, tap: PendingIntent, lines: List<String>? = null) {
+    private fun post(c: Context, kind: String, id: Int, title: String, text: String, tap: PendingIntent, lines: List<String>? = null, number: Int = 0, channel: String = CHANNEL) {
+        NotificationLog.add(c, kind, title, text)  // Listed in Kasi even when Android notifications are off.
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val b = if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "The reminders you turn on in Settings"
             })
-            Notification.Builder(c, CHANNEL)
+            nm.createNotificationChannel(NotificationChannel(REVIEW_CHANNEL, "Payments to review", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Every 2 hours while found payments wait, not at night"
+                setShowBadge(true)
+            })
+            Notification.Builder(c, channel)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(c)
@@ -166,6 +227,7 @@ object Reminders {
             .setContentText(text)
             .setContentIntent(tap)
             .setAutoCancel(true)
+            .setNumber(number)
             .setStyle(
                 if (lines != null) Notification.InboxStyle().also { s -> lines.take(7).forEach(s::addLine) }
                 else Notification.BigTextStyle().bigText(text),
@@ -190,5 +252,33 @@ class ReminderReceiver : BroadcastReceiver() {
 
 /** Alarms are lost on restart and when the clock changes. */
 class ReminderRestore : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Reminders.scheduleAll(context.applicationContext)
+    override fun onReceive(context: Context, intent: Intent) {
+        val done = goAsync()
+        Thread {
+            try {
+                Reminders.scheduleAll(context.applicationContext, restart = true)
+            } finally {
+                done.finish()
+            }
+        }.start()
+    }
+}
+
+/** The count on the app icon. Most launchers take it from the review notification; Honor and Huawei need this call. */
+object Badge {
+    fun set(c: Context, n: Int) {
+        val activity = c.packageManager.getLaunchIntentForPackage(c.packageName)?.component?.className ?: return
+        val extra = Bundle().apply {
+            putString("package", c.packageName)
+            putString("class", activity)
+            putInt("badgenumber", n)
+        }
+        for (host in listOf("com.hihonor.android.launcher.settings", "com.huawei.android.launcher.settings")) {
+            try {
+                c.contentResolver.call(Uri.parse("content://$host/badge/"), "change_badge", null, extra)
+            } catch (_: Exception) {
+                // Another launcher.
+            }
+        }
+    }
 }

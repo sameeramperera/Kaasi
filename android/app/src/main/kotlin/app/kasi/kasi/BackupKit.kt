@@ -88,6 +88,14 @@ object BackupKit {
     /** False, with lastError set, if it failed. */
     @Synchronized
     fun write(c: Context): Boolean {
+        val ok = writeFile(c)
+        val p = prefs(c)
+        if (ok) NotificationLog.add(c, "backup", "Backup saved", "Written to ${p.getString("fileName", null) ?: "your backup file"}.")
+        else NotificationLog.add(c, "backupFailed", "Backup failed", p.getString("lastError", null) ?: "The backup could not be written.")
+        return ok
+    }
+
+    private fun writeFile(c: Context): Boolean {
         val p = prefs(c)
         val uri = p.getString("uri", null)?.let(Uri::parse)
         if (uri == null) {
