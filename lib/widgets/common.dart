@@ -369,17 +369,18 @@ void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
   final width = MediaQuery.sizeOf(context).width;
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
+  final duration = Duration(seconds: onUndo == null ? 4 : 6);
   lastToast = messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,
-      duration: Duration(seconds: onUndo == null ? 4 : 6),
+      duration: duration,
       margin: desktop ? EdgeInsets.fromLTRB((width - 24 - 420).clamp(24, double.infinity), 0, 24, 24) : const EdgeInsets.fromLTRB(20, 0, 20, 100),
       padding: onUndo == null ? null : const EdgeInsets.fromLTRB(16, 6, 6, 6),
       backgroundColor: c.text,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       content: Row(
         children: [
-          AppIcon(ms('check'), size: 18, color: c.bg),
+          if (onUndo != null) _UndoCountdown(duration: duration, color: c.bg) else AppIcon(ms('check'), size: 18, color: c.bg),
           const SizedBox(width: 10),
           Expanded(child: Text(message, style: ts(14, 600, c.bg))),
           if (onUndo != null) ...[
@@ -397,6 +398,46 @@ void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
       ),
     ),
   );
+}
+
+/// A ring that empties with the seconds left to undo.
+class _UndoCountdown extends StatefulWidget {
+  const _UndoCountdown({required this.duration, required this.color});
+  final Duration duration;
+  final Color color;
+
+  @override
+  State<_UndoCountdown> createState() => _UndoCountdownState();
+}
+
+class _UndoCountdownState extends State<_UndoCountdown> with SingleTickerProviderStateMixin {
+  late final _left = AnimationController(vsync: this, duration: widget.duration, value: 1)..reverse();
+
+  @override
+  void dispose() {
+    _left.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 26,
+        height: 26,
+        child: AnimatedBuilder(
+          animation: _left,
+          builder: (context, _) => Stack(
+            alignment: Alignment.center,
+            children: [
+              CircularProgressIndicator(value: _left.value, strokeWidth: 2, color: widget.color, backgroundColor: widget.color.withValues(alpha: 0.2)),
+              Text('${(_left.value * widget.duration.inSeconds).ceil()}', style: ts(12, 800, widget.color)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// True to go ahead.
