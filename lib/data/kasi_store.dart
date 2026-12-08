@@ -1021,7 +1021,7 @@ class KasiStore extends ChangeNotifier {
   /// The line under an account's name: what's due, or what it is.
   String accountLine(Account a) => dueLine(a) ?? (a.savings && !a.subtitle.toLowerCase().contains('saving') ? 'Savings · ${a.subtitle}' : a.subtitle);
 
-  List<Account> get archivedAccounts => accounts.where((a) => a.archived).toList();
+  List<Account> get archivedAccounts => accounts.where((a) => a.archived && !a.isLoan).toList();
 
   String defaultAccountId([int n = 0]) {
     final list = moneyAccounts;
@@ -1440,6 +1440,7 @@ class KasiStore extends ChangeNotifier {
     final who = loan.balance > 0 ? 'Owes you' : 'You owe';
     String day(DateTime d) => DateFormat(d.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy').format(d);
     if (loan.dueDate != null) return '$who · due ${day(loan.dueDate!)}';
+    if (loan.note.isNotEmpty) return '$who · ${loan.note}';
     if (loan.lastPaid != null) return '$who · last paid ${day(loan.lastPaid!)}';
     if (loan.since != null) return '$who · since ${day(loan.since!)}';
     return who;
@@ -1491,8 +1492,145 @@ class KasiStore extends ChangeNotifier {
     loan.lastPaid = date ?? DateTime.now();
     loan.subtitle = loanLine(loan);
     final done = loan.balance.abs() < 0.005;
-    if (done) accounts.remove(loan);
-    _write(removedAccounts: [if (done) loan.id]);
+    // A split's expense points at the loan, so a settled one is kept out of sight instead.
+    final used = entries.any((e) => e.accountId == loan.id || e.toAccountId == loan.id);
+    if (done && used) loan.archived = true;
+    if (done && !used) accounts.remove(loan);
+    _write(removedAccounts: [if (done && !used) loan.id]);
+    notifyListeners();
+  }
+
+  /// A person's open loan one way round, made if there isn't one: [toYou] when they owe you.
+  Account _loanWith(String person, {required bool toYou}) {
+    final name = person.trim();
+    final open = accounts.where((a) => a.isLoan && !a.archived && a.name.toLowerCase() == name.toLowerCase() && (toYou ? a.balance > 0 : a.balance < 0)).firstOrNull;
+    if (open != null) return open;
+    final loan = Account(id: _next('loan'), name: name, subtitle: '', icon: ms('person'), hue: toYou ? Hue.green : Hue.pink, group: AccountGroup.loans, balance: 0, isLoan: true)
+      ..since = now;
+    accounts.add(loan);
+    loanPeople
+      ..removeWhere((n) => n.toLowerCase() == name.toLowerCase())
+      ..insert(0, name);
+    if (loanPeople.length > 50) loanPeople.removeRange(50, loanPeople.length);
+    return loan;
+  }
+
+  /// Records a split bill and returns how to undo it.
+  ///
+  /// You paid ([payer] null): only [myShare] is your expense, from [accountId]; each of [others] owes you their
+  /// share, which also leaves [accountId]. Splitting an [entry] or a Review [detection] reuses that payment instead
+  /// of adding another. Someone else paid: your share is an expense you owe them, and no account moves until you
+  /// pay them back.
+  VoidCallback saveSplit({
+    required double myShare,
+    required Map<String, double> others,
+    required String accountId,
+    String? payer,
+    String title = '',
+    String? categoryId,
+    DateTime? date,
+    Entry? entry,
+    Detection? detection,
+  }) {
+    final undo = <VoidCallback>[];
+    if (payer != null) {
+      final loan = _loanWith(payer, toYou: false);
+      final made = loan.balance == 0;
+      final ids = addEntry(kind: EntryKind.expense, amount: myShare, accountId: loan.id, categoryId: categoryId, title: title, date: date);
+      final oldNote = loan.note;
+      loan.note = _splitNote(oldNote, title);
+      loan.subtitle = loanLine(loan);
+      undo.add(() {
+        undoAdd(ids);
+        loan.note = oldNote;
+        if (made && loan.balance.abs() < 0.005) {
+          accounts.remove(loan);
+          _write(removedAccounts: [loan.id]);
+        } else {
+          loan.subtitle = loanLine(loan);
+        }
+      });
+    } else {
+      if (entry != null) {
+        final old = entry;
+        if (myShare > 0) {
+          updateEntry(old.id, kind: old.kind, amount: myShare, accountId: old.accountId, categoryId: old.categoryId, note: old.note, date: old.date, title: old.title);
+          undo.add(
+            () => updateEntry(old.id, kind: old.kind, amount: old.amount, accountId: old.accountId, categoryId: old.categoryId, note: old.note, date: old.date, title: old.title),
+          );
+        } else {
+          deleteEntry(old.id);
+          undo.add(
+            () => addEntry(
+              kind: old.kind,
+              amount: old.amount,
+              accountId: old.accountId,
+              categoryId: old.categoryId,
+              title: old.title,
+              note: old.note,
+              date: old.date,
+              auto: old.auto,
+            ),
+          );
+        }
+      } else if (detection != null) {
+        final ids = myShare > 0 ? acceptDetection(detection, amount: myShare, categoryId: categoryId, accountId: accountId, title: title) : const <String>[];
+        if (myShare <= 0) ignoreDetection(detection);
+        undo.add(() => undoAccept(detection, ids));
+      } else if (myShare > 0) {
+        final ids = addEntry(kind: EntryKind.expense, amount: myShare, accountId: accountId, categoryId: categoryId, title: title, date: date);
+        undo.add(() => undoAdd(ids));
+      }
+      for (final o in others.entries) {
+        if (o.value <= 0) continue;
+        final loan = _loanWith(o.key, toYou: true);
+        final made = loan.balance == 0;
+        final oldNote = loan.note;
+        loan.balance += o.value;
+        account(accountId).balance -= o.value;
+        loan.note = _splitNote(oldNote, title.isEmpty ? (entry?.title ?? detection?.merchant ?? '') : title);
+        loan.subtitle = loanLine(loan);
+        undo.add(() {
+          loan.note = oldNote;
+          loan.balance -= o.value;
+          account(accountId).balance += o.value;
+          if (made && loan.balance.abs() < 0.005) {
+            accounts.remove(loan);
+            _write(removedAccounts: [loan.id]);
+          } else {
+            loan.subtitle = loanLine(loan);
+          }
+        });
+      }
+    }
+    _save();
+    _write();
+    notifyListeners();
+    return () {
+      for (final u in undo.reversed) {
+        u();
+      }
+      _write();
+      notifyListeners();
+    };
+  }
+
+  /// "Dinner split", or the splits a loan came from, newest first, at most two named.
+  static String _splitNote(String old, String title) {
+    final name = title.trim().isEmpty ? 'Split' : '${title.trim()} split';
+    if (old.isEmpty) return name;
+    final parts = old.split(', ').where((p) => !p.startsWith('+')).toList();
+    final more = old.split(', ').where((p) => p.startsWith('+')).map((p) => int.tryParse(p.substring(1).split(' ').first) ?? 0).fold(0, (t, n) => t + n);
+    final all = [name, ...parts];
+    if (all.length <= 2) return all.join(', ');
+    return '${all.take(2).join(', ')}, +${all.length - 2 + more} more';
+  }
+
+  /// A Review payment that is someone settling up, or you paying someone back: moves the loan, not income or spending.
+  void settleWithDetection(Detection d, String loanId) {
+    repayLoan(loanId, d.amount, accountId: d.accountId, date: d.at);
+    detections.remove(d);
+    _queue(() async => db?.save(deleteDetections: [d.id]));
     notifyListeners();
   }
 

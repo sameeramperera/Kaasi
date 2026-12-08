@@ -26,6 +26,7 @@ import 'review_screen.dart';
 import 'settings_screen.dart';
 import 'subscriptions_screen.dart';
 import 'capture_screens.dart';
+import 'quick_split_screen.dart';
 
 const navClearance = 120.0;
 
@@ -199,6 +200,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       }),
                       onAssets: () => _open(const AssetsScreen(), page: true),
                       onCapture: () => _open(const SmartCaptureScreen(), page: true),
+                      onSplit: () {
+                        setState(() => _pop = _Pop.none);
+                        openQuickSplit(context);
+                      },
                       onSubscriptions: () => _open(const SubscriptionsScreen(), page: true),
                       onSettings: () => _open(const SettingsScreen(), page: true),
                     ),
@@ -390,6 +395,7 @@ class _MoreMenu extends StatelessWidget {
     required this.onAccounts,
     required this.onAssets,
     required this.onCapture,
+    required this.onSplit,
     required this.onSubscriptions,
     required this.onSettings,
   });
@@ -397,6 +403,7 @@ class _MoreMenu extends StatelessWidget {
   final VoidCallback onAccounts;
   final VoidCallback onAssets;
   final VoidCallback onCapture;
+  final VoidCallback onSplit;
   final VoidCallback onSubscriptions;
   final VoidCallback onSettings;
 
@@ -408,6 +415,7 @@ class _MoreMenu extends StatelessWidget {
         _MenuRow(ms('account_balance_wallet'), c.swatch(Hue.blue), 'Accounts', 'Balances, cards and loans', onAccounts, selected: accountsOpen),
         _MenuRow(ms('real_estate_agent'), c.swatch(Hue.orange), 'Assets', 'Property, vehicles, gold and investments', onAssets),
         _MenuRow(ms('autorenew'), c.swatch(Hue.pink), 'Subscriptions', 'What renews, when, and what it costs a month', onSubscriptions),
+        _MenuRow(ms('call_split'), c.swatch(Hue.orange), 'Quick split', 'Share a bill and see who owes you', onSplit),
         _MenuRow(ms('sms'), c.swatch(Hue.blue), 'Smart capture', 'Templates, linked accounts and rules', onCapture),
         _MenuRow(ms('settings'), c.swatch(Hue.gray), 'Settings', 'Theme, reminders, backup and more', onSettings),
       ],

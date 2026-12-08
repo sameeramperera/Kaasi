@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
+import 'quick_split_screen.dart';
 
 /// Asks first; true when the user chose Delete.
 Future<bool> confirmEntryDelete(BuildContext context, Entry e) async {
@@ -103,6 +104,17 @@ class _EntryView extends StatelessWidget {
           children: [
             IconTile(icon: cat?.icon ?? ms(fix ? 'tune' : 'swap_horiz'), swatch: sw, size: 52, iconSize: 26, circle: true),
             const Spacer(),
+            if (e.kind == EntryKind.expense && store.moneyAccounts.any((a) => a.id == e.accountId)) ...[
+              RoundIconButton(
+                icon: ms('call_split'),
+                label: 'Split this bill',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  openQuickSplit(context, entry: e);
+                },
+              ),
+              const SizedBox(width: 8),
+            ],
             if (store.canEdit(e)) ...[
               RoundIconButton(
                 icon: ms('edit'),

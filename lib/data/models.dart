@@ -193,6 +193,9 @@ class Account {
 
   /// Money kept aside. Still spendable; Spendable just doesn't count it as everyday money.
   bool savings = false;
+
+  /// Loans only: what it was for, such as the bills it was split from.
+  String note = '';
 }
 
 class Entry {

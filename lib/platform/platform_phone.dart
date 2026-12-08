@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -59,3 +59,7 @@ void saveTextFile(String name, String text, {String type = 'text/csv'}) {}
 Future<({String name, Uint8List bytes})?> pickDataFile() => PhoneBackup.openFile();
 
 Future<bool> saveDataFile(String name, String mime, Uint8List bytes) async => await PhoneBackup.saveFile(name, mime, bytes) != null;
+
+/// Android's share sheet, with the picture and a line of text.
+Future<void> shareImage(Uint8List png, String text, String name) =>
+    const MethodChannel('kasi/system').invokeMethod('shareImage', {'bytes': png, 'text': text, 'name': name}).catchError((Object _) => null);

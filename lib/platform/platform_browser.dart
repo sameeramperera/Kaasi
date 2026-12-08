@@ -80,3 +80,6 @@ Future<bool> saveDataFile(String name, String mime, Uint8List bytes) async {
   web.URL.revokeObjectURL(url);
   return true;
 }
+
+/// The browser can't open a share sheet, so the picture is downloaded.
+Future<void> shareImage(Uint8List png, String text, String name) => saveDataFile(name, 'image/png', png);

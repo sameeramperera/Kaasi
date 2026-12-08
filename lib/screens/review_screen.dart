@@ -10,6 +10,7 @@ import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
 import 'accounts_screen.dart' show showAccountPicker;
 import 'capture_screens.dart';
+import 'quick_split_screen.dart';
 import 'shell.dart';
 import 'templates_screen.dart';
 
@@ -144,6 +145,32 @@ class _DetectionCardState extends State<_DetectionCard> {
               onTap: () {
                 Navigator.of(ctx).pop();
                 showAccountLinkSheet(context, digits: n);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (!d.isIncome) ...[
+            PillButton(
+              label: 'Split this bill',
+              icon: ms('call_split'),
+              primary: false,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                openQuickSplit(context, detection: d);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          // Money in from someone who owes you, or out to someone you owe, settles it instead.
+          for (final loan in store.accounts.where((a) => a.isLoan && !a.archived && (d.isIncome ? a.balance > 0 : a.balance < 0)).take(3)) ...[
+            PillButton(
+              label: d.isIncome ? '${loan.name} paid you back' : 'Paying ${loan.name} back',
+              icon: ms('handshake'),
+              primary: false,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                store.settleWithDetection(d, loan.id);
+                showToast(context, d.isIncome ? 'Settled with ${loan.name}. Not counted as income.' : 'Paid ${loan.name} back. Not counted as spending.');
               },
             ),
             const SizedBox(height: 10),

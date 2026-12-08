@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -91,6 +92,20 @@ class MainActivity : FlutterActivity() {
                     "reviewChanged" -> io.execute {
                         Reminders.reviewChanged(this@MainActivity)
                         runOnUiThread { result.success(null) }
+                    }
+                    "shareImage" -> {
+                        val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+                        val file = java.io.File(dir, call.argument<String>("name") ?: "kasi.png")
+                        file.writeBytes(call.argument<ByteArray>("bytes") ?: ByteArray(0))
+                        val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.share", file)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(send, null))
+                        result.success(null)
                     }
                     // PaddleOCR is built for 64-bit ARM and needs Android 8.
                     "canScanBills" -> result.success(Build.VERSION.SDK_INT >= 26 && Build.SUPPORTED_ABIS.contains("arm64-v8a"))

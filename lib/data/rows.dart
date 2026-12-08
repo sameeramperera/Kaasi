@@ -26,6 +26,7 @@ abstract final class Rows {
     'position': position,
     'archived': a.archived ? 1 : 0,
     'savings': a.savings ? 1 : 0,
+    'note': a.note,
   };
 
   static Account toAccount(Map<String, Object?> r) =>
@@ -44,7 +45,8 @@ abstract final class Rows {
         ..lastPaid = _date(r['last_paid'])
         ..dueDate = _date(r['due_date'])
         ..archived = r['archived'] == 1
-        ..savings = r['savings'] == 1;
+        ..savings = r['savings'] == 1
+        ..note = r['note'] as String? ?? '';
 
   static Map<String, Object?> entry(Entry e) => {
     'id': e.id,

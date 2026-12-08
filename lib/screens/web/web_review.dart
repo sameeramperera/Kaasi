@@ -7,6 +7,7 @@ import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../capture_screens.dart';
+import '../quick_split_screen.dart';
 import '../templates_screen.dart';
 import 'web_kit.dart';
 
@@ -292,6 +293,14 @@ class _DetailState extends State<_Detail> {
                   label: 'Make template',
                   icon: 'sms',
                   onTap: () => openTemplateEditor(context, sample: d.text),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (!d.isIncome) ...[
+                WebButton(
+                  label: 'Split',
+                  icon: 'call_split',
+                  onTap: () => openQuickSplit(context, detection: d),
                 ),
                 const SizedBox(width: 8),
               ],

@@ -25,7 +25,7 @@ class _WebAccountsState extends State<WebAccounts> {
     final c = context.c;
     final nav = WebNav.of(context);
     final accounts = store.moneyAccounts;
-    final loans = store.accounts.where((a) => a.isLoan).toList();
+    final loans = store.accounts.where((a) => a.isLoan && !a.archived).toList();
     final picked = accounts.where((a) => a.id == _id).firstOrNull ?? accounts.firstOrNull;
     final now = DateTime.now();
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
