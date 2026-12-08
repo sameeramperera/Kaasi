@@ -35,11 +35,24 @@ Kasi is a free, open-source, local-first personal finance app designed to help y
   <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/analytics-light.png">
-    <img src="docs/screens/analytics-dark.png" width="30%" alt="Analytics: spent and saved this month, where the money went by category, and the last six months">
+    <img src="docs/screens/analytics-dark.png" width="30%" alt="Analytics: spent and saved this month, your accounts, where the money went by category, and the last six months">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/habits-light.png">
+    <img src="docs/screens/habits-dark.png" width="30%" alt="Your money habits: Spendable until payday after bills, essentials, the savings goal and a safety buffer, and the Spending fingerprint">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/accounts-light.png">
-    <img src="docs/screens/accounts-dark.png" width="30%" alt="Accounts: net worth, what you have and what you owe, bank, cash and wallet accounts, and loans">
+    <img src="docs/screens/accounts-dark.png" width="30%" alt="Accounts: net worth split into cash and assets, what you have and what you owe, and every account">
+  </picture>
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/subscriptions-light.png">
+    <img src="docs/screens/subscriptions-dark.png" width="30%" alt="Subscriptions: what they cost a month, a bubble per service with its logo and price, and the next payment">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/quick-split-light.png">
+    <img src="docs/screens/quick-split-dark.png" width="30%" alt="Quick split: the bill, what each person had and pays with tax and service shared in proportion, and what Kasi will record">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/history-light.png">
@@ -64,11 +77,20 @@ Kasi is a free, open-source, local-first personal finance app designed to help y
   <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-analytics-light.png">
-    <img src="docs/screens/desktop-analytics-dark.png" width="49%" alt="Browser Analytics: income, spent, saved and daily average, income and spending by month, and a month-by-month table">
+    <img src="docs/screens/desktop-analytics-dark.png" width="49%" alt="Browser Analytics: income, spent, saved and daily average, accounts, income and spending by month">
   </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-accounts-light.png">
+    <img src="docs/screens/desktop-accounts-dark.png" width="49%" alt="Browser Accounts: net worth, what you have split into cash and assets, each account and its activity">
+  </picture>
+  <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-review-light.png">
     <img src="docs/screens/desktop-review-dark.png" width="49%" alt="Browser Review: found payments on the left, the selected one on the right with name, amount, type, category and account">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-subscriptions-light.png">
+    <img src="docs/screens/desktop-subscriptions-dark.png" width="49%" alt="Browser Subscriptions: the monthly cost, a bubble per service and the next payment">
   </picture>
 </p>
 
