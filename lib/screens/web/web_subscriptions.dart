@@ -15,10 +15,37 @@ class WebSubscriptions extends StatelessWidget {
       title: 'Subscriptions',
       subtitle: n == 0 ? 'What renews, when, and what it costs' : '$n ${n == 1 ? 'subscription' : 'subscriptions'}',
       actions: [WebButton(label: 'Add subscription', icon: 'add', onTap: () => openSubscriptionEditor(context))],
-      // The phone layout, kept to a readable width.
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: const SubscriptionsBody()),
+      child: n == 0
+          ? WebCard(
+              child: Center(
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: const SubsEmpty()),
+              ),
+            )
+          : WebSplit(main: const SubscriptionsBody(), side: const _AllSubs()),
+    );
+  }
+}
+
+/// Every subscription, the next to be paid first.
+class _AllSubs extends StatelessWidget {
+  const _AllSubs();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<KasiStore>();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final far = DateTime(9999);
+    final subs = [...store.subscriptions]..sort((a, b) => (a.nextPayment(today) ?? far).compareTo(b.nextPayment(today) ?? far));
+    return WebCard(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CardTitle('All subscriptions'),
+          const SizedBox(height: 8),
+          for (final x in subs) SubRow(sub: x),
+        ],
       ),
     );
   }

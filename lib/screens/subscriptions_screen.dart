@@ -330,7 +330,7 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
     final active = store.activeSubscriptions(today);
     final perMonth = store.subscriptionsPerMonth(today);
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
-    if (store.subscriptions.isEmpty) return const _Empty();
+    if (store.subscriptions.isEmpty) return const SubsEmpty();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -374,8 +374,8 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
   }
 }
 
-class _Empty extends StatelessWidget {
-  const _Empty();
+class SubsEmpty extends StatelessWidget {
+  const SubsEmpty({super.key});
 
   @override
   Widget build(BuildContext context) {
