@@ -84,8 +84,14 @@ Future<void> showAssetSheet(BuildContext context, {Asset? asset}) {
               onTap: !ok
                   ? null
                   : () {
-                      store.saveAsset(id: asset?.id, name: name.text.trim(), kind: kind, value: amount);
+                      final id = store.saveAsset(id: asset?.id, name: name.text.trim(), kind: kind, value: amount);
                       Navigator.of(ctx).pop();
+                      final old = asset;
+                      showToast(
+                        context,
+                        old == null ? 'Added ${name.text.trim()}.' : 'Saved ${name.text.trim()}.',
+                        onUndo: () => old == null ? store.deleteAsset(id) : store.saveAsset(id: old.id, name: old.name, kind: old.kind, value: old.value),
+                      );
                     },
             ),
             if (asset != null) ...[

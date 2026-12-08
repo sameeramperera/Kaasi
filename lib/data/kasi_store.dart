@@ -697,7 +697,8 @@ class KasiStore extends ChangeNotifier {
     _save();
   }
 
-  void saveAsset({String? id, required String name, required String kind, required double value}) {
+  /// Returns the asset's id.
+  String saveAsset({String? id, required String name, required String kind, required double value}) {
     final a = Asset(id: id ?? _next('asset'), name: name, kind: kind, value: value, updated: DateTime.now());
     final i = assets.indexWhere((x) => x.id == a.id);
     if (i < 0) {
@@ -707,6 +708,7 @@ class KasiStore extends ChangeNotifier {
     }
     notifyListeners();
     _save();
+    return a.id;
   }
 
   void deleteAsset(String id) {
