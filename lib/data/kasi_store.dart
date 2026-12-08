@@ -11,6 +11,7 @@ import '../theme/kasi_theme.dart';
 import 'bill_parser.dart';
 import 'kasi_data.dart';
 import 'capture_rules.dart';
+import 'insights.dart' show defaultEssentials;
 import 'message_template.dart';
 import 'subscription.dart';
 import 'notice_parser.dart';
@@ -153,6 +154,18 @@ class KasiStore extends ChangeNotifier {
   /// DateTime.monday … DateTime.sunday.
   int weekStart = DateTime.monday;
 
+  /// Set aside each month; Safe to spend keeps it out.
+  double savingsGoal = 0;
+
+  /// Main categories Spendable treats as must-pay.
+  Set<String> essentialCategories = {...defaultEssentials};
+
+  /// 0: from regular income, -1: end of month, 1–31: that day of the month.
+  int payday = 0;
+
+  /// Never planned below this.
+  double safetyBuffer = 0;
+
   bool morningCheck = true;
 
   /// The day the balances were last confirmed, as yyyy-mm-dd.
@@ -237,6 +250,10 @@ class KasiStore extends ChangeNotifier {
     seenSumTip = p.getBool('seenSumTip') ?? false;
     wallpaperColors = p.getBool('wallpaperColors') ?? true;
     weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
+    savingsGoal = p.getDouble('savingsGoal') ?? 0;
+    essentialCategories = (p.getStringList('essentials') ?? defaultEssentials.toList()).toSet();
+    payday = (p.getInt('payday') ?? 0).clamp(-1, 31);
+    safetyBuffer = p.getDouble('safetyBuffer') ?? 0;
     morningCheck = p.getBool('morningCheck') ?? true;
     checkedOn = p.getString('checkedOn');
     _readReminders(p.getString('reminders'));
@@ -310,6 +327,10 @@ class KasiStore extends ChangeNotifier {
     'mutedApps': mutedApps.toList(),
     'loanPeople': loanPeople,
     'weekStart': weekStart,
+    'savingsGoal': savingsGoal,
+    'essentials': essentialCategories.toList(),
+    'payday': payday,
+    'safetyBuffer': safetyBuffer,
     'morningCheck': morningCheck,
     'checkedOn': checkedOn,
     'wallpaperColors': wallpaperColors,
@@ -712,6 +733,10 @@ class KasiStore extends ChangeNotifier {
     if (code is String && currencies.any((c) => c.code == code)) currencyCode = code;
     if (s['use24h'] is bool) use24h = s['use24h'] as bool;
     if (s['weekStart'] is num) weekStart = (s['weekStart'] as num).toInt().clamp(1, 7);
+    if (s['savingsGoal'] is num) savingsGoal = (s['savingsGoal'] as num).toDouble();
+    if (s['essentials'] case final List list) essentialCategories = list.whereType<String>().toSet();
+    if (s['payday'] is num) payday = (s['payday'] as num).toInt().clamp(-1, 31);
+    if (s['safetyBuffer'] is num) safetyBuffer = (s['safetyBuffer'] as num).toDouble();
     if (s['morningCheck'] is bool) morningCheck = s['morningCheck'] as bool;
     if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
     if (s['wallpaperColors'] is bool) wallpaperColors = s['wallpaperColors'] as bool;
@@ -749,6 +774,10 @@ class KasiStore extends ChangeNotifier {
     await p.setBool('seenSumTip', seenSumTip);
     await p.setBool('wallpaperColors', wallpaperColors);
     await p.setInt('weekStart', weekStart);
+    await p.setDouble('savingsGoal', savingsGoal);
+    await p.setStringList('essentials', essentialCategories.toList());
+    await p.setInt('payday', payday);
+    await p.setDouble('safetyBuffer', safetyBuffer);
     await p.setBool('morningCheck', morningCheck);
     if (checkedOn == null) {
       await p.remove('checkedOn');
@@ -786,6 +815,16 @@ class KasiStore extends ChangeNotifier {
 
   void setWallpaperColors(bool v) {
     wallpaperColors = v;
+    notifyListeners();
+    _save();
+  }
+
+  /// Spendable's settings, saved together.
+  void setSpendable({required int payday, required double savingsGoal, required double buffer, required Set<String> essentials}) {
+    this.payday = payday.clamp(-1, 31);
+    this.savingsGoal = savingsGoal < 0 ? 0 : savingsGoal;
+    safetyBuffer = buffer < 0 ? 0 : buffer;
+    essentialCategories = {...essentials};
     notifyListeners();
     _save();
   }
@@ -837,6 +876,7 @@ class KasiStore extends ChangeNotifier {
   }
 
   final _num = NumberFormat('#,##0.00', 'en_US');
+  final _whole = NumberFormat('#,##0', 'en_US');
 
   String money(double v, {bool sign = false}) {
     final body = '${currency.symbol} ${_num.format(v.abs())}';
@@ -846,6 +886,9 @@ class KasiStore extends ChangeNotifier {
   }
 
   String number(double v) => _num.format(v);
+
+  /// Whole units, for estimates where cents would be false precision.
+  String moneyRound(double v) => '${v < 0 ? '−' : ''}${currency.symbol} ${_whole.format(v.abs().round())}';
 
   String time(DateTime d) => use24h ? DateFormat('HH:mm').format(d) : DateFormat('h:mm a').format(d);
 
@@ -974,6 +1017,9 @@ class KasiStore extends ChangeNotifier {
   Account account(String id) => accounts.firstWhere((a) => a.id == id);
 
   List<Account> get moneyAccounts => accounts.where((a) => !a.isLoan && !a.archived).toList();
+
+  /// The line under an account's name: what's due, or what it is.
+  String accountLine(Account a) => dueLine(a) ?? (a.savings && !a.subtitle.toLowerCase().contains('saving') ? 'Savings · ${a.subtitle}' : a.subtitle);
 
   List<Account> get archivedAccounts => accounts.where((a) => a.archived).toList();
 
@@ -1317,7 +1363,7 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// For credit, [balance] is the amount owed, stored negative.
-  Account addAccount({required String name, required AccountGroup group, required String iconName, required Hue hue, double balance = 0, int? dueDay}) {
+  Account addAccount({required String name, required AccountGroup group, required String iconName, required Hue hue, double balance = 0, int? dueDay, bool savings = false}) {
     final a = Account(
       id: _next('acct'),
       name: name.trim(),
@@ -1331,20 +1377,21 @@ class KasiStore extends ChangeNotifier {
       group: group,
       balance: group == AccountGroup.credit ? -balance.abs() : balance,
       dueDay: group == AccountGroup.credit ? dueDay : null,
-    );
+    )..savings = savings && group != AccountGroup.credit;
     accounts.add(a);
     _write();
     notifyListeners();
     return a;
   }
 
-  void updateAccount(String id, {required String name, required String iconName, required Hue hue, int? dueDay}) {
+  void updateAccount(String id, {required String name, required String iconName, required Hue hue, int? dueDay, bool savings = false}) {
     final a = account(id);
     a
       ..name = name.trim()
       ..icon = ms(iconName)
       ..hue = hue
-      ..dueDay = a.group == AccountGroup.credit ? dueDay : null;
+      ..dueDay = a.group == AccountGroup.credit ? dueDay : null
+      ..savings = savings && a.group != AccountGroup.credit;
     _write();
     notifyListeners();
   }
@@ -1572,7 +1619,7 @@ class KasiStore extends ChangeNotifier {
     currencyCode = 'LKR';
     accounts.addAll([
       Account(id: 'main', name: 'Main bank', subtitle: 'Auto-capture on · ••4821', icon: ms('account_balance'), hue: Hue.blue, group: AccountGroup.bank, balance: 184500),
-      Account(id: 'savings', name: 'Savings', subtitle: 'Savings account', icon: ms('savings'), hue: Hue.teal, group: AccountGroup.bank, balance: 62340.5),
+      Account(id: 'savings', name: 'Savings', subtitle: 'Savings account', icon: ms('savings'), hue: Hue.teal, group: AccountGroup.bank, balance: 62340.5)..savings = true,
       Account(id: 'cash', name: 'Cash', subtitle: 'In your pocket', icon: ms('payments'), hue: Hue.gray, group: AccountGroup.cash, balance: 8200),
       Account(id: 'wallet', name: 'Mobile wallet', subtitle: 'Auto-capture on', icon: ms('contactless'), hue: Hue.orange, group: AccountGroup.cash, balance: 3150),
       Account(id: 'card', name: 'Credit card', subtitle: 'Credit card', dueDay: 15, icon: ms('credit_card'), hue: Hue.purple, group: AccountGroup.credit, balance: -23450),

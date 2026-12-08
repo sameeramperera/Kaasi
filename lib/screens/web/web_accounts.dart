@@ -182,7 +182,7 @@ class _AccountCard extends StatelessWidget {
     final store = context.watch<KasiStore>();
     final c = context.c;
     final a = account;
-    final sub = store.dueLine(a) ?? a.subtitle;
+    final sub = store.accountLine(a);
     return Semantics(
       selected: selected,
       button: true,

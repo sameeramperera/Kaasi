@@ -16,7 +16,7 @@ class KasiDb implements KasiStorage {
     final file = path ?? p.join(await f.getDatabasesPath(), 'kasi.db');
     final db = await f.openDatabase(
       file,
-      options: OpenDatabaseOptions(version: 7, onCreate: _create, onUpgrade: _upgrade),
+      options: OpenDatabaseOptions(version: 8, onCreate: _create, onUpgrade: _upgrade),
     );
     return KasiDb(db);
   }
@@ -38,7 +38,8 @@ class KasiDb implements KasiStorage {
         position INTEGER NOT NULL DEFAULT 0,
         archived INTEGER NOT NULL DEFAULT 0,
         due_day INTEGER,
-        due_date INTEGER
+        due_date INTEGER,
+        savings INTEGER NOT NULL DEFAULT 0
       )''');
     await db.execute('''
       CREATE TABLE entries (
@@ -98,6 +99,11 @@ class KasiDb implements KasiStorage {
     if (from < 5) await add('categories', 'deleted', 'INTEGER NOT NULL DEFAULT 0');
     if (from < 6) await add('accounts', 'due_date', 'INTEGER');
     if (from < 7) await add('detections', 'to_account_id', 'TEXT');
+    if (from < 8) {
+      await add('accounts', 'savings', 'INTEGER NOT NULL DEFAULT 0');
+      // A first guess the person can change: accounts already named for saving.
+      await db.execute("UPDATE accounts SET savings = 1 WHERE lower(name) LIKE '%saving%' AND grp != 'credit' AND is_loan = 0");
+    }
   }
 
   static Future<bool> _hasColumn(Database db, String table, String column) async => (await db.rawQuery('PRAGMA table_info($table)')).any((r) => r['name'] == column);

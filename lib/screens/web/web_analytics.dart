@@ -9,8 +9,10 @@ import '../../data/kasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/insight_cards.dart';
 import '../../widgets/spending_tiles.dart';
 import 'web_kit.dart';
+import 'web_overview.dart' show AccountLine;
 
 enum _Span { week, month, year }
 
@@ -142,6 +144,17 @@ class _WebAnalyticsState extends State<WebAnalytics> {
             ],
           ),
           const SizedBox(height: 16),
+          WebCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Accounts', style: ts(16, 700, c.text)),
+                const SizedBox(height: 8),
+                WebGrid(minWidth: 260, gap: 8, children: [for (final a in store.moneyAccounts) AccountLine(account: a)]),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           WebSplit(
             flex: 3,
             equal: true,
@@ -173,6 +186,14 @@ class _WebAnalyticsState extends State<WebAnalytics> {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 28),
+          Text('Your money habits', style: ts(20, 800, c.text, spacing: -0.4)),
+          Text('Not tied to the period picked above', style: ts(13, 500, c.muted)),
+          const SizedBox(height: 12),
+          const WebSplit(
+            main: WebCard(child: SpendableCard()),
+            side: WebCard(child: SpendingFingerprintCard()),
           ),
           const SizedBox(height: 16),
           WebCard(

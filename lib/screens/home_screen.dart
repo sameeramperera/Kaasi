@@ -59,7 +59,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const _AccountsRow(),
+          const AccountsRow(),
           const SizedBox(height: 18),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -176,14 +176,16 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-class _AccountsRow extends StatefulWidget {
-  const _AccountsRow();
+/// Accounts two to a page; [showAdd] ends it with a card to add one.
+class AccountsRow extends StatefulWidget {
+  const AccountsRow({super.key, this.showAdd = true});
+  final bool showAdd;
 
   @override
-  State<_AccountsRow> createState() => _AccountsRowState();
+  State<AccountsRow> createState() => _AccountsRowState();
 }
 
-class _AccountsRowState extends State<_AccountsRow> {
+class _AccountsRowState extends State<AccountsRow> {
   final _page = PageController();
   int _index = 0;
 
@@ -197,8 +199,9 @@ class _AccountsRowState extends State<_AccountsRow> {
   Widget build(BuildContext context) {
     final store = context.watch<KasiStore>();
     final c = context.c;
-    final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a), const _AddAccountCard()];
+    final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a), if (widget.showAdd) const _AddAccountCard()];
     final pages = (items.length / 2).ceil();
+    if (items.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
         SizedBox(

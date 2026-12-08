@@ -9,8 +9,10 @@ import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/insight_cards.dart';
 import '../widgets/spending_tiles.dart';
 import 'category_entries_screen.dart';
+import 'home_screen.dart' show AccountsRow;
 import 'shell.dart';
 
 enum Period { week, month, year }
@@ -137,6 +139,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          const AccountsRow(showAdd: false),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: KasiCard(
@@ -170,6 +174,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: _SixMonths(end: _period == Period.month ? _anchor : DateTime.now()),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 26, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Your money habits', style: ts(20, 800, c.text, spacing: -0.4)),
+                const SizedBox(height: 2),
+                Text('Not tied to the period picked above', style: ts(12, 500, c.muted)),
+              ],
+            ),
+          ),
+          for (final card in const [SpendableCard(), SpendingFingerprintCard()])
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: KasiCard(child: card),
+            ),
         ],
       ),
     );

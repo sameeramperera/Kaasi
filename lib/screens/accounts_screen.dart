@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/date_sheet.dart';
+import 'settings_screen.dart' show KasiSwitch;
 import 'shell.dart';
 
 class AccountsScreen extends StatelessWidget {
@@ -268,7 +269,7 @@ class _AccountRow extends StatelessWidget {
                     Text(account.name, style: ts(15, 600, c.text)),
                     const SizedBox(height: 2),
                     Text(
-                      store.dueLine(account) ?? account.subtitle,
+                      store.accountLine(account),
                       style: ts(12, store.dueLine(account) != null ? 700 : 500, store.dueLine(account) != null ? c.warn : c.muted),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -539,6 +540,7 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
   var tried = false;
   String? archiveNote;
   int? dueDay = e?.dueDay;
+  var savings = e?.savings ?? false;
   const icons = ['account_balance', 'savings', 'payments', 'wallet', 'contactless', 'credit_card'];
   String typeIcon(AccountGroup g) => switch (g) {
     AccountGroup.bank => 'account_balance',
@@ -733,6 +735,25 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
                 ),
               ),
             ],
+            if (!credit) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: c.border),
+                ),
+                child: Row(
+                  children: [
+                    AppIcon(ms('savings'), size: 18, color: c.muted),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text('Savings account', style: ts(15, 700, c.text))),
+                    const SizedBox(width: 8),
+                    KasiSwitch(value: savings, onChanged: (v) => set(() => savings = v)),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             if (e == null)
               BigAmountField(
@@ -784,10 +805,10 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
                       if (store.accountNameProblem(name.text, exceptId: e?.id) != null) return set(() => tried = true);
                       Navigator.of(ctx).pop();
                       if (e == null) {
-                        final a = store.addAccount(name: name.text, group: group, iconName: iconName, hue: hue, balance: v, dueDay: dueDay);
+                        final a = store.addAccount(name: name.text, group: group, iconName: iconName, hue: hue, balance: v, dueDay: dueDay, savings: savings);
                         showToast(context, '${a.name} added.');
                       } else {
-                        store.updateAccount(e.id, name: name.text, iconName: iconName, hue: hue, dueDay: dueDay);
+                        store.updateAccount(e.id, name: name.text, iconName: iconName, hue: hue, dueDay: dueDay, savings: savings);
                         showToast(context, 'Saved.');
                       }
                     },

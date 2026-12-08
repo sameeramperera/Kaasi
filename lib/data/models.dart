@@ -190,6 +190,9 @@ class Account {
   DateTime? dueDate;
 
   bool archived = false;
+
+  /// Money kept aside. Still spendable; Spendable just doesn't count it as everyday money.
+  bool savings = false;
 }
 
 class Entry {
