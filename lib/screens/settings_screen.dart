@@ -409,7 +409,7 @@ class _ThemeOption extends StatelessWidget {
 const aboutKasi =
     'Kasi is a free, open-source, local-first personal finance app designed to help you track, organize, and understand your finances while keeping your financial data on your device.';
 const authorName = 'Sameera Madushan';
-const authorUrl = 'https://github.com/sameeramperera';
+const authorUrl = 'https://sameeramperera.me';
 const githubUrl = 'https://github.com/sameeramperera/Kasi';
 
 void openLink(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
