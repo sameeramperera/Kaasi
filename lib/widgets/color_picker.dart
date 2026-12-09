@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/kasi_theme.dart';
+import 'app_icon.dart';
 import 'common.dart';
 
 /// Hue and vividness only; lightness comes from the theme.
@@ -232,6 +233,97 @@ class _GradientSlider extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// The theme colours, then one of your own.
+class HueRow extends StatelessWidget {
+  const HueRow({super.key, required this.hue, required this.custom, required this.onPick, required this.onCustom});
+  final Hue hue;
+  final Hue? custom;
+  final ValueChanged<Hue> onPick;
+  final VoidCallback onCustom;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return LayoutBuilder(
+      builder: (_, box) {
+        final d = ((box.maxWidth - 8 * 6) / 9).clamp(26.0, 36.0);
+        Widget dot({required bool selected, required String label, required VoidCallback onTap, required Decoration fill, required Color ring, Widget? child}) => Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: GestureDetector(
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: d,
+              height: d,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: selected ? ring : Colors.transparent, width: 2.5),
+              ),
+              child: Container(decoration: fill, alignment: Alignment.center, child: child),
+            ),
+          ),
+        );
+
+        final customOn = hue.isCustom;
+        final csw = custom == null ? null : c.swatch(custom!);
+        return SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final h in Hue.values)
+                dot(
+                  selected: h == hue,
+                  label: h.name,
+                  onTap: () => onPick(h),
+                  ring: c.swatch(h).fg,
+                  fill: BoxDecoration(color: c.swatch(h).bg, shape: BoxShape.circle),
+                  child: Container(
+                    width: d * 0.36,
+                    height: d * 0.36,
+                    decoration: BoxDecoration(color: c.swatch(h).fg, shape: BoxShape.circle),
+                  ),
+                ),
+              dot(
+                selected: customOn,
+                label: customOn ? 'Your colour, change it' : 'Pick your own colour',
+                onTap: () => custom != null && !customOn ? onPick(custom!) : onCustom(),
+                ring: csw?.fg ?? c.text,
+                fill: csw == null
+                    ? const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: SweepGradient(
+                          colors: [Color(0xFFFF5A5A), Color(0xFFFFC53D), Color(0xFF52D273), Color(0xFF3DB7FF), Color(0xFF8C6CFF), Color(0xFFFF5AC8), Color(0xFFFF5A5A)],
+                        ),
+                      )
+                    : BoxDecoration(color: csw.bg, shape: BoxShape.circle),
+                child: csw == null
+                    ? Container(
+                        width: d * 0.46,
+                        height: d * 0.46,
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        alignment: Alignment.center,
+                        child: AppIcon(ms('add'), size: d * 0.34, color: const Color(0xFF14141C)),
+                      )
+                    : customOn
+                    ? AppIcon(ms('edit'), size: d * 0.4, color: csw.fg)
+                    : Container(
+                        width: d * 0.36,
+                        height: d * 0.36,
+                        decoration: BoxDecoration(color: csw.fg, shape: BoxShape.circle),
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

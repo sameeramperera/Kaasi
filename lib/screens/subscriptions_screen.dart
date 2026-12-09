@@ -11,13 +11,14 @@ import '../data/models.dart';
 import '../data/subscription.dart';
 import '../data/subscription_catalog.dart';
 import '../platform/platform.dart';
-import '../services/icon_picture.dart';
 import '../services/phone_system.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/date_sheet.dart';
 import '../widgets/layout.dart';
+import '../widgets/own_icon_sheet.dart';
 import 'accounts_screen.dart' show BigAmountField;
 import 'new_category_sheet.dart' show showNewCategorySheet;
 import 'settings_screen.dart' show KasiSwitch;
@@ -226,28 +227,31 @@ class _ServiceGridState extends State<_ServiceGrid> {
   }
 }
 
-/// Writes this month's payment as an expense, or shows it was.
+/// Writes this month's payment as an expense, or shows it was. One not due yet can be paid early.
 class PayButton extends StatelessWidget {
   const PayButton({super.key, required this.sub, required this.day});
   final Subscription sub;
   final DateTime day;
 
-  /// Offered this many days before a payment.
+  /// Within this many days of a payment it is due, not early.
   static const soonDays = 3;
 
-  /// The payment to offer: one this month that is due or due soon, the first not yet written first; null when none.
+  /// The payment to offer: one this month, the first not yet written first; null when none.
   static DateTime? dayFor(KasiStore store, Subscription sub, DateTime today) {
-    final days = sub.paymentsInMonth(today).where((d) => isDueSoon(d, today)).toList();
+    final days = sub.paymentsInMonth(today);
     return days.where((d) => !store.subscriptionPaid(sub, d)).firstOrNull ?? days.lastOrNull;
   }
 
-  static bool isDueSoon(DateTime day, DateTime today) => day.year == today.year && day.month == today.month && day.difference(today).inDays <= soonDays;
+  static bool isThisMonth(DateTime day, DateTime today) => day.year == today.year && day.month == today.month;
+
+  static bool isDueSoon(DateTime day, DateTime today) => day.difference(today).inDays <= soonDays;
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<KasiStore>();
     final c = context.c;
     final done = store.subscriptionPaid(sub, day);
+    final early = !done && !isDueSoon(day, _today());
     final month = DateFormat('MMM').format(day);
     return Semantics(
       button: !done,
@@ -260,17 +264,26 @@ class PayButton extends StatelessWidget {
               ? null
               : () {
                   final ids = store.paySubscription(sub, day);
-                  showToast(context, '${sub.name} marked paid and added to $month expenses.', onUndo: () => store.undoSubscriptionPayment(sub, day, ids));
+                  showToast(
+                    context,
+                    early ? '${sub.name} paid early and added to today\'s expenses.' : '${sub.name} marked paid and added to $month expenses.',
+                    onUndo: () => store.undoSubscriptionPayment(sub, day, ids),
+                  );
                 },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(ms(done ? 'check' : 'add'), size: 16, color: done ? c.pos : c.link),
+                AppIcon(ms(done ? 'check' : (early ? 'schedule' : 'add')), size: 16, color: done ? c.pos : c.link),
                 const SizedBox(width: 4),
                 Flexible(
-                  child: Text(done ? '$month paid' : 'Mark $month as paid', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 700, done ? c.pos : c.link)),
+                  child: Text(
+                    done ? '$month paid' : (early ? 'Pay early' : 'Mark $month as paid'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(12, 700, done ? c.pos : c.link),
+                  ),
                 ),
               ],
             ),
@@ -417,7 +430,7 @@ class SubRow extends StatelessWidget {
     final next = day ?? sub.nextPayment(today);
     final soon = next != null && next.difference(today).inDays <= 2;
     // Calendar rows pay their own day; list rows this month's.
-    final payDay = day != null ? (PayButton.isDueSoon(day!, today) ? day : null) : PayButton.dayFor(store, sub, today);
+    final payDay = day != null ? (PayButton.isThisMonth(day!, today) ? day : null) : PayButton.dayFor(store, sub, today);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -487,7 +500,7 @@ class _BubblesView extends StatelessWidget {
     final subs = store.activeSubscriptions(today);
     if (subs.isEmpty) return const SizedBox.shrink();
     final next = [for (final x in subs) (x, store.subscriptionNextDue(x, today))].where((p) => p.$2 != null).toList()..sort((a, b) => a.$2!.compareTo(b.$2!));
-    final nextPay = next.isNotEmpty && PayButton.isDueSoon(next.first.$2!, today) ? next.first.$2 : null;
+    final nextPay = next.isNotEmpty && PayButton.isThisMonth(next.first.$2!, today) ? next.first.$2 : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -979,50 +992,6 @@ class _OutlinePill extends StatelessWidget {
 }
 
 /// The custom service's icon; tap to set a picture.
-class _PictureButton extends StatelessWidget {
-  const _PictureButton({required this.icon, required this.swatch, required this.onTap});
-  final String icon;
-  final Swatch swatch;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final has = icon.startsWith(imageIcon);
-    return Semantics(
-      button: true,
-      label: has ? 'Change picture' : 'Add picture',
-      child: GestureDetector(
-        onTap: onTap,
-        child: SizedBox(
-          width: 60,
-          height: 60,
-          child: Stack(
-            children: [
-              IconTile(icon: ms(icon), swatch: swatch, size: 56, iconSize: 28, circle: true),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: c.accent,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.bg, width: 2),
-                  ),
-                  alignment: Alignment.center,
-                  child: AppIcon(ms(has ? 'edit' : 'add'), size: 14, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class SubscriptionEditor extends StatefulWidget {
   const SubscriptionEditor({super.key, this.sub, this.service});
   final Subscription? sub;
@@ -1041,7 +1010,8 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
   late final _price = TextEditingController(text: _old == null ? '' : groupDigits(plainAmount(_old.price)));
   late final _note = TextEditingController(text: _old?.note ?? '');
   late String _icon = _old?.icon ?? 'subscriptions';
-  late final Hue _hue = _old?.hue ?? Hue.pink;
+  late Hue _hue = _old?.hue ?? Hue.pink;
+  late Hue? _custom = _hue.isCustom ? _hue : null;
   late BillingCycle _cycle = _old?.cycle ?? BillingCycle.monthly;
   late DateTime _start = _old?.start ?? _today();
   late DateTime? _end = _old?.end;
@@ -1060,28 +1030,13 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
   }
 
   Future<void> _pickPicture() async {
-    if (_icon.startsWith(imageIcon)) {
-      final c = context.c;
-      final change = await showKasiSheet<bool>(
-        context,
-        (ctx) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PillButton(label: 'Choose another picture', onTap: () => Navigator.of(ctx).pop(true)),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text('Remove picture', style: ts(15, 700, c.warn)),
-            ),
-          ],
-        ),
-      );
-      if (change == null || !mounted) return;
-      if (!change) return setState(() => _icon = 'subscriptions');
-    }
-    final pic = await pickIconPicture();
-    if (pic != null && mounted) setState(() => _icon = pic);
+    final icon = await showOwnIconSheet(context, current: _icon, swatch: context.c.swatch(_hue), fallback: 'subscriptions');
+    if (icon != null && mounted) setState(() => _icon = icon);
+  }
+
+  Future<void> _pickColour() async {
+    final picked = await showColorPickerSheet(context, initial: (_custom ?? _hue).seed, icon: ms(_icon));
+    if (picked != null && mounted) setState(() => _hue = _custom = Hue.custom(picked));
   }
 
   Future<DateTime?> _pickDate(DateTime initial, String title) => showKasiDatePicker(context, initial: initial, last: DateTime(_today().year + 10), title: title);
@@ -1188,7 +1143,7 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
         else ...[
           Row(
             children: [
-              _PictureButton(icon: _icon, swatch: c.swatch(_hue), onTap: _pickPicture),
+              EditableIcon(icon: _icon, swatch: c.swatch(_hue), circle: true, onTap: _pickPicture),
               const SizedBox(width: 12),
               Expanded(
                 child: box(
@@ -1219,6 +1174,8 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
               child: Text('Pick a popular service', style: ts(13, 700, c.link)),
             ),
           ),
+          label('COLOUR'),
+          HueRow(hue: _hue, custom: _custom, onPick: (h) => setState(() => _hue = h), onCustom: _pickColour),
         ],
         label('PRICE'),
         BigAmountField(label: 'Each payment', controller: _price, symbol: store.currency.symbol, autofocus: false, onChanged: () => setState(() {})),

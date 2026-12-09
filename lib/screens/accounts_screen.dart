@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../theme/kasi_theme.dart';
+import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/date_sheet.dart';
+import '../widgets/own_icon_sheet.dart';
 import 'settings_screen.dart' show KasiSwitch;
 import 'shell.dart';
 
@@ -537,11 +539,11 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
   String? icon = e == null ? null : iconKey(e.icon); // null: the type's own icon
   var hue = e?.hue ?? Hue.blue;
   var hueChosen = e != null;
+  Hue? custom = hue.isCustom ? hue : null;
   var tried = false;
   String? archiveNote;
   int? dueDay = e?.dueDay;
   var savings = e?.savings ?? false;
-  const icons = ['account_balance', 'savings', 'payments', 'wallet', 'contactless', 'credit_card'];
   String typeIcon(AccountGroup g) => switch (g) {
     AccountGroup.bank => 'account_balance',
     AccountGroup.credit => 'credit_card',
@@ -568,7 +570,15 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
               decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(20)),
               child: Row(
                 children: [
-                  IconTile(icon: ms(iconName), swatch: sw, size: 44, iconSize: 22, radius: 14),
+                  EditableIcon(
+                    icon: iconName,
+                    swatch: sw,
+                    size: 46,
+                    onTap: () async {
+                      final pick = await showOwnIconSheet(ctx, current: iconName, swatch: sw, fallback: typeIcon(group));
+                      if (pick != null) set(() => icon = pick == typeIcon(group) ? null : pick);
+                    },
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -643,67 +653,24 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
                 child: Text(problem, style: ts(12, 600, c.warn)),
               ),
             const SizedBox(height: 14),
-            Text('Icon', style: ts(12, 700, c.muted)),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final n in icons)
-                  Semantics(
-                    button: true,
-                    selected: n == iconName,
-                    label: n.replaceAll('_', ' '),
-                    child: GestureDetector(
-                      onTap: () => set(() => icon = n),
-                      child: Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: n == iconName ? sw.bg : Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: n == iconName ? sw.fg : c.border, width: n == iconName ? 2 : 1),
-                        ),
-                        alignment: Alignment.center,
-                        child: AppIcon(ms(n), size: 22, color: n == iconName ? sw.fg : c.text),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
             Text('Colour', style: ts(12, 700, c.muted)),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final h in Hue.values)
-                  Semantics(
-                    button: true,
-                    selected: h == hue,
-                    label: h.name,
-                    child: GestureDetector(
-                      onTap: () => set(() {
-                        hue = h;
-                        hueChosen = true;
-                      }),
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: c.swatch(h).bg,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: h == hue ? c.swatch(h).fg : Colors.transparent, width: 2.5),
-                        ),
-                        alignment: Alignment.center,
-                        child: Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(color: c.swatch(h).fg, shape: BoxShape.circle),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+            HueRow(
+              hue: hue,
+              custom: custom,
+              onPick: (h) => set(() {
+                hue = h;
+                hueChosen = true;
+              }),
+              onCustom: () async {
+                final picked = await showColorPickerSheet(ctx, initial: (custom ?? hue).seed, icon: ms(iconName));
+                if (picked != null) {
+                  set(() {
+                    hue = custom = Hue.custom(picked);
+                    hueChosen = true;
+                  });
+                }
+              },
             ),
             if (credit) ...[
               const SizedBox(height: 14),

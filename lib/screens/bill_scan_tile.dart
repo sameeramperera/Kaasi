@@ -61,7 +61,7 @@ class _BillScanTileState extends State<BillScanTile> {
           OcrState.unsupported => ('Needs a 64-bit phone with Android 8 or later', Hue.gray),
           OcrState.off => ('Download the reader ($_size) to scan bills from +', Hue.blue),
           OcrState.downloading => ('Downloading the reader…', Hue.blue),
-          OcrState.ready => ('On. Scan a bill is in the + menu', Hue.green),
+          OcrState.ready => ('On', Hue.green),
         };
         return KasiCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),

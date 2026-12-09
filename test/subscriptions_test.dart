@@ -184,14 +184,22 @@ void main() {
     expect(find.text('13 payments in 1 year'), findsOneWidget);
   });
 
-  test('the pay button is offered only from a few days before a payment', () {
+  test('the pay button is offered all month; before the last few days it pays early', () {
     final today = DateTime(2026, 12, 8);
+    expect(
+      [
+        for (final d in [5, 8, 11, 12, 31]) PayButton.isThisMonth(DateTime(2026, 12, d), today),
+      ],
+      [true, true, true, true, true],
+    );
+    expect(PayButton.isThisMonth(DateTime(2026, 11, 30), today), false);
+    expect(PayButton.isThisMonth(DateTime(2027, 1, 2), today), false);
+    // Due (Mark as paid) when passed or at most 3 days away; Pay early after that.
     expect(
       [
         for (final d in [5, 8, 11, 12, 31]) PayButton.isDueSoon(DateTime(2026, 12, d), today),
       ],
       [true, true, true, false, false],
     );
-    expect(PayButton.isDueSoon(DateTime(2026, 11, 30), today), false);
   });
 }
