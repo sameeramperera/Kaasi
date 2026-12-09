@@ -2,7 +2,7 @@ name: kasi
 description: "Kasi - Make every cent count."
 publish_to: 'none'
 
-version: 1.1.1+4
+version: 1.2.0+5
 
 environment:
   sdk: ^3.14.0
