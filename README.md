@@ -108,12 +108,12 @@ phone. With Kasi, you can:
 - **Smart capture:** Kasi picks up payments from your bank's notifications for you to review.
 - **Scan a bill:** Fill in the amount, date and shop from a photo of the bill.
 - **All your accounts:** Banks, cash, cards, loans and assets, adding up to your net worth.
-- **Subscriptions:** See what renews, when, and what it costs each month.
+- **Subscriptions:** See what renews, when, and what it costs each month; mark it paid, or pay early.
 - **Quick split:** Split a bill with friends and keep track of who owes whom.
 - **Stay on track:** Gentle reminders, and a daily check of your balances.
 - **Understand your money:** See where it goes, and how much you can still spend until payday.
 - **Find anything:** Search and filter your whole history.
-- **Make it yours:** Your own categories, icons and colours, in any currency, light or dark.
+- **Make it yours:** Icons, emoji, your own photos and any colour for categories, accounts and subscriptions, in any currency, light or dark.
 - **Use it on desktop:** Open Kasi in a browser on the same Wi-Fi as your phone.
 - **Own your data:** Backups, CSV export and an optional fingerprint lock.
 
