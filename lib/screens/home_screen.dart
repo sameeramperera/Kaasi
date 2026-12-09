@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import '../widgets/morning_check.dart';
 import 'accounts_screen.dart' show showAddAccountSheet, showFixBalanceSheet;
 import 'add_entry_screen.dart';
+import 'entry_view.dart';
 import 'history_screen.dart';
 import 'shell.dart';
 
@@ -58,7 +59,7 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const _AccountsRow(),
+          const AccountsRow(),
           const SizedBox(height: 18),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -106,8 +107,10 @@ class _BalanceCard extends StatelessWidget {
     final muted = dark ? Colors.white.withValues(alpha: 0.72) : c.muted;
     final line = dark ? Colors.white.withValues(alpha: 0.10) : const Color(0x14141428);
     final total = store.totalBalance;
-    final whole = store.number(total.truncateToDouble().abs(), cents: false);
-    final cents = (total.abs() - total.abs().truncateToDouble()).toStringAsFixed(2).substring(1);
+    // Split after rounding, so 9.999 shows as 10.00.
+    final shown = store.number(total.abs());
+    final whole = shown.substring(0, shown.length - 3);
+    final cents = shown.substring(shown.length - 3);
 
     Widget flow(String icon, Color iconColor, String label, String value) => Expanded(
       child: Column(
@@ -161,9 +164,9 @@ class _BalanceCard extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                flow(ms('south_west'), dark ? const Color(0xFF5BE0A4) : c.pos, 'In this month', hidden ? '••••' : '+${store.number(store.incomeIn(now), cents: false)}'),
+                flow(ms('south_west'), dark ? const Color(0xFF5BE0A4) : c.pos, 'In this month', hidden ? '••••' : '+${store.number(store.incomeIn(now))}'),
                 const SizedBox(width: 12),
-                flow(ms('north_east'), dark ? const Color(0xFFFFAE73) : c.warn, 'Out this month', hidden ? '••••' : '−${store.number(store.spentIn(now), cents: false)}'),
+                flow(ms('north_east'), dark ? const Color(0xFFFFAE73) : c.warn, 'Out this month', hidden ? '••••' : '−${store.number(store.spentIn(now))}'),
               ],
             ),
           ],
@@ -173,14 +176,16 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-class _AccountsRow extends StatefulWidget {
-  const _AccountsRow();
+/// Accounts two to a page; [showAdd] ends it with a card to add one.
+class AccountsRow extends StatefulWidget {
+  const AccountsRow({super.key, this.showAdd = true});
+  final bool showAdd;
 
   @override
-  State<_AccountsRow> createState() => _AccountsRowState();
+  State<AccountsRow> createState() => _AccountsRowState();
 }
 
-class _AccountsRowState extends State<_AccountsRow> {
+class _AccountsRowState extends State<AccountsRow> {
   final _page = PageController();
   int _index = 0;
 
@@ -194,8 +199,9 @@ class _AccountsRowState extends State<_AccountsRow> {
   Widget build(BuildContext context) {
     final store = context.watch<KasiStore>();
     final c = context.c;
-    final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a), const _AddAccountCard()];
+    final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a), if (widget.showAdd) const _AddAccountCard()];
     final pages = (items.length / 2).ceil();
+    if (items.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
         SizedBox(
@@ -253,7 +259,12 @@ class _AccountCard extends StatelessWidget {
           const Spacer(),
           Text(account.name, style: ts(13, 500, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
-          Text(store.hideAmounts ? '••••' : store.money(account.balance, cents: false), style: ts(16, 700, c.text), maxLines: 1),
+          // Shrinks large balances to fit the card.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(store.hideAmounts ? '••••' : store.money(account.balance), style: ts(16, 700, c.text), maxLines: 1),
+          ),
         ],
       ),
     );
@@ -290,7 +301,7 @@ class _AddAccountCard extends StatelessWidget {
   }
 }
 
-/// A balance fix can't be edited, so tapping it explains why.
+/// Tapping it shows the entry; editing is a tap on the pencil there.
 class EntryRow extends StatelessWidget {
   const EntryRow({super.key, required this.entry});
   final Entry entry;
@@ -313,13 +324,11 @@ class EntryRow extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () {
-          if (!store.canEdit(entry)) {
-            showToast(context, "A balance fix can't be changed. Fix the balance again to correct it.");
-            return;
-          }
-          Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => AddEntryScreen(editing: entry)));
-        },
+        onTap: () => showEntryView(
+          context,
+          entry,
+          onEdit: () => Navigator.of(context).push(MaterialPageRoute(fullscreenDialog: true, builder: (_) => AddEntryScreen(editing: entry))),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(

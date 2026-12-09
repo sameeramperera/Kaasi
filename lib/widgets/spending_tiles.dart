@@ -47,7 +47,7 @@ class SpendingTiles extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(store.hideAmounts ? '••••' : store.money(e.value, cents: false), maxLines: 1, style: ts(big ? 20 : (small ? 13 : 15), 800, c.text)),
+                        child: Text(store.hideAmounts ? '••••' : store.money(e.value), maxLines: 1, style: ts(big ? 20 : (small ? 13 : 15), 800, c.text)),
                       ),
                     ],
                   ),

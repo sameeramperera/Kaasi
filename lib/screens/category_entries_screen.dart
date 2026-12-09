@@ -97,7 +97,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(category.name, style: ts(15, 700, c.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        Text(store.hideAmounts ? '••••' : store.money(total, cents: false), style: ts(26, 800, c.text, spacing: -0.6)),
+                        Text(store.hideAmounts ? '••••' : store.money(total), style: ts(26, 800, c.text, spacing: -0.6)),
                         Text('$rangeLabel · ${list.length} ${list.length == 1 ? 'entry' : 'entries'}', style: ts(13, 500, c.muted)),
                       ],
                     ),
@@ -114,7 +114,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
               monthOngoing: isCurrent,
               color: sw.fg,
               hide: store.hideAmounts,
-              money: (v) => store.money(v, cents: false),
+              money: (v) => store.money(v),
               lessIsGood: !category.isIncome,
             ),
             if (parts.length > 1) ...[
@@ -123,14 +123,10 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  ChoiceChipPill(
-                    label: 'All · ${store.money(all.fold<double>(0, (s, e) => s + e.amount), cents: false)}',
-                    selected: _only == null,
-                    onTap: () => setState(() => _only = null),
-                  ),
+                  ChoiceChipPill(label: 'All · ${store.money(all.fold<double>(0, (s, e) => s + e.amount))}', selected: _only == null, onTap: () => setState(() => _only = null)),
                   for (final p in (parts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
                     ChoiceChipPill(
-                      label: '${p.key == category.id ? 'Just ${category.name}' : store.category(p.key)!.name} · ${store.money(p.value, cents: false)}',
+                      label: '${p.key == category.id ? 'Just ${category.name}' : store.category(p.key)!.name} · ${store.money(p.value)}',
                       selected: _only == p.key,
                       onTap: () => setState(() => _only = p.key),
                     ),
@@ -149,7 +145,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                 child: Row(
                   children: [
                     Expanded(child: Text(day(d.key), style: ts(13, 700, c.muted))),
-                    if (!store.hideAmounts) Text(store.money(d.value.fold<double>(0, (s, e) => s + e.amount), cents: false), style: ts(13, 700, c.muted)),
+                    if (!store.hideAmounts) Text(store.money(d.value.fold<double>(0, (s, e) => s + e.amount)), style: ts(13, 700, c.muted)),
                   ],
                 ),
               ),

@@ -150,6 +150,14 @@ class RemoteStorage implements KasiStorage {
 
   Future<Map<String, Object?>> backupNow() => _call('POST', 'backup/now');
 
+  Future<Map<String, Object?>> notifications() => _call('GET', 'notifications');
+
+  Future<void> notificationsSeen() => _call('POST', 'notifications/seen');
+
+  Future<void> removeNotification(DateTime at) => _call('POST', 'notifications/remove', {'at': at.millisecondsSinceEpoch});
+
+  Future<void> clearNotifications() => _call('POST', 'notifications/clear');
+
   Future<Map<String, Object?>> _call(String method, String route, [Map<String, Object?>? body]) async {
     final uri = base.resolve('/api/$route');
     final r = method == 'GET' ? await _client.get(uri, headers: _headers) : await _client.post(uri, headers: _headers, body: jsonEncode(body ?? const {}));

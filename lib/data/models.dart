@@ -16,18 +16,91 @@ extension AccountGroupLabel on AccountGroup {
   };
 }
 
+/// Things owned that are not money in an account.
+enum AssetKind {
+  property('Property', 'home', Hue.orange),
+  vehicle('Vehicle', 'directions_car', Hue.blue),
+  gold('Gold & jewellery', 'diamond', Hue.pink),
+  investment('Investments', 'trending_up', Hue.green),
+  other('Other', 'category', Hue.gray);
+
+  const AssetKind(this.label, this._icon, this.hue);
+  final String label;
+  final String _icon;
+  final Hue hue;
+
+  String get icon => ms(_icon);
+
+  AssetType get type => AssetType(id: name, label: label, icon: _icon, hue: hue, builtIn: true);
+}
+
+/// A kind of asset: one of [AssetKind] or one the user made.
+@immutable
+class AssetType {
+  const AssetType({required this.id, required this.label, required this.icon, required this.hue, this.builtIn = false});
+
+  static AssetType? fromJson(Object? j) {
+    if (j is! Map || j['id'] is! String || j['label'] is! String) return null;
+    return AssetType(id: j['id'] as String, label: j['label'] as String, icon: j['icon'] as String? ?? 'category', hue: Hue.parse(j['hue']));
+  }
+
+  final String id;
+  final String label;
+
+  /// A symbol name, `emoji:…` or `img:…`.
+  final String icon;
+  final Hue hue;
+  final bool builtIn;
+
+  Map<String, Object?> toJson() => {'id': id, 'label': label, 'icon': icon, 'hue': hue.name};
+}
+
+@immutable
+class Asset {
+  const Asset({required this.id, required this.name, required this.kind, required this.value, required this.updated});
+
+  /// Null when the map is not an asset.
+  static Asset? fromJson(Object? j) {
+    if (j is! Map || j['id'] is! String || j['name'] is! String || j['value'] is! num) return null;
+    return Asset(
+      id: j['id'] as String,
+      name: j['name'] as String,
+      kind: j['kind'] as String? ?? AssetKind.other.name,
+      value: (j['value'] as num).toDouble(),
+      updated: DateTime.fromMillisecondsSinceEpoch((j['updated'] as num? ?? 0).toInt()),
+    );
+  }
+
+  final String id;
+  final String name;
+
+  /// An [AssetType] id.
+  final String kind;
+  final double value;
+
+  /// When the value was last set.
+  final DateTime updated;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'kind': kind, 'value': value, 'updated': updated.millisecondsSinceEpoch};
+}
+
 /// Phone notifications, each at its own time.
 enum ReminderKind {
   nudge('Evening nudge', 'If nothing was written that day', 20 * 60 + 30),
   balance('Balance check', 'Your balances, to compare with your bank', 9 * 60),
-  loans('Loan due dates', 'On the day a loan is due', 9 * 60);
+  loans('Loan due dates', 'On the day a loan is due', 9 * 60),
+  review('Payments to review', 'Every 2 hours while found payments wait, not between 10 PM and 8 AM', 0, timed: false, onByDefault: true);
 
-  const ReminderKind(this.label, this.note, this._at);
+  const ReminderKind(this.label, this.note, this._at, {this.timed = true, this.onByDefault = false});
   final String label;
   final String note;
   final int _at;
 
-  Reminder get defaults => Reminder(on: false, minutes: _at);
+  /// False when it has no time of day to pick.
+  final bool timed;
+  final bool onByDefault;
+
+  Reminder get defaults => Reminder(on: onByDefault, minutes: _at);
 }
 
 @immutable
@@ -117,6 +190,12 @@ class Account {
   DateTime? dueDate;
 
   bool archived = false;
+
+  /// Money kept aside. Still spendable; Spendable just doesn't count it as everyday money.
+  bool savings = false;
+
+  /// Loans only: what it was for, such as the bills it was split from.
+  String note = '';
 }
 
 class Entry {
@@ -162,6 +241,7 @@ class Detection {
     this.text = '',
     this.suggestedCategoryId,
     this.reason,
+    this.toAccountId,
   });
 
   final String id;
@@ -177,6 +257,9 @@ class Detection {
   final String? suggestedCategoryId;
 
   final String? reason;
+
+  /// Set when it's a move to this account from [accountId].
+  final String? toAccountId;
 }
 
 class Currency {

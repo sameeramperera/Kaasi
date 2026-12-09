@@ -45,7 +45,7 @@ void main() {
   test('a loan remembers when it started and when it was last paid', () {
     final s = KasiStore();
     final thisYear = DateTime.now().year;
-    s.addLoan(person: 'Nimali', amount: 3000, lent: true, accountId: 'cash', date: DateTime(thisYear, 1, 12));
+    s.addLoan(person: 'Maya', amount: 3000, lent: true, accountId: 'cash', date: DateTime(thisYear, 1, 12));
     final id = newLoan(s);
     expect(s.account(id).subtitle, 'Owes you · since 12 Jan');
     s.repayLoan(id, 1000, accountId: 'cash', date: DateTime(thisYear, 1, 20));

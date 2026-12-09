@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,11 +10,13 @@ import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/amount_keypad.dart';
+import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/date_sheet.dart';
 import '../widgets/layout.dart';
 import '../data/bill_parser.dart';
 import '../platform/platform.dart';
+import 'entry_view.dart';
 import 'new_category_sheet.dart';
 
 class AddEntryScreen extends StatefulWidget {
@@ -241,42 +242,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     _closeInputs();
     final store = context.read<KasiStore>();
     final e = widget.editing!;
-    final sure = await showKasiSheet<bool>(context, (ctx) {
-      final c = ctx.c;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Delete this entry?', style: ts(19, 800, c.text)),
-          const SizedBox(height: 8),
-          Text("${e.title} · ${store.money(e.amount)}. Balances go back to how they were before it. This can't be undone.", style: ts(14, 500, c.muted, height: 1.4)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: PillButton(label: 'Keep it', primary: false, onTap: () => Navigator.of(ctx).pop(false)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Material(
-                  color: c.warn,
-                  shape: const StadiumBorder(),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => Navigator.of(ctx).pop(true),
-                    child: SizedBox(
-                      height: 54,
-                      child: Center(child: Text('Delete', style: ts(15, 700, Colors.white))),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    });
-    if (sure != true || !mounted) return;
+    if (!await confirmEntryDelete(context, e) || !mounted) return;
     store.deleteEntry(e.id);
     Navigator.of(context).pop();
     showToast(context, 'Entry deleted.');
@@ -433,10 +399,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                       dateTile,
                     ] else ...[
                       const SizedBox(height: 18),
-                      _CategoryHeader(onNew: _newCategory),
-                      _CategoryPages(categories: _cats, selected: main?.id, onPick: _pickCategory),
+                      CategoryHeader(onNew: _newCategory),
+                      CategoryPages(categories: _cats, selected: main?.id, onPick: _pickCategory),
                       if (main != null)
-                        _SubcategoryRow(
+                        SubcategoryRow(
                           main: main,
                           selected: _categoryId,
                           onPick: _pickCategory,
@@ -529,26 +495,6 @@ class _SumHint extends StatelessWidget {
         decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(999)),
         child: Text(text, style: ts(12, 500, c.muted)),
       ),
-    );
-  }
-}
-
-class _CategoryHeader extends StatelessWidget {
-  const _CategoryHeader({required this.onNew});
-  final VoidCallback onNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Row(
-      children: [
-        Expanded(child: Text('Category', style: ts(15, 700, c.text))),
-        TextButton.icon(
-          onPressed: onNew,
-          icon: AppIcon(ms('add'), size: 16, color: c.link),
-          label: Text('New category', style: ts(14, 700, c.link)),
-        ),
-      ],
     );
   }
 }
@@ -863,11 +809,8 @@ class _TransferCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(store.hideAmounts ? '••••' : store.money(a.balance, cents: false), style: ts(13, 600, after == null ? c.text : c.muted)),
-                  if (after != null && !store.hideAmounts) ...[
-                    const SizedBox(height: 2),
-                    Text('→ ${store.money(after, cents: false)}', style: ts(14, 800, after < a.balance ? c.warn : c.pos)),
-                  ],
+                  Text(store.hideAmounts ? '••••' : store.money(a.balance), style: ts(13, 600, after == null ? c.text : c.muted)),
+                  if (after != null && !store.hideAmounts) ...[const SizedBox(height: 2), Text('→ ${store.money(after)}', style: ts(14, 800, after < a.balance ? c.warn : c.pos))],
                 ],
               ),
               const SizedBox(width: 6),
@@ -931,136 +874,6 @@ class _TransferCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryPages extends StatefulWidget {
-  const _CategoryPages({required this.categories, required this.selected, required this.onPick});
-  final List<Category> categories;
-  final String? selected;
-  final ValueChanged<String> onPick;
-
-  @override
-  State<_CategoryPages> createState() => _CategoryPagesState();
-}
-
-class _CategoryPagesState extends State<_CategoryPages> {
-  static const perPage = 8;
-  final _pager = PageController();
-  int _page = 0;
-
-  @override
-  void didUpdateWidget(_CategoryPages old) {
-    super.didUpdateWidget(old);
-    // A new category may be on another page: show that page.
-    final i = widget.categories.indexWhere((c) => c.id == widget.selected);
-    if (widget.selected != old.selected && i >= 0 && i ~/ perPage != _page) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_pager.hasClients) _pager.animateToPage(i ~/ perPage, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _pager.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final pages = (widget.categories.length / perPage).ceil();
-    return Column(
-      children: [
-        // Height follows the screen width so narrow phones do not overflow.
-        LayoutBuilder(
-          builder: (context, box) {
-            final tileW = (box.maxWidth - 3 * 8) / 4;
-            final tileH = math.max(tileW / 0.9, 82.0);
-            return SizedBox(
-              height: tileH * 2 + 8 + 8,
-              child: PageView.builder(
-                controller: _pager,
-                physics: const _QuickPagePhysics(),
-                itemCount: pages,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, p) {
-                  final slice = widget.categories.skip(p * perPage).take(perPage).toList();
-                  return GridView.count(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: tileW / tileH,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [for (final cat in slice) _CategoryTile(category: cat, selected: cat.id == widget.selected, onTap: () => widget.onPick(cat.id))],
-                  );
-                },
-              ),
-            );
-          },
-        ),
-        if (pages > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < pages; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: i == _page ? 18 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(color: i == _page ? c.link : c.track, borderRadius: BorderRadius.circular(3)),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category, required this.selected, required this.onTap});
-  final Category category;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: Material(
-        color: selected ? c.accentTint : c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: selected ? c.link : c.border, width: selected ? 2 : 1),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconTile(icon: category.icon, swatch: c.swatch(category.hue), size: 34, iconSize: 18, radius: 12),
-                const SizedBox(height: 5),
-                Text(
-                  category.name,
-                  textAlign: TextAlign.center,
-                  style: ts(12, selected ? 800 : 600, selected ? c.link : c.text, height: 1.15),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -1194,70 +1007,6 @@ class _ChargeRow extends StatelessWidget {
       ],
     );
   }
-}
-
-class _SubcategoryRow extends StatelessWidget {
-  const _SubcategoryRow({required this.main, required this.selected, required this.onPick, required this.onAdd});
-  final Category main;
-  final String? selected;
-  final ValueChanged<String> onPick;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final subs = context.watch<KasiStore>().subcategoriesOf(main.id);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          ChoiceChipPill(label: subs.isEmpty ? main.name : 'Just ${main.name}', selected: selected == main.id, onTap: () => onPick(main.id)),
-          for (final s in subs) ChoiceChipPill(label: s.name, selected: selected == s.id, onTap: () => onPick(s.id)),
-          Material(
-            color: Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: c.link.withValues(alpha: 0.5), width: 1.2)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: onAdd,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppIcon(ms('add'), size: 15, color: c.link),
-                    const SizedBox(width: 4),
-                    Text('Sub-category', style: ts(13, 700, c.link)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A short flick changes page; Flutter's default needs a long drag.
-class _QuickPagePhysics extends PageScrollPhysics {
-  const _QuickPagePhysics({super.parent});
-
-  @override
-  _QuickPagePhysics applyTo(ScrollPhysics? ancestor) => _QuickPagePhysics(parent: buildParent(ancestor));
-
-  @override
-  double get minFlingVelocity => 30; // Flutter default: 50 px/s
-
-  @override
-  double get minFlingDistance => 6; // Flutter default: 18 px
-
-  @override
-  double? get dragStartDistanceMotionThreshold => 2;
-
-  @override
-  SpringDescription get spring => const SpringDescription(mass: 0.5, stiffness: 160, damping: 18);
 }
 
 class _BillBanner extends StatelessWidget {

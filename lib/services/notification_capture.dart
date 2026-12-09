@@ -15,6 +15,15 @@ class NotificationCapture {
 
   static Future<void> openSettings() => _channel.invokeMethod('openSettings');
 
+  /// Shows [text] as a real notification, to try a template.
+  static Future<void> test(String title, String text) async {
+    try {
+      await _channel.invokeMethod('test', {'title': title, 'text': text});
+    } catch (_) {
+      // Tests, or notifications are off; Review still gets it.
+    }
+  }
+
   /// The list on the phone is emptied.
   static Future<List<Map<String, Object?>>> take() async {
     try {

@@ -25,21 +25,34 @@ Kasi is a free, open-source, local-first personal finance app designed to help y
     <img src="docs/screens/home-dark.png" width="30%" alt="Home: total balance, money in and out this month, accounts and today's entries">
   </picture>
   <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/add-light.png">
+    <img src="docs/screens/add-dark.png" width="30%" alt="The + button open: Add expense, Add income or Transfer">
+  </picture>
+  <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/new-entry-light.png">
     <img src="docs/screens/new-entry-dark.png" width="30%" alt="New entry: Expense, Income or Transfer, who it was paid to, the amount on the keypad and the category">
+  </picture>
+  <br>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/menu-light.png">
+    <img src="docs/screens/menu-dark.png" width="30%" alt="Menu: Accounts, Assets, Subscriptions, Quick split, Smart capture and Settings">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/review-light.png">
     <img src="docs/screens/review-dark.png" width="30%" alt="Review: a payment found in a bank notification, with its suggested category, waiting to be added">
   </picture>
-  <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/analytics-light.png">
-    <img src="docs/screens/analytics-dark.png" width="30%" alt="Analytics: spent and saved this month, where the money went by category, and the last six months">
+    <img src="docs/screens/analytics-dark.png" width="30%" alt="Analytics: spent and saved this month, your accounts, where the money went by category, and the last six months">
   </picture>
+  <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/accounts-light.png">
-    <img src="docs/screens/accounts-dark.png" width="30%" alt="Accounts: net worth, what you have and what you owe, bank, cash and wallet accounts, and loans">
+    <img src="docs/screens/accounts-dark.png" width="30%" alt="Accounts: net worth split into cash and assets, what you have and what you owe, and every account">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/subscriptions-light.png">
+    <img src="docs/screens/subscriptions-dark.png" width="30%" alt="Subscriptions: what they cost a month, a bubble per service with its logo and price, and the next payment">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/history-light.png">
@@ -64,11 +77,20 @@ Kasi is a free, open-source, local-first personal finance app designed to help y
   <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-analytics-light.png">
-    <img src="docs/screens/desktop-analytics-dark.png" width="49%" alt="Browser Analytics: income, spent, saved and daily average, income and spending by month, and a month-by-month table">
+    <img src="docs/screens/desktop-analytics-dark.png" width="49%" alt="Browser Analytics: income, spent, saved and daily average, accounts, income and spending by month">
   </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-accounts-light.png">
+    <img src="docs/screens/desktop-accounts-dark.png" width="49%" alt="Browser Accounts: net worth, what you have split into cash and assets, each account and its activity">
+  </picture>
+  <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-review-light.png">
     <img src="docs/screens/desktop-review-dark.png" width="49%" alt="Browser Review: found payments on the left, the selected one on the right with name, amount, type, category and account">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/desktop-subscriptions-light.png">
+    <img src="docs/screens/desktop-subscriptions-dark.png" width="49%" alt="Browser Subscriptions: the monthly cost, a bubble per service and the next payment, with every subscription listed beside them">
   </picture>
 </p>
 
@@ -82,24 +104,26 @@ Knowing where your money goes shouldn't mean handing your finances to someone
 else. Kasi works without sign-up or a bank login, and your data stays on your
 phone. With Kasi, you can:
 
-- **Quick entries:** Quickly record expenses, income, and transfers, even from a home-screen widget, and undo a save right from its message.
-- **Smart capture:** Automatically detect payment notifications and review them before adding.
-- **Scan a bill:** Scan bills to automatically fill in amounts, dates, and shop details.
-- **Manage everything:** Track bank accounts, cash, wallets, credit cards, loans with due dates, and net worth. Kasi asks before a save takes an account below zero.
-- **Stay on track:** A morning check of your balances, plus optional reminders: an evening nudge when nothing was written, a daily balance check, and loan due dates.
-- **Understand your money:** Explore spending, savings, categories, and income through clear insights.
-- **Find anything:** Search and filter your financial history with ease.
-- **Make it yours:** Customize categories, icons, colours, and subcategories.
-- **Use it on desktop:** Use Kasi from your computer or other devices connected to the same local network as your phone.
-- **Own your data:** Automatic backups, restore options, and CSV exports.
-- **Your way:** Supports any currency, time formats, the first day of the week, light or dark themes, and your wallpaper's colours on Android 12+.
+- **Quick entries:** Add expenses, income and transfers in seconds, even from a home-screen widget.
+- **Smart capture:** Kasi picks up payments from your bank's notifications for you to review.
+- **Scan a bill:** Fill in the amount, date and shop from a photo of the bill.
+- **All your accounts:** Banks, cash, cards, loans and assets, adding up to your net worth.
+- **Subscriptions:** See what renews, when, and what it costs each month.
+- **Quick split:** Split a bill with friends and keep track of who owes whom.
+- **Stay on track:** Gentle reminders, and a daily check of your balances.
+- **Understand your money:** See where it goes, and how much you can still spend until payday.
+- **Find anything:** Search and filter your whole history.
+- **Make it yours:** Your own categories, icons and colours, in any currency, light or dark.
+- **Use it on desktop:** Open Kasi in a browser on the same Wi-Fi as your phone.
+- **Own your data:** Backups, CSV export and an optional fingerprint lock.
 
 ## Get started
 
 1. **Install Kasi:** Download `kasi-vX.Y.Z-arm64-v8a.apk` from the [latest release](https://github.com/sameeramperera/Kasi/releases/latest) and install it. That file suits nearly every phone; `armeabi-v7a` is for old 32-bit phones and `x86_64` for emulators and Chromebooks. Not sure? `kasi-vX.Y.Z-universal.apk` works on all of them, but is twice the size.
 2. **Set up your finances:** Choose your currency, select your accounts, and enter their current balances.
 3. **Enable smart capture (optional):** Allow notification access to automatically detect payments. You can enable it later in Settings.
-4. **Start tracking:** Tap the **+** button to add your first entry.
+4. **Turn on bill scanning (optional):** In Settings > Bill scanning, download the text reader once (31 MB). Scanning needs a 64-bit phone with Android 8 or later.
+5. **Start tracking:** Tap the **+** button to add your first entry.
 
 <details>
 <summary><b>Verify your download (optional)</b></summary>
@@ -123,21 +147,22 @@ Check it with `apksigner verify --print-certs kasi-vX.Y.Z-arm64-v8a.apk` (Androi
 
 Kasi has **no account, no cloud and no tracking**. Everything stays on your phone unless you export it or save a backup somewhere else.
 
-> [!IMPORTANT]
-> **Bill scanning uses Google ML Kit, which is closed source.** Everything else in Kasi is open source.
-> Scanning still works fully offline: the photo is read on your phone and never uploaded. The camera scanner comes
-> through Google Play services, so scanning needs them; on phones without them, the rest of Kasi works as normal.
-> We plan to replace ML Kit with an open-source engine, such as [Tesseract](https://github.com/tesseract-ocr/tesseract)
-> or [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), so that all of Kasi is open source.
+> [!NOTE]
+> **Bill scanning downloads its text reader once.** When you turn scanning on in Settings, Kasi downloads the
+> [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv6 models (31 MB) from PaddlePaddle's Hugging Face
+> page and checks them against known checksums. That is the only thing Kasi ever downloads; your bills are read on
+> your phone and never uploaded.
 
 <details>
 <summary><b>Every permission, and why</b></summary>
 
 <table>
-<tr><td><code>INTERNET</code></td><td>Only for the browser version over your Wi-Fi. Kasi doesn't contact any server.</td></tr>
+<tr><td><code>INTERNET</code></td><td>For the browser version over your Wi-Fi, and to download the bill-scanning reader once when you turn it on. Kasi sends none of your data anywhere.</td></tr>
 <tr><td><code>BIND_NOTIFICATION_LISTENER_SERVICE</code></td><td>Lets Android hand Kasi new notifications for Smart capture, once you allow notification access.</td></tr>
 <tr><td><code>FOREGROUND_SERVICE</code>, <code>WAKE_LOCK</code></td><td>Used by Android's WorkManager so the daily backup can finish.</td></tr>
-<tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on.</td></tr>
+<tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on, or when the first payment arrives for review.</td></tr>
+<tr><td><code>USE_BIOMETRIC</code></td><td>For App lock, if you turn it on in Settings: your fingerprint or screen lock opens Kasi.</td></tr>
+<tr><td><code>CHANGE_BADGE</code> (Honor and Huawei)</td><td>To show how many payments wait for review on the app icon, on launchers that need it.</td></tr>
 <tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To schedule the daily backup and the reminders again after the phone restarts.</td></tr>
 </table>
 
@@ -154,6 +179,10 @@ flutter test                         # store, database, parsers and screens
 sh tool/build_apk.sh                 # release APKs with the browser version inside
 ```
 
+Bill scanning uses a modified version of `paddle_ocr_native`, maintained in
+`packages/paddle_ocr_native`. OCR models are downloaded by the app at runtime
+and are not included in the repository or APK.
+
 `build_apk.sh` builds the browser version first and packs it into the app, then
 builds a universal release APK and one per processor type (arm64-v8a,
 armeabi-v7a, x86_64) in `build/app/outputs/flutter-apk/`. With the release key in `android/key.properties`,
@@ -163,4 +192,7 @@ it, the APKs are signed with your debug key.
 ## License
 
 Kasi is released under the [MIT License](LICENSE). The bundled fonts, icons and
-flags keep their own licences, in their folders under `assets/`.
+flags keep their own licences, in their folders under `assets/`. Service logos come
+from [Simple Icons](https://simpleicons.org) (CC0); the brands remain their owners'
+trademarks. Bill scanning uses PaddleOCR (Apache 2.0), ONNX Runtime (MIT) and
+OpenCV (Apache 2.0).

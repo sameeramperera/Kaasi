@@ -2,13 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
+import '../data/capture_rules.dart';
 import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../data/notice_parser.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
 import 'accounts_screen.dart' show showAccountPicker;
+import 'capture_screens.dart';
+import 'quick_split_screen.dart';
 import 'shell.dart';
+import 'templates_screen.dart';
 
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key});
@@ -72,8 +76,10 @@ class _DetectionCardState extends State<_DetectionCard> {
   bool _none = false;
   bool? _income;
   // Money between own accounts. On when the message says so.
-  late bool _transfer = RegExp(r'own account|self[- ]?transfer|between (your |own )?accounts|to your (own|savings) account', caseSensitive: false).hasMatch(widget.d.text);
-  String? _other;
+  late bool _transfer =
+      widget.d.toAccountId != null ||
+      RegExp(r'own account|self[- ]?transfer|between (your |own )?accounts|to your (own|savings) account', caseSensitive: false).hasMatch(widget.d.text);
+  late String? _other = widget.d.toAccountId;
   late final _fee = TextEditingController(
     text: switch (feeIn(widget.d.text)) {
       final f? => groupDigits(plainAmount(f)),
@@ -116,7 +122,69 @@ class _DetectionCardState extends State<_DetectionCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(d.source, style: ts(19, 800, c.text)),
-          const SizedBox(height: 6),
+          if (d.text.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('Messages like this one can arrive filled in: the category, account and Paid to you choose once.', style: ts(14, 500, c.muted, height: 1.4)),
+            const SizedBox(height: 12),
+            PillButton(
+              label: 'Make a template from this message',
+              icon: ms('sms'),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                openTemplateEditor(context, sample: d.text);
+              },
+            ),
+            const SizedBox(height: 18),
+          ] else
+            const SizedBox(height: 6),
+          for (final n in maskedNumbers(d.text).where((n) => !store.accountLinks.any((l) => l.digits == n))) ...[
+            PillButton(
+              label: 'Link ••$n to an account',
+              icon: ms('credit_card'),
+              primary: false,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                showAccountLinkSheet(context, digits: n);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (!d.isIncome) ...[
+            PillButton(
+              label: 'Split this bill',
+              icon: ms('call_split'),
+              primary: false,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                openQuickSplit(context, detection: d);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          // Money in from someone who owes you, or out to someone you owe, settles it instead.
+          for (final loan in store.accounts.where((a) => a.isLoan && !a.archived && (d.isIncome ? a.balance > 0 : a.balance < 0)).take(3)) ...[
+            PillButton(
+              label: d.isIncome ? '${loan.name} paid you back' : 'Paying ${loan.name} back',
+              icon: ms('handshake'),
+              primary: false,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                store.settleWithDetection(d, loan.id);
+                showToast(context, d.isIncome ? 'Settled with ${loan.name}. Not counted as income.' : 'Paid ${loan.name} back. Not counted as spending.');
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
+          PillButton(
+            label: 'Make a rule for ${d.merchant}',
+            icon: ms('tune'),
+            primary: false,
+            onTap: () {
+              Navigator.of(ctx).pop();
+              showRuleSheet(context, contains: d.merchant);
+            },
+          ),
+          const SizedBox(height: 18),
           Text("If ${d.source} isn't a bank, card or wallet app, Kasi can stop reading its notifications.", style: ts(14, 500, c.muted, height: 1.4)),
           const SizedBox(height: 16),
           PillButton(

@@ -5,14 +5,18 @@ import 'package:provider/provider.dart';
 import '../data/kasi_store.dart';
 import '../data/history_filter.dart';
 import '../data/models.dart';
+import '../services/notification_log.dart';
 import '../theme/kasi_theme.dart';
+import 'quick_split_screen.dart';
 import 'web/web_accounts.dart';
 import 'web/web_analytics.dart';
+import 'web/web_assets.dart';
 import 'web/web_entry_dialog.dart';
 import 'web/web_kit.dart';
 import 'web/web_overview.dart';
 import 'web/web_review.dart';
 import 'web/web_settings.dart';
+import 'web/web_subscriptions.dart';
 import 'web/web_transactions.dart';
 
 class DesktopShell extends StatefulWidget {
@@ -28,6 +32,12 @@ class _DesktopShellState extends State<DesktopShell> {
   final _query = ValueNotifier<String>('');
 
   final _preset = ValueNotifier<HistoryFilter?>(null);
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationLog.refresh(context.read<KasiStore>());
+  }
 
   @override
   void dispose() {
@@ -64,6 +74,8 @@ class _DesktopShellState extends State<DesktopShell> {
                   WebTab.transactions => WebTransactions(query: _query, preset: _preset),
                   WebTab.analytics => const WebAnalytics(),
                   WebTab.accounts => const WebAccounts(),
+                  WebTab.assets => const WebAssets(),
+                  WebTab.subscriptions => const WebSubscriptions(),
                   WebTab.review => const WebReview(),
                   WebTab.settings => const WebSettings(),
                 },
@@ -110,6 +122,10 @@ class _Sidebar extends StatelessWidget {
           item(WebTab.transactions, 'history', 'Transactions'),
           item(WebTab.analytics, 'bar_chart', 'Analytics'),
           item(WebTab.accounts, 'account_balance_wallet', 'Accounts'),
+          item(WebTab.assets, 'real_estate_agent', 'Assets'),
+          item(WebTab.subscriptions, 'autorenew', 'Subscriptions'),
+          // Opens as a dialog over the page, like the phone's menu does.
+          _NavItem(icon: 'call_split', label: 'Quick split', selected: false, onTap: () => openQuickSplit(context)),
           item(WebTab.review, 'inbox', 'Review', badge: review),
           item(WebTab.settings, 'settings', 'Settings'),
           const Spacer(),

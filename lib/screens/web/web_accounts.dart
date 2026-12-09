@@ -6,7 +6,7 @@ import '../../data/kasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/common.dart';
-import '../accounts_screen.dart' show showAddAccountSheet, showLoanSheet, showRepaySheet, showUnarchiveSheet;
+import '../accounts_screen.dart' show NetWorthSplit, showAddAccountSheet, showLoanSheet, showRepaySheet, showUnarchiveSheet;
 import 'web_kit.dart';
 
 class WebAccounts extends StatefulWidget {
@@ -25,7 +25,7 @@ class _WebAccountsState extends State<WebAccounts> {
     final c = context.c;
     final nav = WebNav.of(context);
     final accounts = store.moneyAccounts;
-    final loans = store.accounts.where((a) => a.isLoan).toList();
+    final loans = store.accounts.where((a) => a.isLoan && !a.archived).toList();
     final picked = accounts.where((a) => a.id == _id).firstOrNull ?? accounts.firstOrNull;
     final now = DateTime.now();
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
@@ -54,7 +54,12 @@ class _WebAccountsState extends State<WebAccounts> {
             minWidth: 220,
             children: [
               StatCard(label: 'Net worth', value: amt(store.netWorth), note: 'You have minus you owe'),
-              StatCard(label: 'You have', value: amt(store.youHave), note: '$have ${have == 1 ? 'account' : 'accounts'}', color: c.pos),
+              StatCard(
+                label: 'You have',
+                value: amt(store.youHave),
+                note: '$have ${have == 1 ? 'account' : 'accounts'}${store.assets.isEmpty ? '' : ' and ${store.assets.length} ${store.assets.length == 1 ? 'asset' : 'assets'}'}',
+                color: c.pos,
+              ),
               StatCard(
                 label: 'You owe',
                 value: amt(store.youOwe),
@@ -62,6 +67,10 @@ class _WebAccountsState extends State<WebAccounts> {
                 color: store.youOwe > 0 ? c.warn : null,
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          WebCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const WebLabel('WHAT YOU HAVE'), const SizedBox(height: 12), const NetWorthSplit()]),
           ),
           const SizedBox(height: 16),
           WebGrid(
@@ -144,7 +153,7 @@ class _WebAccountsState extends State<WebAccounts> {
                                     ],
                                   ),
                                 ),
-                                Text(store.hideAmounts ? '••••' : store.money(l.balance.abs(), cents: false), style: ts(14, 700, l.balance < 0 ? c.warn : c.pos)),
+                                Text(store.hideAmounts ? '••••' : store.money(l.balance.abs()), style: ts(14, 700, l.balance < 0 ? c.warn : c.pos)),
                               ],
                             ),
                           ),
@@ -173,7 +182,7 @@ class _AccountCard extends StatelessWidget {
     final store = context.watch<KasiStore>();
     final c = context.c;
     final a = account;
-    final sub = store.dueLine(a) ?? a.subtitle;
+    final sub = store.accountLine(a);
     return Semantics(
       selected: selected,
       button: true,

@@ -133,15 +133,15 @@ void main() {
 
     test('Paid to offers shops paid before, most used first, never just a category name', () {
       final s = KasiStore();
-      for (final t in ['Keells', 'Keells', 'Cargills', '']) {
+      for (final t in ['Fresh Market', 'Fresh Market', 'Green Market', '']) {
         s.addEntry(kind: EntryKind.expense, amount: 100, accountId: 'cash', categoryId: 'groceries', title: t);
       }
       s.addEntry(kind: EntryKind.income, amount: 100, accountId: 'cash', categoryId: 'salary', title: 'Acme Ltd');
-      final paid = s.partySuggestions('lls', income: false);
-      expect(paid.indexOf('Keells'), lessThan(paid.indexOf('Cargills')));
+      final paid = s.partySuggestions('mark', income: false);
+      expect(paid.indexOf('Fresh Market'), lessThan(paid.indexOf('Green Market')));
       expect(paid, isNot(contains('Groceries')));
       expect(paid, isNot(contains('Acme Ltd')));
-      expect(s.partySuggestions('carg', income: false), ['Cargills']);
+      expect(s.partySuggestions('gree', income: false), ['Green Market']);
       expect(s.partySuggestions('', income: true), contains('Acme Ltd'));
     });
   });

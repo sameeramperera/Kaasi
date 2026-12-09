@@ -13,6 +13,11 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Material Symbols'], icons);
     final flags = await rootBundle.loadString('assets/flags/LICENSE.txt');
     yield LicenseEntryWithLineBreaks(['circle-flags'], flags);
+    final brands = await rootBundle.loadString('assets/icons/brands/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Simple Icons'], brands);
+    // Native parts of bill scanning, outside pub's own licence list.
+    yield LicenseEntryWithLineBreaks(['ONNX Runtime'], await rootBundle.loadString('assets/licenses/onnxruntime.txt'));
+    yield LicenseEntryWithLineBreaks(['OpenCV'], await rootBundle.loadString('assets/licenses/opencv.txt'));
   });
   runApp(await startApp());
 }

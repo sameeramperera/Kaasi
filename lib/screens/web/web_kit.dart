@@ -9,8 +9,10 @@ import '../../data/models.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
+import '../entry_view.dart';
+import '../notifications_screen.dart';
 
-enum WebTab { overview, transactions, analytics, accounts, review, settings }
+enum WebTab { overview, transactions, analytics, accounts, assets, subscriptions, review, settings }
 
 class WebNav extends InheritedWidget {
   const WebNav({super.key, required super.child, required this.go, required this.search, required this.entry, required this.showCategory});
@@ -65,6 +67,8 @@ class WebPage extends StatelessWidget {
               ),
               if (search) ...[const SizedBox(width: 16), const _SearchBox()],
               for (final a in actions) ...[const SizedBox(width: 12), a],
+              const SizedBox(width: 12),
+              const NotificationBell(),
               const SizedBox(width: 12),
               WebButton(
                 label: 'New entry',
@@ -539,7 +543,7 @@ class _Row extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: store.canEdit(e) ? () => WebNav.of(context).entry(editing: e) : null,
+        onTap: () => showEntryView(context, e, onEdit: () => WebNav.of(context).entry(editing: e)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
@@ -648,9 +652,9 @@ class FlowChart extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  _Bar(value: m.$2, top: top, color: inColor, tip: 'Income ${store.money(m.$2, cents: false)}'),
+                                  _Bar(value: m.$2, top: top, color: inColor, tip: 'Income ${store.money(m.$2)}'),
                                   const SizedBox(width: 6),
-                                  _Bar(value: m.$3, top: top, color: outColor, tip: 'Spent ${store.money(m.$3, cents: false)}'),
+                                  _Bar(value: m.$3, top: top, color: outColor, tip: 'Spent ${store.money(m.$3)}'),
                                 ],
                               ),
                             ),

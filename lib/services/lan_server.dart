@@ -12,6 +12,7 @@ import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../data/rows.dart';
 import 'backup_control.dart';
+import 'notification_log.dart';
 
 class NoWifi implements Exception {
   const NoWifi();
@@ -250,6 +251,18 @@ class LanServer {
         return _reply(res, 200, st.toMap());
       case ('POST', 'backup/now'):
         return _reply(res, 200, (await backup.backupNow()).toMap());
+      case ('GET', 'notifications'):
+        return _reply(res, 200, (await PhoneNotificationLog().read()).toMap());
+      case ('POST', 'notifications/seen'):
+        await PhoneNotificationLog().markSeen();
+        return _reply(res, 200, {'ok': true});
+      case ('POST', 'notifications/remove'):
+        final at = (await _body(req))['at'];
+        if (at is num) await PhoneNotificationLog().remove(DateTime.fromMillisecondsSinceEpoch(at.toInt()));
+        return _reply(res, 200, {'ok': true});
+      case ('POST', 'notifications/clear'):
+        await PhoneNotificationLog().clear();
+        return _reply(res, 200, {'ok': true});
       default:
         return _reply(res, 404, {'error': 'No such request'});
     }

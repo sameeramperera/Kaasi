@@ -42,7 +42,9 @@ void main() {
       ('Transactions', 'This view'),
       ('Analytics', 'Month by month'),
       ('Accounts', 'Fix balance'),
+      ('Assets', 'No assets yet'),
       ('Review', 'Found payments'),
+      ('Subscriptions', 'No subscriptions yet'),
       ('Settings', 'Time format'),
     ]) {
       await t.tap(find.text(page).first);
@@ -65,7 +67,7 @@ void main() {
     final before = s.entries.length;
     await t.tap(find.text('New entry'));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).at(1), 'Keells');
+    await t.enterText(find.byType(TextField).at(1), 'Fresh Mart');
     await t.enterText(find.byType(TextField).at(2), '1000+250');
     await t.pump();
     expect(find.text('= Rs 1,250.00'), findsOneWidget);
@@ -75,7 +77,7 @@ void main() {
     await t.pumpAndSettle();
     expect(s.entries.length, before + 1);
     final e = s.entries.last;
-    expect((e.kind, e.amount, e.categoryId, e.title), (EntryKind.expense, 1250, 'food', 'Keells'));
+    expect((e.kind, e.amount, e.categoryId, e.title), (EntryKind.expense, 1250, 'food', 'Fresh Mart'));
   });
 
   testWidgets('Accounts: Delete explains why an account with entries can only be archived', (t) async {

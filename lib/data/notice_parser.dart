@@ -126,6 +126,9 @@ final _balanceBefore = RegExp(
   caseSensitive: false,
 );
 
+/// Where each amount with a currency sits in [text], in order.
+List<(int, int)> amountRanges(String text) => [for (final m in _amount.allMatches(text)) (m.start, m.end)];
+
 /// The last separator is the decimal point when one or two digits follow.
 double? parseNumber(String raw) {
   final s = raw.replaceAll(RegExp(r"[\s  '’]"), '');

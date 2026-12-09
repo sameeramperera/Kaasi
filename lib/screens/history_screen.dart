@@ -401,7 +401,7 @@ class _Summary extends StatelessWidget {
                 children: [
                   Text(store.currency.symbol, style: ts(18, 700, text.withValues(alpha: 0.7))),
                   const SizedBox(width: 6),
-                  Text(hidden ? '••••••' : '${net < 0 ? '−' : '+'}${store.number(net.abs(), cents: false)}', style: ts(32, 800, text, spacing: -1)),
+                  Text(hidden ? '••••••' : '${net < 0 ? '−' : '+'}${store.number(net.abs())}', style: ts(32, 800, text, spacing: -1)),
                 ],
               ),
             ),
@@ -410,9 +410,9 @@ class _Summary extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                flow(ms('south_west'), dark ? const Color(0xFF5BE0A4) : c.pos, 'In', hidden ? '••••' : '+${store.number(totals.inn, cents: false)}'),
+                flow(ms('south_west'), dark ? const Color(0xFF5BE0A4) : c.pos, 'In', hidden ? '••••' : '+${store.number(totals.inn)}'),
                 const SizedBox(width: 12),
-                flow(ms('north_east'), dark ? const Color(0xFFFFAE73) : c.warn, 'Out', hidden ? '••••' : '−${store.number(totals.out, cents: false)}'),
+                flow(ms('north_east'), dark ? const Color(0xFFFFAE73) : c.warn, 'Out', hidden ? '••••' : '−${store.number(totals.out)}'),
               ],
             ),
           ],
@@ -449,9 +449,9 @@ class _GroupHeader extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Row(
                     children: [
-                      if (totals.inn > 0) _Amount('+${store.number(totals.inn, cents: false)}', fg: c.pos, bg: c.posTint),
+                      if (totals.inn > 0) _Amount('+${store.number(totals.inn)}', fg: c.pos, bg: c.posTint),
                       if (totals.inn > 0 && totals.out > 0) const SizedBox(width: 6),
-                      if (totals.out > 0) _Amount('−${store.number(totals.out, cents: false)}', fg: c.text, bg: c.surface),
+                      if (totals.out > 0) _Amount('−${store.number(totals.out)}', fg: c.text, bg: c.surface),
                     ],
                   ),
                 ),

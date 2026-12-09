@@ -10,6 +10,7 @@ import '../../platform/platform.dart';
 import '../../theme/kasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/date_sheet.dart';
+import '../quick_split_screen.dart';
 import 'web_kit.dart';
 
 class WebTransactions extends StatefulWidget {
@@ -72,7 +73,7 @@ class _WebTransactionsState extends State<WebTransactions> {
           ..sort((a, b) => b.date.compareTo(a.date));
         double sum(EntryKind k) => list.where((e) => e.kind == k).fold(0, (s, e) => s + e.amount);
         final inn = sum(EntryKind.income), out = sum(EntryKind.expense), moved = sum(EntryKind.transfer);
-        String amt(double v, [String sign = '']) => store.hideAmounts ? '••••' : '$sign${store.money(v, cents: false)}';
+        String amt(double v, [String sign = '']) => store.hideAmounts ? '••••' : '$sign${store.money(v)}';
         final kind = _f.kinds.length == 1 ? _f.kinds.first : null;
 
         final periods = <String, String>{
@@ -94,7 +95,10 @@ class _WebTransactionsState extends State<WebTransactions> {
         return WebPage(
           title: 'Transactions',
           subtitle: 'Every entry, in one table',
-          actions: [WebButton(label: 'Export CSV', icon: 'description', onTap: list.isEmpty ? null : () => _export(store, list))],
+          actions: [
+            WebButton(label: 'Quick split', icon: 'call_split', onTap: () => openQuickSplit(context)),
+            WebButton(label: 'Export CSV', icon: 'description', onTap: list.isEmpty ? null : () => _export(store, list)),
+          ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

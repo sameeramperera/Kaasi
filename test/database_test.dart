@@ -108,12 +108,12 @@ void main() {
     final (s, path) = await fresh();
     expect(s.accountNameProblem('cash'), contains('Cash'));
     expect(s.accountNameProblem('  '), isNotNull);
-    final bank = s.addAccount(name: 'Commercial Bank', group: AccountGroup.bank, iconName: 'account_balance', hue: Hue.blue, balance: 120000);
+    final bank = s.addAccount(name: 'City Bank', group: AccountGroup.bank, iconName: 'account_balance', hue: Hue.blue, balance: 120000);
     final card = s.addAccount(name: 'Visa', group: AccountGroup.credit, iconName: 'credit_card', hue: Hue.purple, balance: 15000);
     expect(s.account(card.id).balance, -15000);
     expect(s.totalBalance, 120000 - 15000);
     final again = await reopen(s, path);
-    expect(again.account(bank.id).name, 'Commercial Bank');
+    expect(again.account(bank.id).name, 'City Bank');
     expect(again.account(card.id).group, AccountGroup.credit);
     expect(again.account(card.id).balance, -15000);
   });
@@ -163,6 +163,7 @@ void main() {
             "CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL, hue TEXT NOT NULL, income INTEGER NOT NULL DEFAULT 0, parent_id TEXT)",
           );
           await db.insert('accounts', {'id': 'cash', 'name': 'Cash', 'icon': 'payments', 'hue': 'gray', 'grp': 'cash', 'balance': 4200});
+          await db.insert('accounts', {'id': 'sv', 'name': 'Home Savings', 'icon': 'savings', 'hue': 'teal', 'grp': 'bank', 'balance': 9000});
         },
       ),
     );
@@ -173,6 +174,20 @@ void main() {
     await s.loadData();
     expect(s.account('cash').balance, 4200);
     expect(s.account('cash').archived, isFalse);
+    // Accounts named for saving start as savings accounts.
+    expect((s.account('cash').savings, s.account('sv').savings), (false, true));
+  });
+
+  test('the savings switch is saved, and a credit card is never a savings account', () async {
+    final (s, path) = await fresh();
+    final pot = s.addAccount(name: 'Rainy day', group: AccountGroup.bank, iconName: 'savings', hue: Hue.teal, balance: 5000, savings: true);
+    final card = s.addAccount(name: 'Visa', group: AccountGroup.credit, iconName: 'credit_card', hue: Hue.purple, savings: true);
+    expect((pot.savings, card.savings), (true, false));
+    expect(s.accountLine(pot), 'Savings · Bank account');
+    final again = await reopen(s, path);
+    expect(again.account(pot.id).savings, isTrue);
+    again.updateAccount(pot.id, name: 'Rainy day', iconName: 'savings', hue: Hue.teal);
+    expect(again.account(pot.id).savings, isFalse);
   });
 
   test('an upgrade cut short after adding the column still opens', () async {

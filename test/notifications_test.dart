@@ -19,16 +19,16 @@ void main() {
     final s = KasiStore();
     s.detections.clear();
     final n = s.importNotices([
-      note('a', 'Chase', 'You spent \$42.17 at STARBUCKS on Dec 3'),
-      note('b', 'WhatsApp', 'Amal: lunch was Rs 500, see you'),
-      note('c', 'Nubank', 'Você recebeu uma transferência de R\$ 1.500,00 de MARIA'),
-      note('a', 'Chase', 'You spent \$42.17 at STARBUCKS on Dec 3'),
+      note('a', 'Bank', 'You spent \$42.17 at COFFEE HOUSE on Dec 3'),
+      note('b', 'WhatsApp', 'Sam: lunch was Rs 500, see you'),
+      note('c', 'Banco', 'Você recebeu uma transferência de R\$ 1.500,00 de MARIA'),
+      note('a', 'Bank', 'You spent \$42.17 at COFFEE HOUSE on Dec 3'),
     ]);
     expect(n, 2);
     final out = s.detections.firstWhere((d) => d.id == 'a');
     expect(out.amount, 42.17);
     expect(out.isIncome, isFalse);
-    expect(out.merchant, 'Starbucks');
+    expect(out.merchant, 'Coffee House');
     expect(out.at, DateTime(2026, 12, 3, 9, 30));
     expect(s.detections.firstWhere((d) => d.id == 'c').isIncome, isTrue);
   });
@@ -95,7 +95,7 @@ void main() {
   test('a payment can be added as a transfer between own accounts', () {
     final s = KasiStore();
     s.detections.clear();
-    s.importNotices([note('t', 'ComBank', 'LKR 10,000.00 debited from AC **5394 transfer to own account')]);
+    s.importNotices([note('t', 'MyBank', 'USD 10,000.00 debited from AC **1234 transfer to own account')]);
     final d = s.detections.single;
     final bank = s.account('main').balance, cash = s.account('cash').balance, spent = s.spentIn(DateTime(2026, 12));
     s.acceptTransfer(d, fromId: 'main', toId: 'cash');
@@ -109,7 +109,7 @@ void main() {
   test('a payment from Review can carry a charge, saved as Fees', () {
     final s = KasiStore();
     s.detections.clear();
-    s.importNotices([note('f', 'ComBank', 'LKR 5,000.00 debited from AC **5394 transfer to KAMAL. Charges LKR 25.00')]);
+    s.importNotices([note('f', 'MyBank', 'USD 5,000.00 debited from AC **1234 transfer to ALEX. Charges USD 25.00')]);
     final before = s.account('main').balance;
     s.acceptDetection(s.detections.single, categoryId: 'gifts', accountId: 'main', fee: 25);
     expect(s.account('main').balance, before - 5025);

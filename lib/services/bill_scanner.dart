@@ -1,53 +1,57 @@
 import 'package:flutter/services.dart';
-import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:paddle_ocr_native/paddle_ocr_native.dart';
 
 import '../data/bill_parser.dart';
+import 'ocr_models.dart';
 
 export '../data/bill_parser.dart' show ScannedBill;
 
-/// Returns null if the person backs out. Runs on the phone: the scanner is in Google Play services and the text
-/// model in the app.
-Future<ScannedBill?> scanBill({void Function()? onReading}) async {
-  final scanner = DocumentScanner(
-    options: DocumentScannerOptions(documentFormats: const {DocumentFormat.jpeg}, pageLimit: 1, mode: ScannerMode.full, isGalleryImport: true),
-  );
+export 'package:image_picker/image_picker.dart' show ImageSource;
+
+const _system = MethodChannel('kasi/system');
+bool? _canScan;
+
+/// PaddleOCR ships for 64-bit ARM on Android 8 and later; other phones can't turn scanning on.
+Future<bool> canScanBills() async {
+  if (_canScan != null) return _canScan!;
   try {
-    final result = await scanner.scanDocument();
-    final images = result.images;
-    if (images == null || images.isEmpty) return null;
-    final path = images.first;
-    onReading?.call();
-    final lines = await readTextRows(path);
-    return ScannedBill(imagePath: path, lines: lines, reading: readBill(lines));
-  } on PlatformException catch (e) {
-    // Backing out of the scanner arrives as an error.
-    if ('${e.code} ${e.message}'.toLowerCase().contains('cancel')) return null;
-    rethrow;
-  } finally {
-    await scanner.close();
+    _canScan = await _system.invokeMethod<bool>('canScanBills') ?? false;
+  } catch (_) {
+    _canScan = false;
   }
+  return _canScan!;
+}
+
+/// Returns null if the person backs out. Everything runs on the phone: the camera or gallery for the photo,
+/// PaddleOCR for the text.
+Future<ScannedBill?> scanBill({required ImageSource source, void Function()? onReading}) async {
+  final photo = await ImagePicker().pickImage(source: source, maxWidth: 2400, maxHeight: 2400, imageQuality: 92);
+  if (photo == null) return null;
+  onReading?.call();
+  final lines = await readTextRows(photo.path);
+  return ScannedBill(imagePath: photo.path, lines: lines, reading: readBill(lines));
 }
 
 /// Text at the same height becomes one row, so a label stays with its amount.
 Future<List<String>> readTextRows(String imagePath) async {
-  final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
-  try {
-    final text = await recognizer.processImage(InputImage.fromFilePath(imagePath));
-    final pieces = [for (final b in text.blocks) ...b.lines]..sort((a, b) => a.boundingBox.center.dy.compareTo(b.boundingBox.center.dy));
-    final rows = <List<TextLine>>[];
-    for (final p in pieces) {
-      final row = rows.isEmpty ? null : rows.last;
-      final mid = row == null ? 0.0 : row.map((x) => x.boundingBox.center.dy).reduce((a, b) => a + b) / row.length;
-      final h = p.boundingBox.height;
-      if (row != null && (p.boundingBox.center.dy - mid).abs() < h * 0.6) {
-        row.add(p);
-      } else {
-        rows.add([p]);
-      }
+  final ocr = PaddleOcr();
+  await ocr.init(modelDir: (await OcrModels.dir()).path);
+  final run = await ocr.recognize(imagePath);
+  final pieces = [
+    for (final r in run.results)
+      if (r.text.trim().isNotEmpty && r.boundingBox != Rect.zero) r,
+  ]..sort((a, b) => a.boundingBox.center.dy.compareTo(b.boundingBox.center.dy));
+  final rows = <List<OcrResult>>[];
+  for (final p in pieces) {
+    final row = rows.isEmpty ? null : rows.last;
+    final mid = row == null ? 0.0 : row.map((x) => x.boundingBox.center.dy).reduce((a, b) => a + b) / row.length;
+    final h = p.boundingBox.height;
+    if (row != null && (p.boundingBox.center.dy - mid).abs() < h * 0.6) {
+      row.add(p);
+    } else {
+      rows.add([p]);
     }
-    return [for (final r in rows) (r..sort((a, b) => a.boundingBox.left.compareTo(b.boundingBox.left))).map((x) => x.text).join('  ')];
-  } finally {
-    await recognizer.close();
   }
+  return [for (final r in rows) (r..sort((a, b) => a.boundingBox.left.compareTo(b.boundingBox.left))).map((x) => x.text.trim()).join('  ')];
 }

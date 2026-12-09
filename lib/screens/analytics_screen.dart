@@ -9,8 +9,10 @@ import '../data/kasi_store.dart';
 import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/insight_cards.dart';
 import '../widgets/spending_tiles.dart';
 import 'category_entries_screen.dart';
+import 'home_screen.dart' show AccountsRow;
 import 'shell.dart';
 
 enum Period { week, month, year }
@@ -121,18 +123,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: _Stat(
-                        label: 'Spent',
-                        value: store.money(spent, cents: false),
-                        color: c.text,
-                        note: income > 0 ? '${(spent / income * 100).round()}% of income' : 'No income yet',
-                      ),
+                      child: _Stat(label: 'Spent', value: store.money(spent), color: c.text, note: income > 0 ? '${(spent / income * 100).round()}% of income' : 'No income yet'),
                     ),
                     Container(width: 1, color: c.border, margin: const EdgeInsets.symmetric(horizontal: 16)),
                     Expanded(
                       child: _Stat(
                         label: 'Saved',
-                        value: store.money(saved, cents: false),
+                        value: store.money(saved),
                         color: saved >= 0 ? c.pos : c.warn,
                         note: income > 0 ? '${(saved / income * 100).round()}% of income' : '—',
                       ),
@@ -142,6 +139,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          const AccountsRow(showAdd: false),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: KasiCard(
@@ -175,6 +174,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: _SixMonths(end: _period == Period.month ? _anchor : DateTime.now()),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 26, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Your money habits', style: ts(20, 800, c.text, spacing: -0.4)),
+                const SizedBox(height: 2),
+                Text('Not tied to the period picked above', style: ts(12, 500, c.muted)),
+              ],
+            ),
+          ),
+          for (final card in const [SpendableCard(), SpendingFingerprintCard()])
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: KasiCard(child: card),
+            ),
         ],
       ),
     );
@@ -315,7 +330,8 @@ class _SixMonthsState extends State<_SixMonths> {
       ),
     );
 
-    Widget detail(String label, String value, {Color? dot, Color? valueColor}) => Expanded(
+    Widget detail(String label, String value, {Color? dot, Color? valueColor, int flex = 5}) => Expanded(
+      flex: flex,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -389,7 +405,7 @@ class _SixMonthsState extends State<_SixMonths> {
                           child: Semantics(
                             button: true,
                             selected: i == sel,
-                            label: '${DateFormat('MMMM').format(months[i])}: income ${store.money(data[i].$1, cents: false)}, spent ${store.money(data[i].$2, cents: false)}',
+                            label: '${DateFormat('MMMM').format(months[i])}: income ${store.money(data[i].$1)}, spent ${store.money(data[i].$2)}',
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => setState(() => _picked = i),
@@ -434,14 +450,17 @@ class _SixMonthsState extends State<_SixMonths> {
           ),
           const SizedBox(height: 14),
           Container(height: 1, color: c.border),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(DateFormat('MMMM yyyy').format(months[sel]), style: ts(13, 700, c.text)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
-              detail('Income', store.money(selIn, cents: false), dot: inColor),
-              detail('Spent', store.money(selOut, cents: false), dot: outColor),
-              detail('Saved', selIn > 0 ? '${(saved / selIn * 100).round()}%' : '—', valueColor: saved >= 0 ? c.pos : c.warn),
+              detail('Income', store.money(selIn), dot: inColor),
+              const SizedBox(width: 14),
+              detail('Spent', store.money(selOut), dot: outColor),
+              const SizedBox(width: 14),
+              // A percentage needs less room than an amount.
+              detail('Saved', selIn > 0 ? '${(saved / selIn * 100).round()}%' : '—', valueColor: saved >= 0 ? c.pos : c.warn, flex: 3),
             ],
           ),
         ],

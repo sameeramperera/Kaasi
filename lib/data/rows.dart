@@ -25,6 +25,8 @@ abstract final class Rows {
     'due_date': _ms(a.dueDate),
     'position': position,
     'archived': a.archived ? 1 : 0,
+    'savings': a.savings ? 1 : 0,
+    'note': a.note,
   };
 
   static Account toAccount(Map<String, Object?> r) =>
@@ -42,7 +44,9 @@ abstract final class Rows {
         ..since = _date(r['since'])
         ..lastPaid = _date(r['last_paid'])
         ..dueDate = _date(r['due_date'])
-        ..archived = r['archived'] == 1;
+        ..archived = r['archived'] == 1
+        ..savings = r['savings'] == 1
+        ..note = r['note'] as String? ?? '';
 
   static Map<String, Object?> entry(Entry e) => {
     'id': e.id,
@@ -103,6 +107,7 @@ abstract final class Rows {
     'text': d.text,
     'category_id': d.suggestedCategoryId,
     'reason': d.reason,
+    'to_account_id': d.toAccountId,
   };
 
   static Detection toDetection(Map<String, Object?> r) => Detection(
@@ -116,5 +121,6 @@ abstract final class Rows {
     text: r['text'] as String,
     suggestedCategoryId: r['category_id'] as String?,
     reason: r['reason'] as String?,
+    toAccountId: r['to_account_id'] as String?,
   );
 }

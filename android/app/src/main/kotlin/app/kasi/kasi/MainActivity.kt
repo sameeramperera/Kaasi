@@ -11,12 +11,14 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import androidx.core.content.FileProvider
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity() {
+// A FragmentActivity so the fingerprint prompt (local_auth) can show.
+class MainActivity : FlutterFragmentActivity() {
     private val io = Executors.newSingleThreadExecutor()
 
     /** The Dart call waiting for a file dialog. */
@@ -63,7 +65,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
-        Reminders.scheduleAll(this)
+        io.execute { Reminders.scheduleAll(this) }  // Reads the database.
         live = this
         window.decorView.post { QuickAddActivity.warm(this) }  // After Kasi's first frame.
         // Wallpaper colours, reminders and launches.
@@ -75,9 +77,9 @@ class MainActivity : FlutterActivity() {
                         launch = null
                     }
                     "palette" -> result.success(Palette.read(this@MainActivity))
-                    "setReminders" -> {
+                    "setReminders" -> io.execute {
                         Reminders.set(this@MainActivity, call.arguments as String)
-                        result.success(null)
+                        runOnUiThread { result.success(null) }
                     }
                     "askToNotify" -> when {
                         mayNotify() -> result.success(true)
@@ -87,6 +89,41 @@ class MainActivity : FlutterActivity() {
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
                         }
                         else -> result.success(false)  // Turned off in Android settings.
+                    }
+                    "reviewChanged" -> io.execute {
+                        Reminders.reviewChanged(this@MainActivity)
+                        runOnUiThread { result.success(null) }
+                    }
+                    // The fingerprint prompt needs an AppCompat theme before Android 9, which Kasi doesn't use.
+                    "canLock" -> result.success(Build.VERSION.SDK_INT >= 28)
+                    "shareImage" -> {
+                        val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+                        val file = java.io.File(dir, call.argument<String>("name") ?: "kasi.png")
+                        file.writeBytes(call.argument<ByteArray>("bytes") ?: ByteArray(0))
+                        val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.share", file)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_TEXT, call.argument<String>("text") ?: "")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(send, null))
+                        result.success(null)
+                    }
+                    // PaddleOCR is built for 64-bit ARM and needs Android 8.
+                    "canScanBills" -> result.success(Build.VERSION.SDK_INT >= 26 && Build.SUPPORTED_ABIS.contains("arm64-v8a"))
+                    "notifications" -> result.success(NotificationLog.read(this@MainActivity))
+                    "notificationsSeen" -> {
+                        NotificationLog.seen(this@MainActivity)
+                        result.success(null)
+                    }
+                    "removeNotification" -> {
+                        NotificationLog.remove(this@MainActivity, (call.argument<Number>("at") ?: 0).toLong())
+                        result.success(null)
+                    }
+                    "clearNotifications" -> {
+                        NotificationLog.clear(this@MainActivity)
+                        result.success(null)
                     }
                     "openNotificationSettings" -> {
                         val i = if (Build.VERSION.SDK_INT >= 26) {
@@ -154,6 +191,10 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "take" -> result.success(CaptureQueue.take(this))
+                "test" -> {
+                    Reminders.test(this, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -10,6 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/kasi_theme.dart';
 import 'bill_parser.dart';
 import 'kasi_data.dart';
+import 'capture_rules.dart';
+import 'insights.dart' show defaultEssentials;
+import 'message_template.dart';
+import 'subscription.dart';
 import 'notice_parser.dart';
 import 'models.dart';
 import 'storage.dart';
@@ -101,6 +105,12 @@ class KasiStore extends ChangeNotifier {
       ...data.settings,
       'loanPeople': data.settings['loanPeople'] ?? const <String>[],
       'mutedApps': data.settings['mutedApps'] ?? const <String>[],
+      'assets': data.settings['assets'] ?? const <Object>[],
+      'assetTypes': data.settings['assetTypes'] ?? const <Object>[],
+      'templates': data.settings['templates'] ?? const <Object>[],
+      'accountLinks': data.settings['accountLinks'] ?? const <Object>[],
+      'rules': data.settings['rules'] ?? const <Object>[],
+      'subscriptions': data.settings['subscriptions'] ?? const <Object>[],
     }, replace: true);
   }
 
@@ -143,6 +153,21 @@ class KasiStore extends ChangeNotifier {
 
   /// DateTime.monday … DateTime.sunday.
   int weekStart = DateTime.monday;
+
+  /// Set aside each month; Safe to spend keeps it out.
+  double savingsGoal = 0;
+
+  /// Main categories Spendable treats as must-pay.
+  Set<String> essentialCategories = {...defaultEssentials};
+
+  /// 0: from regular income, -1: end of month, 1–31: that day of the month.
+  int payday = 0;
+
+  /// Never planned below this.
+  double safetyBuffer = 0;
+
+  /// Ask for the fingerprint when the app opens. This phone only, so not in [sharedSettings].
+  bool appLock = false;
 
   bool morningCheck = true;
 
@@ -228,6 +253,11 @@ class KasiStore extends ChangeNotifier {
     seenSumTip = p.getBool('seenSumTip') ?? false;
     wallpaperColors = p.getBool('wallpaperColors') ?? true;
     weekStart = (p.getInt('weekStart') ?? DateTime.monday).clamp(1, 7);
+    savingsGoal = p.getDouble('savingsGoal') ?? 0;
+    essentialCategories = (p.getStringList('essentials') ?? defaultEssentials.toList()).toSet();
+    payday = (p.getInt('payday') ?? 0).clamp(-1, 31);
+    safetyBuffer = p.getDouble('safetyBuffer') ?? 0;
+    appLock = p.getBool('appLock') ?? false;
     morningCheck = p.getBool('morningCheck') ?? true;
     checkedOn = p.getString('checkedOn');
     _readReminders(p.getString('reminders'));
@@ -237,6 +267,12 @@ class KasiStore extends ChangeNotifier {
     loanPeople
       ..clear()
       ..addAll(p.getStringList('loanPeople') ?? const []);
+    _readAssets(p.getString('assets'));
+    _readAssetTypes(p.getString('assetTypes'));
+    _readTemplates(p.getString('templates'));
+    _readLinks(p.getString('accountLinks'));
+    _readRules(p.getString('rules'));
+    _readSubscriptions(p.getString('subscriptions'));
     customCategories
       ..clear()
       ..addAll(_decodeCategories(p.getString('customCategories')));
@@ -295,11 +331,391 @@ class KasiStore extends ChangeNotifier {
     'mutedApps': mutedApps.toList(),
     'loanPeople': loanPeople,
     'weekStart': weekStart,
+    'savingsGoal': savingsGoal,
+    'essentials': essentialCategories.toList(),
+    'payday': payday,
+    'safetyBuffer': safetyBuffer,
     'morningCheck': morningCheck,
     'checkedOn': checkedOn,
     'wallpaperColors': wallpaperColors,
     'reminders': {for (final e in reminders.entries) e.key.name: e.value.toJson()},
+    'assets': [for (final a in assets) a.toJson()],
+    'assetTypes': [for (final t in customAssetTypes) t.toJson()],
+    'templates': [for (final t in templates) t.toJson()],
+    'accountLinks': [for (final l in accountLinks) l.toJson()],
+    'rules': [for (final r in rules) r.toJson()],
+    'subscriptions': [for (final x in subscriptions) x.toJson()],
   };
+
+  final List<Subscription> subscriptions = [];
+
+  void _readSubscriptions(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    subscriptions
+      ..clear()
+      ..addAll(j.map(Subscription.fromJson).whereType<Subscription>());
+  }
+
+  String newSubscriptionId() => _next('sub');
+
+  void saveSubscription(Subscription x) {
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i < 0) {
+      subscriptions.add(x);
+    } else {
+      subscriptions[i] = x;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  void deleteSubscription(String id) {
+    subscriptions.removeWhere((x) => x.id == id);
+    notifyListeners();
+    _save();
+  }
+
+  /// True while the expense written for [day] still exists.
+  bool subscriptionPaid(Subscription x, DateTime day) {
+    final id = x.paid[payKey(day)];
+    return id != null && entries.any((e) => e.id == id);
+  }
+
+  /// The next payment on or after [today] not yet marked paid; null once ended.
+  DateTime? subscriptionNextDue(Subscription x, DateTime today) =>
+      x.paymentsBetween(today, DateTime(today.year + 2, today.month, today.day)).where((d) => !subscriptionPaid(x, d)).firstOrNull;
+
+  /// Payments due by [today], plus any later ones already marked paid.
+  List<DateTime> subscriptionPastPayments(Subscription x, DateTime today) => [
+    ...x.paymentsBetween(x.firstPayment, today),
+    ...x.paymentsBetween(today.add(const Duration(days: 1)), DateTime(today.year + 1, today.month, today.day)).where((d) => subscriptionPaid(x, d)),
+  ];
+
+  /// Writes [day]'s payment as an expense; a payment still ahead is dated today. Returns the ids for [undoAdd].
+  List<String> paySubscription(Subscription x, DateTime day) {
+    final today = DateTime(now.year, now.month, now.day);
+    final ids = addEntry(
+      kind: EntryKind.expense,
+      amount: x.price,
+      accountId: x.accountId != null && accounts.any((a) => a.id == x.accountId) ? x.accountId! : defaultAccountId(),
+      categoryId: category(x.categoryId) == null ? null : x.categoryId,
+      title: x.name,
+      date: day.isAfter(today) ? now : DateTime(day.year, day.month, day.day, now.hour, now.minute),
+    );
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid, payKey(day): ids.first}));
+    return ids;
+  }
+
+  void undoSubscriptionPayment(Subscription x, DateTime day, List<String> ids) {
+    undoAdd(ids);
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid}..remove(payKey(day))));
+  }
+
+  /// Not ended, cheapest per month last.
+  List<Subscription> activeSubscriptions(DateTime today) => subscriptions.where((x) => !x.isEnded(today)).toList()..sort((a, b) => b.monthlyCost.compareTo(a.monthlyCost));
+
+  /// Renewal reminders for the next 400 days, worded here so Android only posts them.
+  List<Map<String, String>> subscriptionReminders(DateTime today) {
+    String day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final out = <Map<String, String>>[];
+    for (final x in subscriptions.where((x) => x.remind)) {
+      for (final pay in x.paymentsBetween(today, today.add(const Duration(days: 400)))) {
+        final on = DateTime(pay.year, pay.month, pay.day - x.remindDays);
+        final when = switch (x.remindDays) {
+          0 => 'renews today',
+          1 => 'renews tomorrow',
+          7 => 'renews in a week',
+          final n => 'renews in $n days',
+        };
+        final account = accounts.where((a) => a.id == x.accountId).firstOrNull;
+        out.add({
+          'day': day(on),
+          'title': '${x.name} $when',
+          'text': '${hideAmounts ? 'A payment' : money(x.price)}${account == null ? '' : ' from ${account.name}'} on ${DateFormat('EEE d MMM').format(pay)}.',
+        });
+      }
+    }
+    return out;
+  }
+
+  double subscriptionsPerMonth(DateTime today) => activeSubscriptions(today).fold(0, (s, x) => s + x.monthlyCost);
+
+  /// Bank messages the user taught Kasi to read.
+  final List<MessageTemplate> templates = [];
+
+  void _readTemplates(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    templates
+      ..clear()
+      ..addAll(j.map(MessageTemplate.fromJson).whereType<MessageTemplate>());
+  }
+
+  String newTemplateId() => _next('tpl');
+
+  /// Adds or replaces it, then fills in waiting Review items it matches. Returns how many.
+  int saveTemplate(MessageTemplate t) {
+    final i = templates.indexWhere((x) => x.id == t.id);
+    if (i < 0) {
+      templates.add(t);
+    } else {
+      templates[i] = t;
+    }
+    final n = _redoWaiting((d) => t.match(d.text) != null);
+    notifyListeners();
+    _save();
+    return n;
+  }
+
+  /// Reads waiting Review items that [which] picks again, with the current templates, links and rules. Returns how many changed.
+  int _redoWaiting(bool Function(Detection) which) {
+    final redone = <Detection>[];
+    for (var k = 0; k < detections.length; k++) {
+      final d = detections[k];
+      if (d.text.isEmpty || !which(d)) continue;
+      final again = readCaptured(d.id, d.source, '', d.text, d.at);
+      if (again == null) continue;
+      detections[k] = again;
+      redone.add(again);
+    }
+    if (redone.isNotEmpty) {
+      // Inserts ignore rows that exist, so the old ones go first.
+      _queue(() async => db?.save(deleteDetections: [for (final d in redone) d.id]));
+      _queue(() async => db?.save(detections: redone));
+    }
+    return redone.length;
+  }
+
+  /// Card and account numbers tied to accounts.
+  final List<AccountLink> accountLinks = [];
+
+  void _readLinks(Object? raw) {
+    final j = raw is String ? _json(raw) : raw;
+    if (j is! List) return;
+    accountLinks
+      ..clear()
+      ..addAll(j.map(AccountLink.fromJson).whereType<AccountLink>());
+  }
+
+  /// The account whose number is in [text].
+  String? linkedAccount(String text) {
+    for (final l in accountLinks) {
+      if (l.matches(text) && moneyAccounts.any((a) => a.id == l.accountId)) return l.accountId;
+    }
+    return null;
+  }
+
+  List<AccountLink> linksOf(String accountId) => [
+    for (final l in accountLinks)
+      if (l.accountId == accountId) l,
+  ];
+
+  /// Numbers in waiting Review messages that no account has yet.
+  List<String> unlinkedNumbers() => {
+    for (final d in detections)
+      for (final n in maskedNumbers(d.text))
+        if (!accountLinks.any((l) => l.digits == n)) n,
+  }.toList();
+
+  /// Adds or replaces it; returns how many waiting Review items moved account.
+  int saveLink(AccountLink l) {
+    accountLinks
+      ..removeWhere((x) => x.id == l.id || x.digits == l.digits)
+      ..add(l);
+    final n = _redoWaiting((d) => l.matches(d.text));
+    notifyListeners();
+    _save();
+    return n;
+  }
+
+  void deleteLink(String id) {
+    accountLinks.removeWhere((l) => l.id == id);
+    notifyListeners();
+    _save();
+  }
+
+  /// Renames shops and picks categories, first match wins.
+  final List<CaptureRule> rules = [];
+
+  void _readRules(Object? raw) {
+    final j = raw is String ? _json(raw) : raw;
+    if (j is! List) return;
+    rules
+      ..clear()
+      ..addAll(j.map(CaptureRule.fromJson).whereType<CaptureRule>());
+  }
+
+  String newRuleId() => _next('rule');
+  String newLinkId() => _next('link');
+
+  /// Adds or replaces it; returns how many waiting Review items it filled in.
+  int saveRule(CaptureRule r) {
+    final i = rules.indexWhere((x) => x.id == r.id);
+    if (i < 0) {
+      rules.add(r);
+    } else {
+      rules[i] = r;
+    }
+    final n = _redoWaiting((d) => r.matches(d.merchant, d.text));
+    notifyListeners();
+    _save();
+    return n;
+  }
+
+  void deleteRule(String id) {
+    rules.removeWhere((r) => r.id == id);
+    notifyListeners();
+    _save();
+  }
+
+  static Object? _json(String raw) {
+    try {
+      return jsonDecode(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void deleteTemplate(String id) {
+    templates.removeWhere((t) => t.id == id);
+    notifyListeners();
+    _save();
+  }
+
+  /// A Review item filled in by the first template that matches, or by [only].
+  Detection? _fromTemplate(String id, String source, String title, String text, DateTime at, {MessageTemplate? only}) {
+    for (final t in only == null ? templates : [only]) {
+      final m = t.match(text) ?? (title.isEmpty ? null : t.match('$title\n$text'));
+      if (m == null) continue;
+      bool usable(String? id) => id != null && moneyAccounts.any((a) => a.id == id);
+      final account = usable(t.accountId) ? t.accountId! : (linkedAccount('$title\n$text') ?? _likelyAccount());
+      final to = t.isTransfer && usable(t.toAccountId) && t.toAccountId != account ? t.toAccountId : null;
+      final cat = category(t.categoryId);
+      return Detection(
+        id: id,
+        merchant: m.party ?? t.party ?? (to != null ? 'Transfer' : (t.isIncome ? 'Money received' : 'Payment')),
+        amount: m.amount,
+        isIncome: to == null && t.isIncome,
+        source: source,
+        accountId: account,
+        at: at,
+        text: text,
+        suggestedCategoryId: to == null && cat != null && !cat.archived && cat.isIncome == t.isIncome ? cat.id : null,
+        reason: 'From your template "${t.name}"',
+        toAccountId: to,
+      );
+    }
+    return null;
+  }
+
+  final List<Asset> assets = [];
+
+  double get assetsTotal => assets.fold(0, (s, a) => s + a.value);
+
+  void _readAssets(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    assets
+      ..clear()
+      ..addAll(j.map(Asset.fromJson).whereType<Asset>());
+  }
+
+  final List<AssetType> customAssetTypes = [];
+
+  /// Built-in types first, "Other" last.
+  List<AssetType> get assetTypes => [
+    for (final k in AssetKind.values)
+      if (k != AssetKind.other) k.type,
+    ...customAssetTypes,
+    AssetKind.other.type,
+  ];
+
+  /// Unknown ids fall back to "Other".
+  AssetType assetType(String id) => assetTypes.where((t) => t.id == id).firstOrNull ?? AssetKind.other.type;
+
+  void _readAssetTypes(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    customAssetTypes
+      ..clear()
+      ..addAll(j.map(AssetType.fromJson).whereType<AssetType>());
+  }
+
+  /// Returns the type's id.
+  String saveAssetType({String? id, required String label, required String icon, required Hue hue}) {
+    final t = AssetType(id: id ?? _next('atype'), label: label, icon: icon, hue: hue);
+    final i = customAssetTypes.indexWhere((x) => x.id == t.id);
+    if (i < 0) {
+      customAssetTypes.add(t);
+    } else {
+      customAssetTypes[i] = t;
+    }
+    notifyListeners();
+    _save();
+    return t.id;
+  }
+
+  /// Its assets move to "Other".
+  void deleteAssetType(String id) {
+    customAssetTypes.removeWhere((t) => t.id == id);
+    for (var i = 0; i < assets.length; i++) {
+      final a = assets[i];
+      if (a.kind == id) assets[i] = Asset(id: a.id, name: a.name, kind: AssetKind.other.name, value: a.value, updated: a.updated);
+    }
+    notifyListeners();
+    _save();
+  }
+
+  /// Returns the asset's id.
+  String saveAsset({String? id, required String name, required String kind, required double value}) {
+    final a = Asset(id: id ?? _next('asset'), name: name, kind: kind, value: value, updated: DateTime.now());
+    final i = assets.indexWhere((x) => x.id == a.id);
+    if (i < 0) {
+      assets.add(a);
+    } else {
+      assets[i] = a;
+    }
+    notifyListeners();
+    _save();
+    return a.id;
+  }
+
+  void deleteAsset(String id) {
+    assets.removeWhere((a) => a.id == id);
+    notifyListeners();
+    _save();
+  }
 
   void _readReminders(Object? raw) {
     Object? j = raw;
@@ -323,10 +739,20 @@ class KasiStore extends ChangeNotifier {
     if (code is String && currencies.any((c) => c.code == code)) currencyCode = code;
     if (s['use24h'] is bool) use24h = s['use24h'] as bool;
     if (s['weekStart'] is num) weekStart = (s['weekStart'] as num).toInt().clamp(1, 7);
+    if (s['savingsGoal'] is num) savingsGoal = (s['savingsGoal'] as num).toDouble();
+    if (s['essentials'] case final List list) essentialCategories = list.whereType<String>().toSet();
+    if (s['payday'] is num) payday = (s['payday'] as num).toInt().clamp(-1, 31);
+    if (s['safetyBuffer'] is num) safetyBuffer = (s['safetyBuffer'] as num).toDouble();
     if (s['morningCheck'] is bool) morningCheck = s['morningCheck'] as bool;
     if (s.containsKey('checkedOn') && s['checkedOn'] is String?) checkedOn = s['checkedOn'] as String?;
     if (s['wallpaperColors'] is bool) wallpaperColors = s['wallpaperColors'] as bool;
     if (s['reminders'] != null) _readReminders(s['reminders']);
+    if (s['assets'] is List) _readAssets(s['assets']);
+    if (s['assetTypes'] is List) _readAssetTypes(s['assetTypes']);
+    if (s['templates'] is List) _readTemplates(s['templates']);
+    if (s['accountLinks'] is List) _readLinks(s['accountLinks']);
+    if (s['rules'] is List) _readRules(s['rules']);
+    if (s['subscriptions'] is List) _readSubscriptions(s['subscriptions']);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -354,6 +780,11 @@ class KasiStore extends ChangeNotifier {
     await p.setBool('seenSumTip', seenSumTip);
     await p.setBool('wallpaperColors', wallpaperColors);
     await p.setInt('weekStart', weekStart);
+    await p.setDouble('savingsGoal', savingsGoal);
+    await p.setStringList('essentials', essentialCategories.toList());
+    await p.setInt('payday', payday);
+    await p.setDouble('safetyBuffer', safetyBuffer);
+    await p.setBool('appLock', appLock);
     await p.setBool('morningCheck', morningCheck);
     if (checkedOn == null) {
       await p.remove('checkedOn');
@@ -363,6 +794,12 @@ class KasiStore extends ChangeNotifier {
     await p.setString('reminders', jsonEncode({for (final e in reminders.entries) e.key.name: e.value.toJson()}));
     await p.setStringList('mutedApps', mutedApps.toList());
     await p.setStringList('loanPeople', loanPeople);
+    await p.setString('assets', jsonEncode([for (final a in assets) a.toJson()]));
+    await p.setString('assetTypes', jsonEncode([for (final t in customAssetTypes) t.toJson()]));
+    await p.setString('templates', jsonEncode([for (final t in templates) t.toJson()]));
+    await p.setString('accountLinks', jsonEncode([for (final l in accountLinks) l.toJson()]));
+    await p.setString('rules', jsonEncode([for (final r in rules) r.toJson()]));
+    await p.setString('subscriptions', jsonEncode([for (final x in subscriptions) x.toJson()]));
   }
 
   void setThemeMode(ThemeMode m) {
@@ -385,6 +822,22 @@ class KasiStore extends ChangeNotifier {
 
   void setWallpaperColors(bool v) {
     wallpaperColors = v;
+    notifyListeners();
+    _save();
+  }
+
+  void setAppLock(bool on) {
+    appLock = on;
+    notifyListeners();
+    _save();
+  }
+
+  /// Spendable's settings, saved together.
+  void setSpendable({required int payday, required double savingsGoal, required double buffer, required Set<String> essentials}) {
+    this.payday = payday.clamp(-1, 31);
+    this.savingsGoal = savingsGoal < 0 ? 0 : savingsGoal;
+    safetyBuffer = buffer < 0 ? 0 : buffer;
+    essentialCategories = {...essentials};
     notifyListeners();
     _save();
   }
@@ -438,14 +891,17 @@ class KasiStore extends ChangeNotifier {
   final _num = NumberFormat('#,##0.00', 'en_US');
   final _whole = NumberFormat('#,##0', 'en_US');
 
-  String money(double v, {bool sign = false, bool cents = true}) {
-    final body = '${currency.symbol} ${cents ? _num.format(v.abs()) : _whole.format(v.abs())}';
+  String money(double v, {bool sign = false}) {
+    final body = '${currency.symbol} ${_num.format(v.abs())}';
     if (v < 0) return '−$body';
     if (sign && v > 0) return '+$body';
     return body;
   }
 
-  String number(double v, {bool cents = true}) => cents ? _num.format(v) : _whole.format(v);
+  String number(double v) => _num.format(v);
+
+  /// Whole units, for estimates where cents would be false precision.
+  String moneyRound(double v) => '${v < 0 ? '−' : ''}${currency.symbol} ${_whole.format(v.abs().round())}';
 
   String time(DateTime d) => use24h ? DateFormat('HH:mm').format(d) : DateFormat('h:mm a').format(d);
 
@@ -575,7 +1031,10 @@ class KasiStore extends ChangeNotifier {
 
   List<Account> get moneyAccounts => accounts.where((a) => !a.isLoan && !a.archived).toList();
 
-  List<Account> get archivedAccounts => accounts.where((a) => a.archived).toList();
+  /// The line under an account's name: what's due, or what it is.
+  String accountLine(Account a) => dueLine(a) ?? (a.savings && !a.subtitle.toLowerCase().contains('saving') ? 'Savings · ${a.subtitle}' : a.subtitle);
+
+  List<Account> get archivedAccounts => accounts.where((a) => a.archived && !a.isLoan).toList();
 
   String defaultAccountId([int n = 0]) {
     final list = moneyAccounts;
@@ -584,7 +1043,8 @@ class KasiStore extends ChangeNotifier {
 
   double get totalBalance => moneyAccounts.fold(0, (s, a) => s + a.balance);
 
-  double get youHave => accounts.where((a) => a.balance > 0).fold(0, (s, a) => s + a.balance);
+  /// Assets count as something you have.
+  double get youHave => accounts.where((a) => a.balance > 0).fold<double>(0, (s, a) => s + a.balance) + assetsTotal;
   double get youOwe => accounts.where((a) => a.balance < 0).fold(0, (s, a) => s - a.balance);
   double get netWorth => youHave - youOwe;
 
@@ -916,7 +1376,7 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// For credit, [balance] is the amount owed, stored negative.
-  Account addAccount({required String name, required AccountGroup group, required String iconName, required Hue hue, double balance = 0, int? dueDay}) {
+  Account addAccount({required String name, required AccountGroup group, required String iconName, required Hue hue, double balance = 0, int? dueDay, bool savings = false}) {
     final a = Account(
       id: _next('acct'),
       name: name.trim(),
@@ -930,20 +1390,21 @@ class KasiStore extends ChangeNotifier {
       group: group,
       balance: group == AccountGroup.credit ? -balance.abs() : balance,
       dueDay: group == AccountGroup.credit ? dueDay : null,
-    );
+    )..savings = savings && group != AccountGroup.credit;
     accounts.add(a);
     _write();
     notifyListeners();
     return a;
   }
 
-  void updateAccount(String id, {required String name, required String iconName, required Hue hue, int? dueDay}) {
+  void updateAccount(String id, {required String name, required String iconName, required Hue hue, int? dueDay, bool savings = false}) {
     final a = account(id);
     a
       ..name = name.trim()
       ..icon = ms(iconName)
       ..hue = hue
-      ..dueDay = a.group == AccountGroup.credit ? dueDay : null;
+      ..dueDay = a.group == AccountGroup.credit ? dueDay : null
+      ..savings = savings && a.group != AccountGroup.credit;
     _write();
     notifyListeners();
   }
@@ -992,6 +1453,7 @@ class KasiStore extends ChangeNotifier {
     final who = loan.balance > 0 ? 'Owes you' : 'You owe';
     String day(DateTime d) => DateFormat(d.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy').format(d);
     if (loan.dueDate != null) return '$who · due ${day(loan.dueDate!)}';
+    if (loan.note.isNotEmpty) return '$who · ${loan.note}';
     if (loan.lastPaid != null) return '$who · last paid ${day(loan.lastPaid!)}';
     if (loan.since != null) return '$who · since ${day(loan.since!)}';
     return who;
@@ -1043,8 +1505,145 @@ class KasiStore extends ChangeNotifier {
     loan.lastPaid = date ?? DateTime.now();
     loan.subtitle = loanLine(loan);
     final done = loan.balance.abs() < 0.005;
-    if (done) accounts.remove(loan);
-    _write(removedAccounts: [if (done) loan.id]);
+    // A split's expense points at the loan, so a settled one is kept out of sight instead.
+    final used = entries.any((e) => e.accountId == loan.id || e.toAccountId == loan.id);
+    if (done && used) loan.archived = true;
+    if (done && !used) accounts.remove(loan);
+    _write(removedAccounts: [if (done && !used) loan.id]);
+    notifyListeners();
+  }
+
+  /// A person's open loan one way round, made if there isn't one: [toYou] when they owe you.
+  Account _loanWith(String person, {required bool toYou}) {
+    final name = person.trim();
+    final open = accounts.where((a) => a.isLoan && !a.archived && a.name.toLowerCase() == name.toLowerCase() && (toYou ? a.balance > 0 : a.balance < 0)).firstOrNull;
+    if (open != null) return open;
+    final loan = Account(id: _next('loan'), name: name, subtitle: '', icon: ms('person'), hue: toYou ? Hue.green : Hue.pink, group: AccountGroup.loans, balance: 0, isLoan: true)
+      ..since = now;
+    accounts.add(loan);
+    loanPeople
+      ..removeWhere((n) => n.toLowerCase() == name.toLowerCase())
+      ..insert(0, name);
+    if (loanPeople.length > 50) loanPeople.removeRange(50, loanPeople.length);
+    return loan;
+  }
+
+  /// Records a split bill and returns how to undo it.
+  ///
+  /// You paid ([payer] null): only [myShare] is your expense, from [accountId]; each of [others] owes you their
+  /// share, which also leaves [accountId]. Splitting an [entry] or a Review [detection] reuses that payment instead
+  /// of adding another. Someone else paid: your share is an expense you owe them, and no account moves until you
+  /// pay them back.
+  VoidCallback saveSplit({
+    required double myShare,
+    required Map<String, double> others,
+    required String accountId,
+    String? payer,
+    String title = '',
+    String? categoryId,
+    DateTime? date,
+    Entry? entry,
+    Detection? detection,
+  }) {
+    final undo = <VoidCallback>[];
+    if (payer != null) {
+      final loan = _loanWith(payer, toYou: false);
+      final made = loan.balance == 0;
+      final ids = addEntry(kind: EntryKind.expense, amount: myShare, accountId: loan.id, categoryId: categoryId, title: title, date: date);
+      final oldNote = loan.note;
+      loan.note = _splitNote(oldNote, title);
+      loan.subtitle = loanLine(loan);
+      undo.add(() {
+        undoAdd(ids);
+        loan.note = oldNote;
+        if (made && loan.balance.abs() < 0.005) {
+          accounts.remove(loan);
+          _write(removedAccounts: [loan.id]);
+        } else {
+          loan.subtitle = loanLine(loan);
+        }
+      });
+    } else {
+      if (entry != null) {
+        final old = entry;
+        if (myShare > 0) {
+          updateEntry(old.id, kind: old.kind, amount: myShare, accountId: old.accountId, categoryId: old.categoryId, note: old.note, date: old.date, title: old.title);
+          undo.add(
+            () => updateEntry(old.id, kind: old.kind, amount: old.amount, accountId: old.accountId, categoryId: old.categoryId, note: old.note, date: old.date, title: old.title),
+          );
+        } else {
+          deleteEntry(old.id);
+          undo.add(
+            () => addEntry(
+              kind: old.kind,
+              amount: old.amount,
+              accountId: old.accountId,
+              categoryId: old.categoryId,
+              title: old.title,
+              note: old.note,
+              date: old.date,
+              auto: old.auto,
+            ),
+          );
+        }
+      } else if (detection != null) {
+        final ids = myShare > 0 ? acceptDetection(detection, amount: myShare, categoryId: categoryId, accountId: accountId, title: title) : const <String>[];
+        if (myShare <= 0) ignoreDetection(detection);
+        undo.add(() => undoAccept(detection, ids));
+      } else if (myShare > 0) {
+        final ids = addEntry(kind: EntryKind.expense, amount: myShare, accountId: accountId, categoryId: categoryId, title: title, date: date);
+        undo.add(() => undoAdd(ids));
+      }
+      for (final o in others.entries) {
+        if (o.value <= 0) continue;
+        final loan = _loanWith(o.key, toYou: true);
+        final made = loan.balance == 0;
+        final oldNote = loan.note;
+        loan.balance += o.value;
+        account(accountId).balance -= o.value;
+        loan.note = _splitNote(oldNote, title.isEmpty ? (entry?.title ?? detection?.merchant ?? '') : title);
+        loan.subtitle = loanLine(loan);
+        undo.add(() {
+          loan.note = oldNote;
+          loan.balance -= o.value;
+          account(accountId).balance += o.value;
+          if (made && loan.balance.abs() < 0.005) {
+            accounts.remove(loan);
+            _write(removedAccounts: [loan.id]);
+          } else {
+            loan.subtitle = loanLine(loan);
+          }
+        });
+      }
+    }
+    _save();
+    _write();
+    notifyListeners();
+    return () {
+      for (final u in undo.reversed) {
+        u();
+      }
+      _write();
+      notifyListeners();
+    };
+  }
+
+  /// "Dinner split", or the splits a loan came from, newest first, at most two named.
+  static String _splitNote(String old, String title) {
+    final name = title.trim().isEmpty ? 'Split' : '${title.trim()} split';
+    if (old.isEmpty) return name;
+    final parts = old.split(', ').where((p) => !p.startsWith('+')).toList();
+    final more = old.split(', ').where((p) => p.startsWith('+')).map((p) => int.tryParse(p.substring(1).split(' ').first) ?? 0).fold(0, (t, n) => t + n);
+    final all = [name, ...parts];
+    if (all.length <= 2) return all.join(', ');
+    return '${all.take(2).join(', ')}, +${all.length - 2 + more} more';
+  }
+
+  /// A Review payment that is someone settling up, or you paying someone back: moves the loan, not income or spending.
+  void settleWithDetection(Detection d, String loanId) {
+    repayLoan(loanId, d.amount, accountId: d.accountId, date: d.at);
+    detections.remove(d);
+    _queue(() async => db?.save(deleteDetections: [d.id]));
     notifyListeners();
   }
 
@@ -1091,27 +1690,14 @@ class KasiStore extends ChangeNotifier {
       final id = n['id'] as String;
       if (detections.any((d) => d.id == id) || added.any((d) => d.id == id)) continue;
       if (mutedApps.contains(n['app'])) continue;
-      final title = (n['title'] as String?) ?? '', text = (n['text'] as String?) ?? '';
-      final notice = readNotice(title, text);
-      if (notice == null) continue;
-      final at = DateTime.fromMillisecondsSinceEpoch(n['time'] as int);
-      final merchant = notice.party ?? (notice.isIncome ? 'Money received' : 'Payment');
-      final learned = notice.party != null && entries.any((e) => e.title.toLowerCase() == notice.party!.toLowerCase() && e.categoryId != null);
-      final cat = suggestCategoryForBill(notice.party, [text], income: notice.isIncome);
-      added.add(
-        Detection(
-          id: id,
-          merchant: merchant,
-          amount: notice.amount,
-          isIncome: notice.isIncome,
-          source: (n['app'] as String?) ?? 'Notification',
-          accountId: _likelyAccount(),
-          at: at,
-          text: text,
-          suggestedCategoryId: cat,
-          reason: cat == null ? null : (learned ? 'You chose this for this shop before' : 'From the words in the message'),
-        ),
+      final d = readCaptured(
+        id,
+        (n['app'] as String?) ?? 'Notification',
+        (n['title'] as String?) ?? '',
+        (n['text'] as String?) ?? '',
+        DateTime.fromMillisecondsSinceEpoch(n['time'] as int),
       );
+      if (d != null) added.add(d);
     }
     if (added.isEmpty) return 0;
     detections
@@ -1121,6 +1707,56 @@ class KasiStore extends ChangeNotifier {
     notifyListeners();
     return added.length;
   }
+
+  /// What Review would get from a captured message: a template's reading first, then the usual one. Null when ignored.
+  Detection? readCaptured(String id, String app, String title, String text, DateTime at) {
+    final d = _fromTemplate(id, app, title, text, at) ?? _usualReading(id, app, title, text, at);
+    return d == null ? null : _applyRules(d, fromTemplate: d.reason?.startsWith('From your template') ?? false);
+  }
+
+  Detection? _usualReading(String id, String app, String title, String text, DateTime at) {
+    final notice = readNotice(title, text);
+    if (notice == null) return null;
+    final learned = notice.party != null && entries.any((e) => e.title.toLowerCase() == notice.party!.toLowerCase() && e.categoryId != null);
+    final cat = suggestCategoryForBill(notice.party, [text], income: notice.isIncome);
+    return Detection(
+      id: id,
+      merchant: notice.party ?? (notice.isIncome ? 'Money received' : 'Payment'),
+      amount: notice.amount,
+      isIncome: notice.isIncome,
+      source: app,
+      accountId: linkedAccount('$title\n$text') ?? _likelyAccount(),
+      at: at,
+      text: text,
+      suggestedCategoryId: cat,
+      reason: cat == null ? null : (learned ? 'You chose this for this shop before' : 'From the words in the message'),
+    );
+  }
+
+  /// The first matching rule renames the shop and, unless a template chose one, sets the category.
+  Detection _applyRules(Detection d, {required bool fromTemplate}) {
+    if (d.toAccountId != null) return d;
+    final r = rules.where((r) => r.matches(d.merchant, d.text)).firstOrNull;
+    if (r == null) return d;
+    final cat = category(r.categoryId);
+    final useCat = cat != null && !cat.archived && cat.isIncome == d.isIncome && !(fromTemplate && d.suggestedCategoryId != null);
+    final name = (r.rename ?? '').trim();
+    return Detection(
+      id: d.id,
+      merchant: name.isEmpty ? d.merchant : name,
+      amount: d.amount,
+      isIncome: d.isIncome,
+      source: d.source,
+      accountId: d.accountId,
+      at: d.at,
+      text: d.text,
+      suggestedCategoryId: useCat ? cat.id : d.suggestedCategoryId,
+      reason: useCat ? 'From your rule for "${r.contains}"' : d.reason,
+    );
+  }
+
+  /// The first template that reads [text].
+  MessageTemplate? templateFor(String title, String text) => templates.where((t) => t.match(text) != null || (title.isNotEmpty && t.match('$title\n$text') != null)).firstOrNull;
 
   String _likelyAccount() => moneyAccounts.where((a) => a.group == AccountGroup.bank).firstOrNull?.id ?? defaultAccountId();
 
@@ -1134,7 +1770,7 @@ class KasiStore extends ChangeNotifier {
     currencyCode = 'LKR';
     accounts.addAll([
       Account(id: 'main', name: 'Main bank', subtitle: 'Auto-capture on · ••4821', icon: ms('account_balance'), hue: Hue.blue, group: AccountGroup.bank, balance: 184500),
-      Account(id: 'savings', name: 'Savings', subtitle: 'Savings account', icon: ms('savings'), hue: Hue.teal, group: AccountGroup.bank, balance: 62340.5),
+      Account(id: 'savings', name: 'Savings', subtitle: 'Savings account', icon: ms('savings'), hue: Hue.teal, group: AccountGroup.bank, balance: 62340.5)..savings = true,
       Account(id: 'cash', name: 'Cash', subtitle: 'In your pocket', icon: ms('payments'), hue: Hue.gray, group: AccountGroup.cash, balance: 8200),
       Account(id: 'wallet', name: 'Mobile wallet', subtitle: 'Auto-capture on', icon: ms('contactless'), hue: Hue.orange, group: AccountGroup.cash, balance: 3150),
       Account(id: 'card', name: 'Credit card', subtitle: 'Credit card', dueDay: 15, icon: ms('credit_card'), hue: Hue.purple, group: AccountGroup.credit, balance: -23450),

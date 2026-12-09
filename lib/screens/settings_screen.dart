@@ -108,11 +108,13 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             if (!isBrowser && store.mutedApps.isNotEmpty) ...[const SizedBox(height: 10), const _MutedAppsCard()],
+            if (!isBrowser) ...[const SizedBox(height: 18), const SectionLabel('Bill scanning'), const SizedBox(height: 10), const BillScanTile()],
             const SizedBox(height: 18),
             const SectionLabel('Reminders'),
             const SizedBox(height: 10),
             const _RemindersCard(),
             const SizedBox(height: 18),
+            if (!isBrowser) ...[const SectionLabel('Privacy'), const SizedBox(height: 10), const AppLockTile(), const SizedBox(height: 18)],
             const SectionLabel('Your data'),
             const SizedBox(height: 10),
             const YourDataSection(),
@@ -297,25 +299,27 @@ class _RemindersCard extends StatelessWidget {
               note: k.note,
               value: store.reminders[k]!.on,
               onChanged: (v) => setReminderOn(context, k, v),
-              trailing: Semantics(
-                button: true,
-                label: '${k.label} time',
-                child: Material(
-                  color: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: c.border, width: 1.5),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => pickReminderTime(context, k),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      child: Text(reminderTime(store, store.reminders[k]!), style: ts(14, 700, store.reminders[k]!.on ? c.text : c.muted)),
+              trailing: !k.timed
+                  ? null
+                  : Semantics(
+                      button: true,
+                      label: '${k.label} time',
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: c.border, width: 1.5),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => pickReminderTime(context, k),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            child: Text(reminderTime(store, store.reminders[k]!), style: ts(14, 700, store.reminders[k]!.on ? c.text : c.muted)),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ],
         ],
@@ -405,7 +409,7 @@ class _ThemeOption extends StatelessWidget {
 const aboutKasi =
     'Kasi is a free, open-source, local-first personal finance app designed to help you track, organize, and understand your finances while keeping your financial data on your device.';
 const authorName = 'Sameera Madushan';
-const authorUrl = 'https://github.com/sameeramperera';
+const authorUrl = 'https://sameeramperera.me';
 const githubUrl = 'https://github.com/sameeramperera/Kasi';
 
 void openLink(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
