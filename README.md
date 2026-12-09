@@ -22,46 +22,41 @@ Kasi is a free, open-source, local-first personal finance app designed to help y
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/home-light.png">
-    <img src="docs/screens/home-dark.png" width="30%" alt="Home: total balance, money in and out this month, accounts and today's entries">
+    <img src="docs/screens/home-dark.png" width="23%" alt="Home: total balance, money in and out this month, accounts and today's entries">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/add-light.png">
-    <img src="docs/screens/add-dark.png" width="30%" alt="The + button open: Add expense, Add income or Transfer">
+    <img src="docs/screens/add-dark.png" width="23%" alt="The + button open: Add expense, Add income or Transfer">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/new-entry-light.png">
-    <img src="docs/screens/new-entry-dark.png" width="30%" alt="New entry: Expense, Income or Transfer, who it was paid to, the amount on the keypad and the category">
+    <img src="docs/screens/new-entry-dark.png" width="23%" alt="New entry: Expense, Income or Transfer, who it was paid to, the amount on the keypad and the category">
   </picture>
-  <br>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/menu-light.png">
-    <img src="docs/screens/menu-dark.png" width="30%" alt="Menu: Accounts, Assets, Subscriptions, Quick split, Smart capture and Settings">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="docs/screens/review-light.png">
-    <img src="docs/screens/review-dark.png" width="30%" alt="Review: a payment found in a bank notification, with its suggested category, waiting to be added">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="docs/screens/analytics-light.png">
-    <img src="docs/screens/analytics-dark.png" width="30%" alt="Analytics: spent and saved this month, your accounts, where the money went by category, and the last six months">
+    <img src="docs/screens/menu-dark.png" width="23%" alt="Menu: Accounts, Assets, Subscriptions, Quick split, Smart capture and Settings">
   </picture>
   <br>
   <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/screens/analytics-light.png">
+    <img src="docs/screens/analytics-dark.png" width="23%" alt="Analytics: spent and saved this month, your accounts, where the money went by category, and the last six months">
+  </picture>
+  <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/accounts-light.png">
-    <img src="docs/screens/accounts-dark.png" width="30%" alt="Accounts: net worth split into cash and assets, what you have and what you owe, and every account">
+    <img src="docs/screens/accounts-dark.png" width="23%" alt="Accounts: net worth split into cash and assets, what you have and what you owe, and every account">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/subscriptions-light.png">
-    <img src="docs/screens/subscriptions-dark.png" width="30%" alt="Subscriptions: what they cost a month, a bubble per service with its logo and price, and the next payment">
+    <img src="docs/screens/subscriptions-dark.png" width="23%" alt="Subscriptions: what they cost a month, a bubble per service with its logo and price, and the next payment">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/screens/history-light.png">
-    <img src="docs/screens/history-dark.png" width="30%" alt="History: every entry by month and day with totals, search and filters">
+    <img src="docs/screens/history-dark.png" width="23%" alt="History: every entry by month and day with totals, search and filters">
   </picture>
 </p>
 
 <details>
-<summary><b>Show the desktop screenshots</b></summary>
+<summary><b>Desktop screenshots</b></summary>
 
 <br>
 
