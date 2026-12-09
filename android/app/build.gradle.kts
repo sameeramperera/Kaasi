@@ -50,6 +50,12 @@ android {
         }
     }
 
+    // No encrypted dependency list for Google: F-Droid and IzzyOnDroid reject it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")

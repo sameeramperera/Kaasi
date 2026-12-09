@@ -1,0 +1,6 @@
+* Subscriptions, Quick split, assets and App lock
+* Smart capture: templates, linked accounts and rules
+* Spendable, Spending fingerprint and savings accounts
+* Bill scanning now uses open-source PaddleOCR, on your phone
+* In-app notifications and a review reminder
+* Amounts shown with cents everywhere
