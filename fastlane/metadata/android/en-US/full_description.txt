@@ -1,0 +1,18 @@
+<p>Kasi is a free, open-source, local-first personal finance app. It works without sign-up or a bank login, and your data stays on your phone.</p>
+
+<ul>
+<li><b>Quick entries:</b> add expenses, income and transfers in seconds, even from a home-screen widget.</li>
+<li><b>Smart capture:</b> Kasi picks up payments from your bank's notifications for you to review.</li>
+<li><b>Scan a bill:</b> fill in the amount, date and shop from a photo of the bill, read on your phone.</li>
+<li><b>All your accounts:</b> banks, cash, cards, loans and assets, adding up to your net worth.</li>
+<li><b>Subscriptions:</b> see what renews, when, and what it costs each month.</li>
+<li><b>Quick split:</b> split a bill with friends and keep track of who owes whom.</li>
+<li><b>Stay on track:</b> gentle reminders, and a daily check of your balances.</li>
+<li><b>Understand your money:</b> see where it goes, and how much you can still spend until payday.</li>
+<li><b>Find anything:</b> search and filter your whole history.</li>
+<li><b>Make it yours:</b> your own categories, icons and colours, in any currency, light or dark.</li>
+<li><b>Use it on desktop:</b> open Kasi in a browser on the same Wi-Fi as your phone.</li>
+<li><b>Own your data:</b> backups, CSV export and an optional fingerprint lock.</li>
+</ul>
+
+<p>Bill scanning is optional. When you turn it on, Kasi downloads the PaddleOCR PP-OCRv6 models (Apache 2.0, 31 MB) once from PaddlePaddle's Hugging Face page and checks them against known checksums. Your bills are read on your phone and never uploaded. Scanning needs a 64-bit phone with Android 8 or later.</p>
