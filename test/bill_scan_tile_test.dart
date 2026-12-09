@@ -26,6 +26,6 @@ void main() {
 
     OcrModels.state.value = OcrState.ready;
     await t.pump();
-    expect((find.text('Turn off').evaluate().length, find.textContaining('+ menu').evaluate().length), (1, 1));
+    expect((find.text('Turn off').evaluate().length, find.text('On').evaluate().length), (1, 1));
   });
 }
