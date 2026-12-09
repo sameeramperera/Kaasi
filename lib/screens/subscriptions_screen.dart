@@ -226,22 +226,24 @@ class _ServiceGridState extends State<_ServiceGrid> {
   }
 }
 
-/// Writes this month's payment as an expense, or shows it was.
+/// Writes this month's payment as an expense, or shows it was. One not due yet can be paid early.
 class PayButton extends StatelessWidget {
   const PayButton({super.key, required this.sub, required this.day});
   final Subscription sub;
   final DateTime day;
 
-  /// Offered this many days before a payment.
+  /// Within this many days of a payment it is due, not early.
   static const soonDays = 3;
 
-  /// The payment to offer: one this month that is due or due soon, the first not yet written first; null when none.
+  /// The payment to offer: one this month, the first not yet written first; null when none.
   static DateTime? dayFor(KasiStore store, Subscription sub, DateTime today) {
-    final days = sub.paymentsInMonth(today).where((d) => isDueSoon(d, today)).toList();
+    final days = sub.paymentsInMonth(today);
     return days.where((d) => !store.subscriptionPaid(sub, d)).firstOrNull ?? days.lastOrNull;
   }
 
-  static bool isDueSoon(DateTime day, DateTime today) => day.year == today.year && day.month == today.month && day.difference(today).inDays <= soonDays;
+  static bool isThisMonth(DateTime day, DateTime today) => day.year == today.year && day.month == today.month;
+
+  static bool isDueSoon(DateTime day, DateTime today) => day.difference(today).inDays <= soonDays;
 
   @override
   Widget build(BuildContext context) {
@@ -249,6 +251,7 @@ class PayButton extends StatelessWidget {
     final c = context.c;
     final done = store.subscriptionPaid(sub, day);
     final month = DateFormat('MMM').format(day);
+    final early = !done && !isDueSoon(day, _today());
     return Semantics(
       button: !done,
       child: Material(
@@ -260,17 +263,26 @@ class PayButton extends StatelessWidget {
               ? null
               : () {
                   final ids = store.paySubscription(sub, day);
-                  showToast(context, '${sub.name} marked paid and added to $month expenses.', onUndo: () => store.undoSubscriptionPayment(sub, day, ids));
+                  showToast(
+                    context,
+                    early ? '${sub.name} paid early and added to today\'s expenses.' : '${sub.name} marked paid and added to $month expenses.',
+                    onUndo: () => store.undoSubscriptionPayment(sub, day, ids),
+                  );
                 },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(ms(done ? 'check' : 'add'), size: 16, color: done ? c.pos : c.link),
+                AppIcon(ms(done ? 'check' : (early ? 'schedule' : 'add')), size: 16, color: done ? c.pos : c.link),
                 const SizedBox(width: 4),
                 Flexible(
-                  child: Text(done ? '$month paid' : 'Mark $month as paid', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 700, done ? c.pos : c.link)),
+                  child: Text(
+                    done ? '$month paid' : (early ? 'Pay early' : 'Mark $month as paid'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(12, 700, done ? c.pos : c.link),
+                  ),
                 ),
               ],
             ),
@@ -417,7 +429,7 @@ class SubRow extends StatelessWidget {
     final next = day ?? sub.nextPayment(today);
     final soon = next != null && next.difference(today).inDays <= 2;
     // Calendar rows pay their own day; list rows this month's.
-    final payDay = day != null ? (PayButton.isDueSoon(day!, today) ? day : null) : PayButton.dayFor(store, sub, today);
+    final payDay = day != null ? (PayButton.isThisMonth(day!, today) ? day : null) : PayButton.dayFor(store, sub, today);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -487,7 +499,7 @@ class _BubblesView extends StatelessWidget {
     final subs = store.activeSubscriptions(today);
     if (subs.isEmpty) return const SizedBox.shrink();
     final next = [for (final x in subs) (x, store.subscriptionNextDue(x, today))].where((p) => p.$2 != null).toList()..sort((a, b) => a.$2!.compareTo(b.$2!));
-    final nextPay = next.isNotEmpty && PayButton.isDueSoon(next.first.$2!, today) ? next.first.$2 : null;
+    final nextPay = next.isNotEmpty && PayButton.isThisMonth(next.first.$2!, today) ? next.first.$2 : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
