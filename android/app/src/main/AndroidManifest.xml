@@ -10,6 +10,8 @@
     <!-- App lock: the fingerprint or screen lock, when turned on in Settings. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Auto backup at the time chosen; Android 13+ asks the person first, otherwise it may be up to an hour late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- The count on the app icon, on Honor and Huawei launchers. -->
     <uses-permission android:name="com.hihonor.android.launcher.permission.CHANGE_BADGE" />
     <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" />
@@ -61,12 +63,14 @@
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
+        <receiver android:name=".BackupAlarm" android:exported="false" />
         <receiver android:name=".ReminderRestore" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
         <receiver android:name=".QuickAddWidget" android:exported="false" android:label="Kasi quick add">

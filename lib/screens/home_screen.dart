@@ -8,7 +8,7 @@ import '../data/models.dart';
 import '../theme/kasi_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/morning_check.dart';
-import 'accounts_screen.dart' show showAddAccountSheet, showFixBalanceSheet;
+import 'accounts_screen.dart' show showFixBalanceSheet;
 import 'add_entry_screen.dart';
 import 'entry_view.dart';
 import 'history_screen.dart';
@@ -176,10 +176,9 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-/// Accounts two to a page; [showAdd] ends it with a card to add one.
+/// Accounts two to a page.
 class AccountsRow extends StatefulWidget {
-  const AccountsRow({super.key, this.showAdd = true});
-  final bool showAdd;
+  const AccountsRow({super.key});
 
   @override
   State<AccountsRow> createState() => _AccountsRowState();
@@ -199,7 +198,7 @@ class _AccountsRowState extends State<AccountsRow> {
   Widget build(BuildContext context) {
     final store = context.watch<KasiStore>();
     final c = context.c;
-    final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a), if (widget.showAdd) const _AddAccountCard()];
+    final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a)];
     final pages = (items.length / 2).ceil();
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -266,36 +265,6 @@ class _AccountCard extends StatelessWidget {
             child: Text(store.hideAmounts ? '••••' : store.money(account.balance), style: ts(16, 700, c.text), maxLines: 1),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AddAccountCard extends StatelessWidget {
-  const _AddAccountCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Material(
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: c.muted.withValues(alpha: 0.35), width: 1.5),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => showAddAccountSheet(context),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(ms('add'), size: 20, color: c.muted),
-              const SizedBox(height: 6),
-              Text('Add', style: ts(13, 600, c.muted)),
-            ],
-          ),
-        ),
       ),
     );
   }

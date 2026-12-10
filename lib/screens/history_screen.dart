@@ -762,8 +762,8 @@ class _OptionChip extends StatelessWidget {
       child: Opacity(
         opacity: o.count == 0 && !selected ? 0.5 : 1,
         child: Material(
-          color: selected ? c.accent : c.surface2,
-          shape: const StadiumBorder(),
+          color: selected ? c.accent : c.surface,
+          shape: chipShape(c, selected),
           child: InkWell(
             customBorder: const StadiumBorder(),
             onTap: onTap,
@@ -801,8 +801,8 @@ class _PeriodTile extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? c.accent : c.surface2,
-        borderRadius: BorderRadius.circular(16),
+        color: selected ? c.accent : c.surface,
+        shape: chipShape(c, selected, radius: 16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,

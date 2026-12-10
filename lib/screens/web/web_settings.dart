@@ -407,7 +407,13 @@ class _YourDataCardState extends State<_YourDataCard> {
           const SizedBox(height: 6),
           line(
             'Auto backup',
-            s == null ? 'Asking the phone…' : [where, backupLine(store, s)].where((x) => x.isNotEmpty).join(' · '),
+            s == null
+                ? 'Asking the phone…'
+                : [
+                    where,
+                    backupLine(store, s),
+                    if (s.on && !s.exact) 'May run up to an hour late: allow exact time in the phone\'s Settings › Your data',
+                  ].where((x) => x.isNotEmpty).join(' · '),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [

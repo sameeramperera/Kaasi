@@ -103,7 +103,7 @@ phone. With Kasi, you can:
 - **Smart capture:** Kasi picks up payments from your bank's notifications for you to review.
 - **Scan a bill:** Fill in the amount, date and shop from a photo of the bill.
 - **All your accounts:** Banks, cash, cards, loans and assets, adding up to your net worth.
-- **Subscriptions:** See what renews, when, and what it costs each month; mark it paid, or pay early.
+- **Subscriptions:** See what renews, when, and what it costs each month, with what is paid and still to pay this month; mark it paid, or pay early.
 - **Quick split:** Split a bill with friends and keep track of who owes whom.
 - **Stay on track:** Gentle reminders, and a daily check of your balances.
 - **Understand your money:** See where it goes, and how much you can still spend until payday.
@@ -154,11 +154,12 @@ Kasi has **no account, no cloud and no tracking**. Everything stays on your phon
 <table>
 <tr><td><code>INTERNET</code></td><td>For the browser version over your Wi-Fi, and to download the bill-scanning reader once when you turn it on. Kasi sends none of your data anywhere.</td></tr>
 <tr><td><code>BIND_NOTIFICATION_LISTENER_SERVICE</code></td><td>Lets Android hand Kasi new notifications for Smart capture, once you allow notification access.</td></tr>
-<tr><td><code>FOREGROUND_SERVICE</code>, <code>WAKE_LOCK</code></td><td>Used by Android's WorkManager so the daily backup can finish.</td></tr>
+<tr><td><code>FOREGROUND_SERVICE</code>, <code>WAKE_LOCK</code></td><td>Added by Android's WorkManager library, which Kasi keeps only to clear the daily backup job older versions set.</td></tr>
+<tr><td><code>SCHEDULE_EXACT_ALARM</code></td><td>So the daily backup runs at the time you choose. On Android 13 and later you allow it in Settings › Your data; without it, Android may back up up to an hour late.</td></tr>
 <tr><td><code>POST_NOTIFICATIONS</code></td><td>For the reminders you turn on. Kasi asks when you turn the first one on, or when the first payment arrives for review.</td></tr>
 <tr><td><code>USE_BIOMETRIC</code></td><td>For App lock, if you turn it on in Settings: your fingerprint or screen lock opens Kasi.</td></tr>
 <tr><td><code>CHANGE_BADGE</code> (Honor and Huawei)</td><td>To show how many payments wait for review on the app icon, on launchers that need it.</td></tr>
-<tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To schedule the daily backup and the reminders again after the phone restarts.</td></tr>
+<tr><td><code>RECEIVE_BOOT_COMPLETED</code></td><td>To set the daily backup and the reminders again after the phone restarts.</td></tr>
 </table>
 
 </details>

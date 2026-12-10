@@ -1,0 +1,3 @@
+* Auto backup now runs at the time you chose, not hours later
+* Subscriptions show what is paid and still to pay this month
+* Clearer category and account choices, and bigger icons in subscription bubbles

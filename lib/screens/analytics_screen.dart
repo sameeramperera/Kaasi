@@ -140,7 +140,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          const AccountsRow(showAdd: false),
+          const AccountsRow(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: KasiCard(

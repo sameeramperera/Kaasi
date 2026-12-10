@@ -342,6 +342,7 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
     final today = _today();
     final active = store.activeSubscriptions(today);
     final perMonth = store.subscriptionsPerMonth(today);
+    final month = store.subscriptionsThisMonth(today);
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
     if (store.subscriptions.isEmpty) return const SubsEmpty();
     return Column(
@@ -349,24 +350,43 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
       children: [
         KasiCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Per month', style: ts(13, 600, c.muted)),
-                    const SizedBox(height: 4),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(amt(perMonth), maxLines: 1, style: ts(28, 800, c.text, spacing: -0.8)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Per month', style: ts(13, 600, c.muted)),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(amt(perMonth), maxLines: 1, style: ts(28, 800, c.text, spacing: -0.8)),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('${active.length} active', style: ts(13, 600, c.muted)),
+                ],
               ),
-              const SizedBox(width: 12),
-              Text('${active.length} active', style: ts(13, 600, c.muted)),
+              const SizedBox(height: 14),
+              Container(height: 1, color: c.border),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MonthPart(label: 'Paid in ${DateFormat('MMMM').format(today)}', value: amt(month.paid), color: c.pos),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _MonthPart(label: 'Still to pay', value: amt(month.pending), color: month.pending > 0 ? c.warn : c.muted),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -382,6 +402,30 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
           SubsView.calendar => const _CalendarView(),
           SubsView.analytics => const SubscriptionAnalytics(),
         },
+      ],
+    );
+  }
+}
+
+class _MonthPart extends StatelessWidget {
+  const _MonthPart({required this.label, required this.value, required this.color});
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 600, c.muted)),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, maxLines: 1, style: ts(17, 800, color)),
+        ),
       ],
     );
   }
@@ -758,7 +802,7 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-/// The logo on a round plate in the middle of a bubble.
+/// The middle of a bubble: a brand logo on a round plate, or the subscription's own icon.
 class _Disc extends StatelessWidget {
   const _Disc({required this.sub, required this.size});
   final Subscription sub;
@@ -768,7 +812,12 @@ class _Disc extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final svc = subService(sub.service);
-    if (svc == null) return SubIcon(sub, size: size);
+    if (svc == null) {
+      // No plate: the photo alone, and a bigger icon or emoji.
+      final icon = ms(sub.icon);
+      if (icon.startsWith(imageIcon)) return ClipOval(child: IconPicture(icon, size: size));
+      return AppIcon(icon, size: size * 0.85, color: c.swatch(sub.hue).fg);
+    }
     // White plate with the logo in its colour on dark; the brand's own plate on light.
     if (!c.isDark) return BrandTile(svc, size: size);
     final ink = svc.lightBg ? const Color(0xFF111111) : svc.color;

@@ -269,12 +269,13 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Alarms are lost on restart and when the clock changes. */
+/** Alarms are lost on restart and when the clock changes; set again when exact alarms are allowed. */
 class ReminderRestore : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val done = goAsync()
         Thread {
             try {
+                BackupKit.schedule(context.applicationContext)
                 Reminders.scheduleAll(context.applicationContext, restart = true)
             } finally {
                 done.finish()

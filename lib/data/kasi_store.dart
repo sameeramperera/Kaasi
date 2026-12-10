@@ -450,6 +450,21 @@ class KasiStore extends ChangeNotifier {
 
   double subscriptionsPerMonth(DateTime today) => activeSubscriptions(today).fold(0, (s, x) => s + x.monthlyCost);
 
+  /// What falls due in [today]'s month: marked paid (early ones too), and still to pay.
+  ({double paid, double pending}) subscriptionsThisMonth(DateTime today) {
+    var paid = 0.0, pending = 0.0;
+    for (final x in subscriptions) {
+      for (final d in x.paymentsInMonth(today)) {
+        if (subscriptionPaid(x, d)) {
+          paid += x.price;
+        } else {
+          pending += x.price;
+        }
+      }
+    }
+    return (paid: paid, pending: pending);
+  }
+
   /// Bank messages the user taught Kasi to read.
   final List<MessageTemplate> templates = [];
 
