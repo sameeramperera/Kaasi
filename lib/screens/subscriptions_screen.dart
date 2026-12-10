@@ -802,7 +802,7 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-/// The logo on a round plate in the middle of a bubble.
+/// The middle of a bubble: a brand logo on a round plate, or the subscription's own icon.
 class _Disc extends StatelessWidget {
   const _Disc({required this.sub, required this.size});
   final Subscription sub;
@@ -812,7 +812,12 @@ class _Disc extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final svc = subService(sub.service);
-    if (svc == null) return SubIcon(sub, size: size);
+    if (svc == null) {
+      // No plate: the photo alone, and a bigger icon or emoji.
+      final icon = ms(sub.icon);
+      if (icon.startsWith(imageIcon)) return ClipOval(child: IconPicture(icon, size: size));
+      return AppIcon(icon, size: size * 0.85, color: c.swatch(sub.hue).fg);
+    }
     // White plate with the logo in its colour on dark; the brand's own plate on light.
     if (!c.isDark) return BrandTile(svc, size: size);
     final ink = svc.lightBg ? const Color(0xFF111111) : svc.color;
