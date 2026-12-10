@@ -1,10 +1,10 @@
 import 'package:intl/intl.dart';
 
-import 'kasi_store.dart';
+import 'kaasi_store.dart';
 import 'models.dart';
 
 /// Entries as CSV, oldest first, money out negative.
-String entriesCsv(KasiStore store, List<Entry> list) {
+String entriesCsv(KaasiStore store, List<Entry> list) {
   String q(String s) => '"${s.replaceAll('"', '""')}"';
   String acct(String? id) => store.accounts.where((a) => a.id == id).firstOrNull?.name ?? '';
   String cat(String? id) {

@@ -1,4 +1,4 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.app.Notification
 import android.content.Context
@@ -7,7 +7,7 @@ import android.service.notification.StatusBarNotification
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Keeps notifications with an amount next to a currency until Kasi opens; ignores the rest. */
+/** Keeps notifications with an amount next to a currency until Kaasi opens; ignores the rest. */
 class MoneyNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
@@ -38,7 +38,7 @@ class MoneyNotificationListener : NotificationListenerService() {
 }
 
 object CaptureQueue {
-    private const val PREFS = "kasi_captures"
+    private const val PREFS = "kaasi_captures"
     private const val KEY = "items"
     private const val MAX = 200
 

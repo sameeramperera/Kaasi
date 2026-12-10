@@ -4,9 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../entry_view.dart';
@@ -528,7 +528,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final e = entry;
     final cat = store.category(e.categoryId);
@@ -607,7 +607,7 @@ class FlowChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final (inColor, outColor) = flowColors(context);
     final top = _niceTop(months.fold<double>(0, (m, x) => math.max(m, math.max(x.$2, x.$3))));
     String tick(double v) => v >= 1000000 ? '${plainAmount(v / 1000000, decimals: 1)}M' : (v >= 1000 ? '${plainAmount(v / 1000, decimals: 1)}k' : plainAmount(v, decimals: 1));
@@ -739,7 +739,7 @@ class FlowLegend extends StatelessWidget {
   }
 }
 
-List<(String, double, double)> monthsUpTo(KasiStore store, DateTime end, {int count = 6}) => [
+List<(String, double, double)> monthsUpTo(KaasiStore store, DateTime end, {int count = 6}) => [
   for (var i = count - 1; i >= 0; i--)
     () {
       final m = DateTime(end.year, end.month - i);

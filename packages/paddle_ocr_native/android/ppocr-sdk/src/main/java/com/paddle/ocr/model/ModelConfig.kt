@@ -23,7 +23,7 @@ data class ModelConfig(
     companion object {
         fun parse(context: Context, assetPath: String): ModelConfig {
             val content = try {
-                // Kasi: models are downloaded, so an absolute path is a file.
+                // Kaasi: models are downloaded, so an absolute path is a file.
                 if (assetPath.startsWith("/")) java.io.File(assetPath).readText()
                 else context.assets.open(assetPath).bufferedReader().use { it.readText() }
             } catch (t: Throwable) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+ draws its own splash: the dark Kasi logo on the app's
+    <!-- Android 12+ draws its own splash: the dark Kaasi logo on the app's
          dark background, in light and dark mode alike, and the tagline under it. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show immutable;
 
-/// The end of a card or account number in bank messages, tied to a Kasi account.
+/// The end of a card or account number in bank messages, tied to a Kaasi account.
 @immutable
 class AccountLink {
   const AccountLink({required this.id, required this.digits, required this.accountId});

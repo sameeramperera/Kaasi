@@ -11,7 +11,7 @@ val keyProps = Properties().apply {
 }
 
 android {
-    namespace = "app.kasi.kasi"
+    namespace = "app.kaasi.kaasi"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.kasi.kasi"
+        applicationId = "app.kaasi.kaasi"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -72,8 +72,4 @@ kotlin {
 
 flutter {
     source = "../.."
-}
-
-dependencies {
-    implementation("androidx.work:work-runtime-ktx:2.10.1")
 }

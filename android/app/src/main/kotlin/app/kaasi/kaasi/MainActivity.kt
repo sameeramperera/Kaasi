@@ -1,4 +1,4 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.Manifest
 import android.app.Activity
@@ -67,9 +67,9 @@ class MainActivity : FlutterFragmentActivity() {
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
         io.execute { Reminders.scheduleAll(this) }  // Reads the database.
         live = this
-        window.decorView.post { QuickAddActivity.warm(this) }  // After Kasi's first frame.
+        window.decorView.post { QuickAddActivity.warm(this) }  // After Kaasi's first frame.
         // Wallpaper colours, reminders and launches.
-        system = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/system").apply {
+        system = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kaasi/system").apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
                     "takeLaunch" -> {
@@ -94,11 +94,11 @@ class MainActivity : FlutterFragmentActivity() {
                         Reminders.reviewChanged(this@MainActivity)
                         runOnUiThread { result.success(null) }
                     }
-                    // The fingerprint prompt needs an AppCompat theme before Android 9, which Kasi doesn't use.
+                    // The fingerprint prompt needs an AppCompat theme before Android 9, which Kaasi doesn't use.
                     "canLock" -> result.success(Build.VERSION.SDK_INT >= 28)
                     "shareImage" -> {
                         val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
-                        val file = java.io.File(dir, call.argument<String>("name") ?: "kasi.png")
+                        val file = java.io.File(dir, call.argument<String>("name") ?: "kaasi.png")
                         file.writeBytes(call.argument<ByteArray>("bytes") ?: ByteArray(0))
                         val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.share", file)
                         val send = Intent(Intent.ACTION_SEND).apply {
@@ -139,7 +139,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         // Backup, restore and export file dialogs.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/data").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kaasi/data").setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(BackupKit.status(this))
                 "setSchedule" -> {
@@ -161,7 +161,7 @@ class MainActivity : FlutterFragmentActivity() {
                 "choosePlace" -> ask(result, CHOOSE_PLACE, Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, "Kasi backup.json")
+                    putExtra(Intent.EXTRA_TITLE, "Kaasi backup.json")
                 })
                 "openFile" -> ask(result, OPEN_FILE, Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
@@ -183,7 +183,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         // Notification access and captured notifications.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/notifications").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kaasi/notifications").setMethodCallHandler { call, result ->
             when (call.method) {
                 "isEnabled" -> {
                     val me = ComponentName(this, MoneyNotificationListener::class.java).flattenToString()
@@ -203,7 +203,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
         // Keeps the screen on while serving the browser version.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kasi/screen").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kaasi/screen").setMethodCallHandler { call, result ->
             when (call.method) {
                 "keepOn" -> {
                     if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

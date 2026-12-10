@@ -7,8 +7,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
-import '../data/kasi_data.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_data.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../data/rows.dart';
 import 'backup_control.dart';
@@ -31,7 +31,7 @@ class LanServer {
     pin.value = _newPin();
   }
 
-  final KasiStore store;
+  final KaasiStore store;
 
   final BackupControl backup;
 
@@ -74,7 +74,7 @@ class LanServer {
     http.idleTimeout = const Duration(seconds: 30);
     _http = http;
     _address = Uri(scheme: 'http', host: ip.address, port: http.port);
-    http.listen(_handle, onError: (Object e) => debugPrint('Kasi server: $e'));
+    http.listen(_handle, onError: (Object e) => debugPrint('Kaasi server: $e'));
     store.addListener(_changed);
     _touch();
     return _address!;
@@ -148,7 +148,7 @@ class LanServer {
       if (req.method != 'GET' && req.method != 'HEAD') return await _reply(res, 405, {'error': 'Not allowed'});
       await _file(res, path);
     } catch (e) {
-      debugPrint('Kasi server: $e');
+      debugPrint('Kaasi server: $e');
       try {
         await _reply(res, 500, {'error': 'Something went wrong on the phone'});
       } catch (_) {}
@@ -238,7 +238,7 @@ class LanServer {
         store.applySharedSettings(await _body(req));
         return _reply(res, 200, {'ok': true});
       case ('POST', 'restore'):
-        final data = KasiData.fromJson(await _body(req));
+        final data = KaasiData.fromJson(await _body(req));
         final done = _writes.then((_) => store.restore(data));
         _writes = done.catchError((_) {});
         await done;
@@ -306,7 +306,7 @@ class LanServer {
     return res.close();
   }
 
-  static const webFilesAsset = 'assets/web/kasi_web.tar';
+  static const webFilesAsset = 'assets/web/kaasi_web.tar';
 
   static Future<Map<String, Uint8List>> loadWebFiles() async {
     ByteData data;

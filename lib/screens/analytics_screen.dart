@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/insight_cards.dart';
 import '../widgets/spending_tiles.dart';
@@ -53,7 +53,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final (start, end) = _range;
     bool inRange(Entry e) => !e.date.isBefore(start) && e.date.isBefore(end);
@@ -117,7 +117,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: KasiCard(
+            child: KaasiCard(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               child: IntrinsicHeight(
                 child: Row(
@@ -143,7 +143,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           const AccountsRow(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: KasiCard(
+            child: KaasiCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -188,7 +188,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           for (final card in const [SpendableCard(), SpendingFingerprintCard()])
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-              child: KasiCard(child: card),
+              child: KaasiCard(child: card),
             ),
         ],
       ),
@@ -287,7 +287,7 @@ class _SixMonthsState extends State<_SixMonths> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final end = widget.end;
     final months = [for (var i = 5; i >= 0; i--) DateTime(end.year, end.month - i)];
@@ -359,7 +359,7 @@ class _SixMonthsState extends State<_SixMonths> {
     );
 
     final saved = selIn - selOut;
-    return KasiCard(
+    return KaasiCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

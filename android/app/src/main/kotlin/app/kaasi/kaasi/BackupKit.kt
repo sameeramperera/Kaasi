@@ -1,4 +1,4 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -12,15 +12,13 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.os.Build
 import androidx.core.app.AlarmManagerCompat
-import androidx.work.WorkManager
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 
 /** The backup file: every database row and the shared settings, written now or daily by [BackupAlarm]. */
 object BackupKit {
-    private const val PREFS = "kasi_backup"
-    private const val OLD_WORK = "kasi-daily-backup"
+    private const val PREFS = "kaasi_backup"
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -54,15 +52,13 @@ object BackupKit {
     private fun alarm(c: Context): PendingIntent = PendingIntent.getBroadcast(
         c,
         0,
-        Intent(c, BackupAlarm::class.java).setAction("app.kasi.kasi.BACKUP"),
+        Intent(c, BackupAlarm::class.java).setAction("app.kaasi.kaasi.BACKUP"),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     /** The next backup time; each alarm backs up, then sets the next one. */
     fun schedule(c: Context) {
         val p = prefs(c)
-        // Older versions used WorkManager, which ran hours late.
-        runCatching { WorkManager.getInstance(c).cancelUniqueWork(OLD_WORK) }
         if (!p.getBoolean("on", false) || p.getString("uri", null) == null) {
             alarms(c).cancel(alarm(c))
             return
@@ -81,7 +77,7 @@ object BackupKit {
         }
     }
 
-    /** The system page where the person lets Kasi back up on time. */
+    /** The system page where the person lets Kaasi back up on time. */
     fun exactSettings(c: Context): Intent? =
         if (Build.VERSION.SDK_INT >= 31) Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${c.packageName}")) else null
 
@@ -99,7 +95,7 @@ object BackupKit {
         c.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         p.edit()
             .putString("uri", uri.toString())
-            .putString("fileName", displayName(c, uri) ?: "Kasi backup.json")
+            .putString("fileName", displayName(c, uri) ?: "Kaasi backup.json")
             .putString("folder", folderOf(uri))
             .apply()
         schedule(c)
@@ -133,7 +129,7 @@ object BackupKit {
             p.edit().putLong("lastAt", System.currentTimeMillis()).remove("lastError").apply()
             true
         } catch (e: SecurityException) {
-            p.edit().putString("lastError", "Kasi can no longer write there. Choose the place again.").apply()
+            p.edit().putString("lastError", "Kaasi can no longer write there. Choose the place again.").apply()
             false
         } catch (e: Exception) {
             p.edit().putString("lastError", e.message ?: "The backup could not be written.").apply()
@@ -142,12 +138,12 @@ object BackupKit {
     }
 
     private fun dump(c: Context, settings: String?): JSONObject {
-        val file = c.getDatabasePath("kasi.db")
+        val file = c.getDatabasePath("kaasi.db")
         if (!file.exists()) throw IllegalStateException("There is nothing to back up yet.")
         val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
         try {
             val out = JSONObject()
-                .put("app", "kasi")
+                .put("app", "kaasi")
                 .put("format", 1)
                 .put("created", System.currentTimeMillis())
             for ((table, order) in listOf("accounts" to "position", "entries" to "date", "categories" to "rowid", "detections" to "at")) {

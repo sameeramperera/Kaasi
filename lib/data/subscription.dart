@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show immutable;
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 
 enum BillingCycle {
   weekly('Weekly', 'week', 0, 7),

@@ -6,13 +6,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../data/subscription.dart';
 import '../data/subscription_catalog.dart';
 import '../platform/platform.dart';
 import '../services/phone_system.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
@@ -21,7 +21,7 @@ import '../widgets/layout.dart';
 import '../widgets/own_icon_sheet.dart';
 import 'accounts_screen.dart' show BigAmountField;
 import 'new_category_sheet.dart' show showNewCategorySheet;
-import 'settings_screen.dart' show KasiSwitch;
+import 'settings_screen.dart' show KaasiSwitch;
 import 'subscription_analytics.dart';
 import 'subscription_insights.dart';
 
@@ -42,7 +42,7 @@ String dueLabel(DateTime day) {
 
 /// A page on the phone, a dialog on a wide screen.
 Future<T?> _openPage<T>(BuildContext context, Widget child) {
-  if (isDesktop(context)) return showKasiSheet<T>(context, (_) => child);
+  if (isDesktop(context)) return showKaasiSheet<T>(context, (_) => child);
   return Navigator.of(context).push<T>(
     MaterialPageRoute(
       builder: (_) => Scaffold(
@@ -237,7 +237,7 @@ class PayButton extends StatelessWidget {
   static const soonDays = 3;
 
   /// The payment to offer: one this month, the first not yet written first; null when none.
-  static DateTime? dayFor(KasiStore store, Subscription sub, DateTime today) {
+  static DateTime? dayFor(KaasiStore store, Subscription sub, DateTime today) {
     final days = sub.paymentsInMonth(today);
     return days.where((d) => !store.subscriptionPaid(sub, d)).firstOrNull ?? days.lastOrNull;
   }
@@ -248,7 +248,7 @@ class PayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final done = store.subscriptionPaid(sub, day);
     final early = !done && !isDueSoon(day, _today());
@@ -337,7 +337,7 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final today = _today();
     final active = store.activeSubscriptions(today);
@@ -348,7 +348,7 @@ class _SubscriptionsBodyState extends State<SubscriptionsBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KasiCard(
+        KaasiCard(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -468,7 +468,7 @@ class SubRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final today = _today();
     final next = day ?? sub.nextPayment(today);
@@ -538,7 +538,7 @@ class _BubblesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final today = _today();
     final subs = store.activeSubscriptions(today);
@@ -566,7 +566,7 @@ class _BubblesView extends StatelessWidget {
         ),
         if (next.isNotEmpty) ...[
           const SizedBox(height: 8),
-          KasiCard(
+          KaasiCard(
             padding: const EdgeInsets.all(14),
             radius: 22,
             child: Column(
@@ -846,7 +846,7 @@ class _CalendarViewState extends State<_CalendarView> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final today = _today();
     final last = DateTime(_month.year, _month.month + 1, 0);
@@ -869,7 +869,7 @@ class _CalendarViewState extends State<_CalendarView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KasiCard(
+        KaasiCard(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 14),
           child: Column(
             children: [
@@ -938,7 +938,7 @@ class _CalendarViewState extends State<_CalendarView> {
           ),
         ),
         const SizedBox(height: 16),
-        KasiCard(
+        KaasiCard(
           radius: 24,
           padding: EdgeInsets.zero,
           child: Column(
@@ -1088,12 +1088,12 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
     if (picked != null && mounted) setState(() => _hue = _custom = Hue.custom(picked));
   }
 
-  Future<DateTime?> _pickDate(DateTime initial, String title) => showKasiDatePicker(context, initial: initial, last: DateTime(_today().year + 10), title: title);
+  Future<DateTime?> _pickDate(DateTime initial, String title) => showKaasiDatePicker(context, initial: initial, last: DateTime(_today().year + 10), title: title);
 
   Future<void> _setRemind(bool on) async {
     if (on && !isBrowser && !await PhoneSystem.askToNotify()) {
       if (!mounted) return;
-      showToast(context, 'Kasi needs permission to notify. Turn it on in Android settings, then try again.');
+      showToast(context, 'Kaasi needs permission to notify. Turn it on in Android settings, then try again.');
       PhoneSystem.openNotificationSettings();
       return;
     }
@@ -1102,7 +1102,7 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final price = parseAmount(_price.text);
     final ok = _name.text.trim().isNotEmpty && price != null && price > 0;
@@ -1266,7 +1266,7 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
               ),
               line(
                 'Free trial',
-                KasiSwitch(value: _trialEnd != null, onChanged: (on) => setState(() => _trialEnd = on ? DateTime(_start.year, _start.month, _start.day + 30) : null)),
+                KaasiSwitch(value: _trialEnd != null, onChanged: (on) => setState(() => _trialEnd = on ? DateTime(_start.year, _start.month, _start.day + 30) : null)),
               ),
               if (_trialEnd != null)
                 line(
@@ -1337,7 +1337,7 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
             children: [
               line(
                 'Renewal reminder',
-                KasiSwitch(value: _remind, onChanged: _setRemind),
+                KaasiSwitch(value: _remind, onChanged: _setRemind),
                 note: isBrowser ? 'Comes on your phone, at 9 AM.' : 'At 9 AM.',
               ),
               if (_remind)

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import 'new_category_sheet.dart';
@@ -22,7 +22,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final mains = store.categoriesFor(income: _income);
     final archived = store.archivedCategories.where((x) => x.isIncome == _income).toList();
@@ -96,7 +96,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               const SizedBox(height: 10),
               Opacity(
                 opacity: 0.7,
-                child: KasiCard(
+                child: KaasiCard(
                   padding: EdgeInsets.zero,
                   radius: 22,
                   child: ClipRRect(
@@ -138,7 +138,7 @@ class _Folder extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final m = main;
-    return KasiCard(
+    return KaasiCard(
       padding: EdgeInsets.zero,
       radius: 22,
       child: ClipRRect(

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash before Android 12: the dark Kasi logo in the middle of the
+<!-- Splash before Android 12: the dark Kaasi logo in the middle of the
      app's dark background, with the tagline near the bottom. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />

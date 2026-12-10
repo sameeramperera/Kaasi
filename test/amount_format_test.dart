@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kasi/widgets/common.dart';
+import 'package:kaasi/widgets/common.dart';
 
 void main() {
   test('groupDigits puts commas in whole parts only, in sums too', () {

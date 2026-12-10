@@ -24,7 +24,7 @@ class Hue {
 
   bool get isCustom => rgb != null;
 
-  Color get seed => isCustom ? Color(0xFF000000 | rgb!) : KasiColors.light.swatch(this).fg;
+  Color get seed => isCustom ? Color(0xFF000000 | rgb!) : KaasiColors.light.swatch(this).fg;
 
   static const blue = Hue._('blue');
   static const orange = Hue._('orange');
@@ -75,8 +75,8 @@ class WallpaperPalette {
     'neutral': {for (final e in neutral.entries) '${e.key}': e.value.toARGB32()},
   };
 
-  /// Kasi's colours with the wallpaper's accent.
-  KasiColors apply(KasiColors base) {
+  /// Kaasi's colours with the wallpaper's accent.
+  KaasiColors apply(KaasiColors base) {
     if (!usable) return base;
     Color a(int t) => accent[t] ?? accent[600]!;
     Color n(int t) => neutral[t] ?? base.bg;
@@ -101,8 +101,8 @@ class WallpaperPalette {
 }
 
 @immutable
-class KasiColors extends ThemeExtension<KasiColors> {
-  const KasiColors({
+class KaasiColors extends ThemeExtension<KaasiColors> {
+  const KaasiColors({
     required this.isDark,
     required this.bg,
     required this.surface,
@@ -192,7 +192,7 @@ class KasiColors extends ThemeExtension<KasiColors> {
     'green': Swatch(Color(0xFF5BE0A4), Color(0xFF13302A)),
   };
 
-  static const light = KasiColors(
+  static const light = KaasiColors(
     isDark: false,
     bg: Color(0xFFF3F3F7),
     surface: Color(0xFFFFFFFF),
@@ -219,7 +219,7 @@ class KasiColors extends ThemeExtension<KasiColors> {
     swatches: _light,
   );
 
-  static const dark = KasiColors(
+  static const dark = KaasiColors(
     isDark: true,
     bg: Color(0xFF0B0C10),
     surface: Color(0xFF15161C),
@@ -244,7 +244,7 @@ class KasiColors extends ThemeExtension<KasiColors> {
   );
 
   @override
-  KasiColors copyWith({Color? bg, Color? surface2, Color? link, Color? accent, Color? accentTint, Color? seg, Color? track}) => KasiColors(
+  KaasiColors copyWith({Color? bg, Color? surface2, Color? link, Color? accent, Color? accentTint, Color? seg, Color? track}) => KaasiColors(
     isDark: isDark,
     bg: bg ?? this.bg,
     surface: surface,
@@ -269,11 +269,11 @@ class KasiColors extends ThemeExtension<KasiColors> {
   );
 
   @override
-  KasiColors lerp(ThemeExtension<KasiColors>? other, double t) => t < 0.5 ? this : (other as KasiColors? ?? this);
+  KaasiColors lerp(ThemeExtension<KaasiColors>? other, double t) => t < 0.5 ? this : (other as KaasiColors? ?? this);
 }
 
-extension KasiContext on BuildContext {
-  KasiColors get c => Theme.of(this).extension<KasiColors>()!;
+extension KaasiContext on BuildContext {
+  KaasiColors get c => Theme.of(this).extension<KaasiColors>()!;
 }
 
 const fontFamily = 'Inter';
@@ -283,7 +283,7 @@ TextStyle ts(double size, int weight, Color color, {double? spacing, double? hei
   return TextStyle(fontFamily: fontFamily, fontSize: size, fontWeight: FontWeight.values[(weight ~/ 100 - 1).clamp(3, 7)], color: color, letterSpacing: spacing, height: height);
 }
 
-ThemeData buildTheme(KasiColors c) {
+ThemeData buildTheme(KaasiColors c) {
   final base = c.isDark ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true);
   return base.copyWith(
     scaffoldBackgroundColor: c.bg,

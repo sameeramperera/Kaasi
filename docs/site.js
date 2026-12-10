@@ -2,7 +2,7 @@
 document.querySelector('.theme').addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
-  localStorage.setItem('kasi-theme', next);
+  localStorage.setItem('kaasi-theme', next);
 });
 
 // The header hides while scrolling down and returns on the way up.

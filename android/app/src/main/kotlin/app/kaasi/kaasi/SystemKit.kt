@@ -1,21 +1,21 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 
-/** What a notification asks Kasi to open. */
+/** What a notification asks Kaasi to open. */
 object Launch {
-    private const val OPEN = "kasi.open"
-    private const val KIND = "kasi.kind"
-    private const val ID = "kasi.id"
+    private const val OPEN = "kaasi.open"
+    private const val KIND = "kaasi.kind"
+    private const val ID = "kaasi.id"
 
     /** [open] is add (with [kind]), check, or loan (with [id]). */
     fun intent(c: Context, open: String, kind: String? = null, id: String? = null): Intent =
         Intent(c, MainActivity::class.java).apply {
             // A distinct action keeps each PendingIntent apart.
-            action = "app.kasi.kasi.OPEN.$open.${kind ?: id ?: ""}"
+            action = "app.kaasi.kaasi.OPEN.$open.${kind ?: id ?: ""}"
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(OPEN, open)
             kind?.let { putExtra(KIND, it) }

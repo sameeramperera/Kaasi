@@ -6,10 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/screens/analytics_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/screens/analytics_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   testWidgets('Where it went shows every category spent in, not just six', (t) async {
@@ -23,7 +23,7 @@ void main() {
     });
     t.view.physicalSize = const Size(390 * 3, 2400 * 3);
     t.view.devicePixelRatio = 3;
-    final s = KasiStore();
+    final s = KaasiStore();
     final cats = ['groceries', 'food', 'transport', 'bills', 'shopping', 'health', 'fun', 'rent', 'education'];
     final now = DateTime.now();
     for (var i = 0; i < cats.length; i++) {
@@ -33,7 +33,7 @@ void main() {
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: const Scaffold(body: AnalyticsScreen()),
         ),
       ),

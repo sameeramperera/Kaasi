@@ -2,17 +2,17 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import 'quick_split_screen.dart';
 
 /// Asks first; true when the user chose Delete.
 Future<bool> confirmEntryDelete(BuildContext context, Entry e) async {
-  final store = context.read<KasiStore>();
-  final sure = await showKasiSheet<bool>(context, (ctx) {
+  final store = context.read<KaasiStore>();
+  final sure = await showKaasiSheet<bool>(context, (ctx) {
     final c = ctx.c;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -51,7 +51,7 @@ Future<bool> confirmEntryDelete(BuildContext context, Entry e) async {
 }
 
 /// A read-only look at an entry, with a pencil to edit it and a bin to delete it.
-Future<void> showEntryView(BuildContext context, Entry entry, {required VoidCallback onEdit}) => showKasiSheet<void>(context, (_) => _EntryView(id: entry.id, onEdit: onEdit));
+Future<void> showEntryView(BuildContext context, Entry entry, {required VoidCallback onEdit}) => showKaasiSheet<void>(context, (_) => _EntryView(id: entry.id, onEdit: onEdit));
 
 class _EntryView extends StatelessWidget {
   const _EntryView({required this.id, required this.onEdit});
@@ -60,7 +60,7 @@ class _EntryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final e = store.entries.where((x) => x.id == id).firstOrNull;
     if (e == null) return const SizedBox.shrink();

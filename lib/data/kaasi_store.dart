@@ -3,13 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:kasi/widgets/app_icon.dart';
-import 'package:kasi/widgets/common.dart';
+import 'package:kaasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/common.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'bill_parser.dart';
-import 'kasi_data.dart';
+import 'kaasi_data.dart';
 import 'capture_rules.dart';
 import 'insights.dart' show defaultEssentials;
 import 'message_template.dart';
@@ -19,12 +19,12 @@ import 'models.dart';
 import 'storage.dart';
 
 /// App state. Changes are written to [db]; without one (tests) it starts with sample data.
-class KasiStore extends ChangeNotifier {
-  KasiStore({this.db}) {
+class KaasiStore extends ChangeNotifier {
+  KaasiStore({this.db}) {
     if (db == null) _seed();
   }
 
-  final KasiStorage? db;
+  final KaasiStorage? db;
 
   /// Browser only: sends shared settings to the phone.
   void Function(Map<String, Object?> settings)? pushSettings;
@@ -65,7 +65,7 @@ class KasiStore extends ChangeNotifier {
     );
   }
 
-  KasiData get snapshot => KasiData(
+  KaasiData get snapshot => KaasiData(
     accounts: List.of(accounts),
     entries: List.of(entries),
     categories: List.of(customCategories),
@@ -75,7 +75,7 @@ class KasiStore extends ChangeNotifier {
   );
 
   /// Replaces everything with [data].
-  Future<void> restore(KasiData data) async {
+  Future<void> restore(KaasiData data) async {
     final d = db;
     if (d != null) {
       // A failure reaches the caller and changes nothing.
@@ -115,7 +115,7 @@ class KasiStore extends ChangeNotifier {
   }
 
   /// Theme, currency and time format stay.
-  Future<void> deleteAll() => restore(KasiData(accounts: [], entries: [], categories: [], settings: {'currency': currencyCode, 'use24h': use24h}));
+  Future<void> deleteAll() => restore(KaasiData(accounts: [], entries: [], categories: [], settings: {'currency': currencyCode, 'use24h': use24h}));
 
   /// Phone only: lets the background backup include the settings.
   void Function(Map<String, Object?> settings)? onSettingsSaved;
@@ -129,7 +129,7 @@ class KasiStore extends ChangeNotifier {
   }
 
   Future<void> _pending = Future.value();
-  Future<void> _queue(Future<void> Function() job) => _pending = _pending.then((_) => job()).catchError((Object e) => debugPrint('Kasi could not save: $e'));
+  Future<void> _queue(Future<void> Function() job) => _pending = _pending.then((_) => job()).catchError((Object e) => debugPrint('Kaasi could not save: $e'));
 
   /// Waits for pending writes.
   Future<void> flush() => _pending;
@@ -465,7 +465,7 @@ class KasiStore extends ChangeNotifier {
     return (paid: paid, pending: pending);
   }
 
-  /// Bank messages the user taught Kasi to read.
+  /// Bank messages the user taught Kaasi to read.
   final List<MessageTemplate> templates = [];
 
   void _readTemplates(Object? raw) {

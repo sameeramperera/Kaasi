@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/remote_storage.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/app_icon.dart';
 
@@ -20,8 +20,8 @@ class BrowserGate extends StatefulWidget {
 
 class _BrowserGateState extends State<BrowserGate> {
   final _pin = TextEditingController();
-  final _theme = KasiStore();
-  KasiStore? _store;
+  final _theme = KaasiStore();
+  KaasiStore? _store;
   RemoteStorage? _remote;
   bool _busy = true;
   String? _error;
@@ -83,7 +83,7 @@ class _BrowserGateState extends State<BrowserGate> {
   Future<void> _open(String token) async {
     final remote = RemoteStorage(_phone, token);
     await remote.fetch();
-    final store = KasiStore(db: remote);
+    final store = KaasiStore(db: remote);
     await store.loadSettings();
     await store.loadData();
     store.applySharedSettings(remote.settings);
@@ -112,17 +112,17 @@ class _BrowserGateState extends State<BrowserGate> {
     if (store != null) {
       return ChangeNotifierProvider.value(
         value: store,
-        child: KasiApp(online: _remote!.online),
+        child: KaasiApp(online: _remote!.online),
       );
     }
     return ListenableBuilder(
       listenable: _theme,
       builder: (context, _) => MaterialApp(
-        title: 'Kasi',
+        title: 'Kaasi',
         debugShowCheckedModeBanner: false,
         themeMode: _theme.themeMode,
-        theme: buildTheme(KasiColors.light),
-        darkTheme: buildTheme(KasiColors.dark),
+        theme: buildTheme(KaasiColors.light),
+        darkTheme: buildTheme(KaasiColors.dark),
         home: Builder(builder: _pinPage),
       ),
     );
@@ -139,7 +139,7 @@ class _BrowserGateState extends State<BrowserGate> {
             padding: const EdgeInsets.all(20),
             child: _busy
                 ? const CircularProgressIndicator()
-                : KasiCard(
+                : KaasiCard(
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -147,9 +147,9 @@ class _BrowserGateState extends State<BrowserGate> {
                       children: [
                         Row(
                           children: [
-                            const KasiLogo(size: 44),
+                            const KaasiLogo(size: 44),
                             const SizedBox(width: 12),
-                            Text('Kasi', style: ts(28, 800, c.text, spacing: -0.6)),
+                            Text('Kaasi', style: ts(28, 800, c.text, spacing: -0.6)),
                           ],
                         ),
                         const SizedBox(height: 8),

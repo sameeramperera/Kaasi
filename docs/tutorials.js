@@ -2,20 +2,20 @@
 const TUTORIALS = [
  {
   "id": "install",
-  "thumb": "Install Kasi",
+  "thumb": "Install Kaasi",
   "icon": "download",
   "hue": [
    "#2563eb",
    "#06b6d4"
   ],
-  "title": "Install Kasi",
+  "title": "Install Kaasi",
   "short": "Download, install, and set up in a minute.",
-  "description": "Kasi comes straight from GitHub, not the Play Store. Here's how to get it on your phone and set it up.",
+  "description": "Kaasi comes straight from GitHub, not the Play Store. Here's how to get it on your phone and set it up.",
   "steps": [
-   "On your phone, open the <a href=\"https://github.com/sameeramperera/Kasi/releases/latest\">latest release</a> on GitHub.",
+   "On your phone, open the <a href=\"https://github.com/sameeramperera/Kaasi/releases/latest\">latest release</a> on GitHub.",
    "Under Assets, tap the file ending in <code>arm64-v8a.apk</code>. Not sure? <code>universal.apk</code> works on every phone.",
    "Open the download. If Android asks, allow your browser to install apps, then tap Install.",
-   "Open Kasi, tap Get started, pick your currency and add your accounts."
+   "Open Kaasi, tap Get started, pick your currency and add your accounts."
   ],
   "length": 21.0,
   "chapters": [
@@ -47,7 +47,7 @@ const TUTORIALS = [
   ],
   "title": "Add an expense",
   "short": "Tap +, type the amount, pick a category.",
-  "description": "Most entries take three taps and an amount. Kasi's keypad also does sums, like 1000+250.",
+  "description": "Most entries take three taps and an amount. Kaasi's keypad also does sums, like 1000+250.",
   "steps": [
    "Tap the + button at the bottom, then Add expense.",
    "Type the amount. The keypad does sums too, like 2000+450 or 3×150.",
@@ -88,13 +88,13 @@ const TUTORIALS = [
   ],
   "title": "How Smart capture works",
   "short": "Your bank's notifications become entries.",
-  "description": "Banking apps already notify you about payments. With Smart capture on, Kasi reads those notifications on your phone and puts each payment in Review for you to check.",
+  "description": "Banking apps already notify you about payments. With Smart capture on, Kaasi reads those notifications on your phone and puts each payment in Review for you to check.",
   "steps": [
    "Open Menu, then Smart capture.",
-   "Tap Turn on, and allow notification access for Kasi in Android's settings.",
+   "Tap Turn on, and allow notification access for Kaasi in Android's settings.",
    "When your bank notifies you about a payment, it appears in Review with the amount and shop filled in.",
    "Check the category and account, then tap Add. Or tap Ignore.",
-   "A message Kasi misreads? <a href=\"#tutorials\" data-open=\"templates\">Teach it with a template</a>."
+   "A message Kaasi misreads? <a href=\"#tutorials\" data-open=\"templates\">Teach it with a template</a>."
   ],
   "length": 29.2,
   "chapters": [
@@ -129,12 +129,12 @@ const TUTORIALS = [
    "#db2777"
   ],
   "title": "Add payments from Review",
-  "short": "One tap for each payment Kasi found.",
+  "short": "One tap for each payment Kaasi found.",
   "description": "Review holds the payments Smart capture found. You decide what goes into your records.",
   "steps": [
    "Tap Review at the bottom. The badge shows how many are waiting.",
    "Check the amount, and switch between Out, In and Transfer if needed.",
-   "Choose a category. Kasi remembers it for that shop next time.",
+   "Choose a category. Kaasi remembers it for that shop next time.",
    "Tap Add, or Ignore to skip it."
   ],
   "length": 14.6,
@@ -165,13 +165,13 @@ const TUTORIALS = [
    "#4f46e5",
    "#a855f7"
   ],
-  "title": "Teach Kasi your bank's messages",
+  "title": "Teach Kaasi your bank's messages",
   "short": "Make a template from one message.",
-  "description": "Kasi reads most bank messages on its own. When it gets one wrong, a template shows it exactly where the amount and the shop are.",
+  "description": "Kaasi reads most bank messages on its own. When it gets one wrong, a template shows it exactly where the amount and the shop are.",
   "steps": [
    "Open Menu, Smart capture, then Templates, and tap +.",
    "Paste a message from your bank and tap Next.",
-   "Kasi marks the amount and the shop. Select any text to change what it is.",
+   "Kaasi marks the amount and the shop. Select any text to change what it is.",
    "Pick Money out or Money in, the account and a category, then save.",
    "Use Test a message to try one before it arrives."
   ],
@@ -199,11 +199,11 @@ const TUTORIALS = [
     "title": "Make the template",
     "icon": "sms",
     "steps": [
-     "Copy the message from your bank's SMS. In Kasi, open Menu, Smart capture, then Templates, and tap +.",
-     "Paste it and tap <b>Next: mark the changing parts</b>. Kasi marks the amount, <code>LKR 250,000.00</code>, and the parts that change every time: the date, the time and the phone number.",
+     "Copy the message from your bank's SMS. In Kaasi, open Menu, Smart capture, then Templates, and tap +.",
+     "Paste it and tap <b>Next: mark the changing parts</b>. Kaasi marks the amount, <code>LKR 250,000.00</code>, and the parts that change every time: the date, the time and the phone number.",
      "Select <code>ABC Salary</code> and tap <b>Paid to</b>, so Review shows who paid you.",
      "Select <code>November</code> and tap <b>Changes</b>. Everything you leave unmarked must be the same next time, so without this December's message would not be caught.",
-     "The message says <i>credited</i>, so Kasi picks <b>Money in</b>. Name it, say Salary, choose the Salary category and tap <b>Save template</b>. Messages already waiting in Review that match are filled in too."
+     "The message says <i>credited</i>, so Kaasi picks <b>Money in</b>. Name it, say Salary, choose the Salary category and tap <b>Save template</b>. Messages already waiting in Review that match are filled in too."
     ]
    },
    {
@@ -220,7 +220,7 @@ const TUTORIALS = [
     "title": "Rules",
     "icon": "tune",
     "steps": [
-     "Rules tidy up every captured payment, with a template or without: when Paid to or the message has a word, Kasi renames it and picks the category.",
+     "Rules tidy up every captured payment, with a template or without: when Paid to or the message has a word, Kaasi renames it and picks the category.",
      "Open Smart capture, then Rules, and tap <b>Add rule</b>.",
      "For example: when it has <code>UBER</code>, call it <code>Uber</code> and put it in Transport. Or when it has <code>ABC Salary</code>, put it in Salary.",
      "A template's own category wins over a rule, so use rules for the shops and templates for the message itself."
@@ -231,8 +231,8 @@ const TUTORIALS = [
     "icon": "science",
     "steps": [
      "Open Smart capture, then <b>Test a message</b>, and paste the message. Try next month's: change the amount, and November to December.",
-     "As you type, Kasi shows what catches it. <b>Caught by \"Salary\"</b> shows the amount, who from, the category and the account Review will get.",
-     "<b>No template catches this</b> means Kasi reads it the usual way. <b>Nothing catches this</b> means it would be ignored: tap <b>Make a template from it</b>.",
+     "As you type, Kaasi shows what catches it. <b>Caught by \"Salary\"</b> shows the amount, who from, the category and the account Review will get.",
+     "<b>No template catches this</b> means Kaasi reads it the usual way. <b>Nothing catches this</b> means it would be ignored: tap <b>Make a template from it</b>.",
      "Tap <b>Fire notification</b> to send it through like a real one and see it in Review. In the browser, the button is <b>Fire it to Review</b>."
     ]
    }
@@ -241,7 +241,7 @@ const TUTORIALS = [
   "chapters": [
    {
     "at": 0,
-    "label": "Teach Kasi your bank's messages"
+    "label": "Teach Kaasi your bank's messages"
    },
    {
     "at": 4.2,
@@ -249,7 +249,7 @@ const TUTORIALS = [
    },
    {
     "at": 6.4,
-    "label": "Kasi marks it"
+    "label": "Kaasi marks it"
    },
    {
     "at": 9.2,
@@ -271,7 +271,7 @@ const TUTORIALS = [
   ],
   "title": "Split a bill with friends",
   "short": "Who had what, a bill to share, and who owes you.",
-  "description": "Enter the bill, add who was there, and Kasi works out each share, with tax and service split fairly. Only your share counts as your spending.",
+  "description": "Enter the bill, add who was there, and Kaasi works out each share, with tax and service split fairly. Only your share counts as your spending.",
   "steps": [
    "Open Menu, then Quick split, and enter the total.",
    "Add everyone who was there.",
@@ -348,13 +348,13 @@ const TUTORIALS = [
    "#0f172a",
    "#2563eb"
   ],
-  "title": "Use Kasi on your computer",
+  "title": "Use Kaasi on your computer",
   "short": "A big screen, over your own Wi-Fi.",
   "wide": true,
   "description": "Turn it on from your phone, then open the address on your computer, on the same Wi-Fi. Nothing goes over the internet, and your entries stay on your phone.",
   "steps": [
    "Connect your phone and computer to the same Wi-Fi.",
-   "In Kasi, open Menu, Settings, then Use in browser, and tap Turn on.",
+   "In Kaasi, open Menu, Settings, then Use in browser, and tap Turn on.",
    "Type the address it shows into your computer's browser, then enter the PIN from your phone.",
    "Turn it off when you're done. It also turns itself off after 30 minutes with no browser."
   ],
@@ -370,7 +370,7 @@ const TUTORIALS = [
    },
    {
     "at": 18.0,
-    "label": "Kasi in your browser"
+    "label": "Kaasi in your browser"
    },
    {
     "at": 24.6,

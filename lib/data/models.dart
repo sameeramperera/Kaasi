@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show immutable;
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 
 enum EntryKind { expense, income, transfer, balanceFix }
 

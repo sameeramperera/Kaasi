@@ -68,7 +68,7 @@ class PaddleOcrNativePlugin : FlutterPlugin, MethodCallHandler {
             numThreads = (engineMap["numThreads"] as? Number)?.toInt() ?: 4,
         )
 
-        // Kasi: the models are not bundled; the app downloads them into modelDir.
+        // Kaasi: the models are not bundled; the app downloads them into modelDir.
         val modelDir = call.argument<String>("modelDir")
         if (modelDir.isNullOrEmpty()) {
             result.error("MODEL_LOAD_FAILED", "No model folder given", null)

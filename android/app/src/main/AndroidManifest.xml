@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Bill scanning needs Android 8 and is hidden on older phones, which still run the rest of Kasi. -->
+    <!-- Bill scanning needs Android 8 and is hidden on older phones, which still run the rest of Kaasi. -->
     <uses-sdk tools:overrideLibrary="com.flespark.paddle_ocr_native, ai.onnxruntime, org.opencv" />
     <!-- Only for Settings > Use in browser, after the person agrees. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -16,7 +16,7 @@
     <uses-permission android:name="com.hihonor.android.launcher.permission.CHANGE_BADGE" />
     <uses-permission android:name="com.huawei.android.launcher.permission.CHANGE_BADGE" />
     <application
-        android:label="Kasi"
+        android:label="Kaasi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -44,7 +44,7 @@
             android:value="2" />
         <service
             android:name=".MoneyNotificationListener"
-            android:label="Kasi"
+            android:label="Kaasi"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
@@ -57,7 +57,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:taskAffinity="app.kasi.kasi.quickadd"
+            android:taskAffinity="app.kaasi.kaasi.quickadd"
             android:theme="@style/QuickAddTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -73,11 +73,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".QuickAddWidget" android:exported="false" android:label="Kasi quick add">
+        <receiver android:name=".QuickAddWidget" android:exported="false" android:label="Kaasi quick add">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/kasi_widget_info" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/kaasi_widget_info" />
         </receiver>
         <!-- Shared split bills, from the app's cache. -->
         <provider

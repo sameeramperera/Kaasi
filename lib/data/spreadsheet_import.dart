@@ -4,15 +4,15 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:excel/excel.dart' hide Border, BorderStyle;
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import 'emoji_catalog.dart';
 import 'icon_catalog.dart';
-import 'kasi_data.dart';
+import 'kaasi_data.dart';
 import 'models.dart';
 
 /// Reads an .xlsx workbook with Accounts, Categories, Entries, Loans and Settings sheets.
-({KasiData data, List<String> notes}) readSpreadsheet(Uint8List bytes) {
+({KaasiData data, List<String> notes}) readSpreadsheet(Uint8List bytes) {
   final Excel book;
   try {
     book = Excel.decodeBytes(_relativeParts(bytes));
@@ -194,14 +194,14 @@ class _Reader {
     return null;
   }
 
-  ({KasiData data, List<String> notes}) read() {
+  ({KaasiData data, List<String> notes}) read() {
     final a = _sheet(['accounts', 'account']);
     final c = _sheet(['categories', 'category']);
     final e = _sheet(['entries', 'transactions', 'entry']);
     final l = _sheet(['loans', 'loan']);
     final s = _sheet(['settings']);
     if (a == null && e == null) {
-      throw const FormatException('This Excel file has no Accounts or Entries sheet. See the layout Kasi reads under Restore from backup.');
+      throw const FormatException('This Excel file has no Accounts or Entries sheet. See the layout Kaasi reads under Restore from backup.');
     }
     if (s != null) _settings(s);
     if (a != null) _accounts(a);
@@ -215,7 +215,7 @@ class _Reader {
     }
     if (loanPeople.isNotEmpty) settings['loanPeople'] = loanPeople;
     return (
-      data: KasiData(accounts: [...accounts, ...loans], entries: entries..sort((x, y) => x.date.compareTo(y.date)), categories: changed.values.toList(), settings: settings),
+      data: KaasiData(accounts: [...accounts, ...loans], entries: entries..sort((x, y) => x.date.compareTo(y.date)), categories: changed.values.toList(), settings: settings),
       notes: notes,
     );
   }

@@ -6,12 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/screens/desktop_shell.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/screens/desktop_shell.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
-Future<KasiStore> _open(WidgetTester t) async {
+Future<KaasiStore> _open(WidgetTester t) async {
   SharedPreferences.setMockInitialValues({});
   await t.runAsync(() async {
     final l = FontLoader('Inter');
@@ -23,11 +23,11 @@ Future<KasiStore> _open(WidgetTester t) async {
   t.view.physicalSize = const Size(1280, 900);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  final s = KasiStore();
+  final s = KaasiStore();
   await t.pumpWidget(
     ChangeNotifierProvider.value(
       value: s,
-      child: MaterialApp(theme: buildTheme(KasiColors.light), home: const DesktopShell()),
+      child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const DesktopShell()),
     ),
   );
   await t.pump();
@@ -108,7 +108,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Save transfer'));
     await t.pumpAndSettle();
-    // More than Savings holds, so Kasi asks first.
+    // More than Savings holds, so Kaasi asks first.
     expect(find.text('Below zero?'), findsOneWidget);
     await t.tap(find.text('Save anyway'));
     await t.pumpAndSettle();

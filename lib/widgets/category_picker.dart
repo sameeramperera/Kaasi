@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'app_icon.dart';
 import 'common.dart';
 
@@ -172,7 +172,7 @@ class SubcategoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final subs = context.watch<KasiStore>().subcategoriesOf(main.id);
+    final subs = context.watch<KaasiStore>().subcategoriesOf(main.id);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Wrap(

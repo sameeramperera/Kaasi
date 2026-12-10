@@ -3,30 +3,30 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import 'data/kasi_store.dart';
+import 'data/kaasi_store.dart';
 import 'platform/platform.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/shell.dart';
-import 'theme/kasi_theme.dart';
+import 'theme/kaasi_theme.dart';
 import 'widgets/layout.dart';
 
-class KasiApp extends StatelessWidget {
-  const KasiApp({super.key, this.online});
+class KaasiApp extends StatelessWidget {
+  const KaasiApp({super.key, this.online});
 
   /// Browser only: false while the phone is unreachable.
   final ValueListenable<bool>? online;
 
   @override
   Widget build(BuildContext context) {
-    final mode = context.select<KasiStore, ThemeMode>((s) => s.themeMode);
-    final palette = context.select<KasiStore, WallpaperPalette?>((s) => s.wallpaperColors ? s.palette : null);
-    KasiColors look(KasiColors base) => palette?.apply(base) ?? base;
+    final mode = context.select<KaasiStore, ThemeMode>((s) => s.themeMode);
+    final palette = context.select<KaasiStore, WallpaperPalette?>((s) => s.wallpaperColors ? s.palette : null);
+    KaasiColors look(KaasiColors base) => palette?.apply(base) ?? base;
     return MaterialApp(
-      title: 'Kasi',
+      title: 'Kaasi',
       debugShowCheckedModeBanner: false,
       themeMode: mode,
-      theme: buildTheme(look(KasiColors.light)),
-      darkTheme: buildTheme(look(KasiColors.dark)),
+      theme: buildTheme(look(KaasiColors.light)),
+      darkTheme: buildTheme(look(KaasiColors.dark)),
       builder: (context, child) {
         final dark = Theme.of(context).brightness == Brightness.dark;
         var page = kIsWeb ? child! : lockGate(child!);
@@ -40,7 +40,7 @@ class KasiApp extends StatelessWidget {
           child: page,
         );
       },
-      home: Selector<KasiStore, bool>(selector: (_, s) => s.needsSetup, builder: (_, setup, _) => setup ? const OnboardingScreen() : const Shell()),
+      home: Selector<KaasiStore, bool>(selector: (_, s) => s.needsSetup, builder: (_, setup, _) => setup ? const OnboardingScreen() : const Shell()),
     );
   }
 }
@@ -79,7 +79,7 @@ class PhoneFrame extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Text(
-                    "Can't reach your phone. Keep Kasi open on Settings → Use in browser, on the same Wi-Fi. Changes made now may not be saved.",
+                    "Can't reach your phone. Keep Kaasi open on Settings → Use in browser, on the same Wi-Fi. Changes made now may not be saved.",
                     textAlign: TextAlign.center,
                     style: ts(13, 600, Colors.white),
                   ),

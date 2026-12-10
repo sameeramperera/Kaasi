@@ -4,7 +4,7 @@ import '../data/emoji_catalog.dart';
 import '../data/icon_catalog.dart';
 import '../platform/platform.dart';
 import '../services/icon_picture.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'app_icon.dart';
 import 'common.dart';
 
@@ -12,7 +12,7 @@ enum _Kind { symbol, emoji, photo }
 
 /// Any icon, an emoji or a photo. Returns a symbol name, `emoji:…` or `img:…`; [fallback] when reset, null when closed.
 Future<String?> showOwnIconSheet(BuildContext context, {required String current, required Swatch swatch, required String fallback}) =>
-    showKasiSheet<String>(context, (_) => _OwnIconSheet(current: current, swatch: swatch, fallback: fallback));
+    showKaasiSheet<String>(context, (_) => _OwnIconSheet(current: current, swatch: swatch, fallback: fallback));
 
 class _OwnIconSheet extends StatefulWidget {
   const _OwnIconSheet({required this.current, required this.swatch, required this.fallback});
@@ -158,7 +158,7 @@ class _OwnIconSheetState extends State<_OwnIconSheet> {
                 Text(photo == null ? 'Use a photo as the icon' : 'Your photo', style: ts(16, 800, c.text)),
                 const SizedBox(height: 4),
                 Text(
-                  'Kasi keeps a small square from the middle of it${isBrowser ? ', saved on your phone' : ''}.',
+                  'Kaasi keeps a small square from the middle of it${isBrowser ? ', saved on your phone' : ''}.',
                   textAlign: TextAlign.center,
                   style: ts(13, 500, c.muted, height: 1.35),
                 ),

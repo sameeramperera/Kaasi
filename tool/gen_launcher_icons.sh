@@ -10,7 +10,7 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 ART='transform="translate(44 70) scale(0.91)"'
 
 for variant in light dark; do
-  svg=$SRC/kasi-$variant.svg
+  svg=$SRC/kaasi-$variant.svg
   defs=$(grep -o '<defs>.*</defs>' "$svg")
   art=$(grep -o '<g transform="translate(-5 -8)">.*</g></svg>' "$svg" | sed 's#</svg>$##')
   head='<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">'

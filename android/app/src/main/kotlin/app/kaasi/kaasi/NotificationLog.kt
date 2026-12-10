@@ -1,12 +1,12 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** What Kasi told the user, newest first, for the in-app notifications list. */
+/** What Kaasi told the user, newest first, for the in-app notifications list. */
 object NotificationLog {
-    private const val PREFS = "kasi_notification_log"
+    private const val PREFS = "kaasi_notification_log"
     private const val KEEP = 50
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

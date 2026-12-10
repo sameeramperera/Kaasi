@@ -106,7 +106,7 @@ class ORTSessionManager(
 
     private fun readModelAsset(assetPath: String): ByteArray {
         return try {
-            // Kasi: models are downloaded, so an absolute path is a file.
+            // Kaasi: models are downloaded, so an absolute path is a file.
             if (assetPath.startsWith("/")) java.io.File(assetPath).readBytes()
             else context.assets.open(assetPath).use { it.readBytes() }
         } catch (t: Throwable) {

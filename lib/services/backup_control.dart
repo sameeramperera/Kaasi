@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/remote_storage.dart';
 
 class BackupStatus {
@@ -55,14 +55,14 @@ abstract interface class BackupControl {
 
   Future<BackupStatus?> choosePlace();
 
-  static BackupControl of(KasiStore s) => s.db is RemoteStorage ? RemoteBackup(s.db! as RemoteStorage) : PhoneBackup(s);
+  static BackupControl of(KaasiStore s) => s.db is RemoteStorage ? RemoteBackup(s.db! as RemoteStorage) : PhoneBackup(s);
 }
 
 class PhoneBackup implements BackupControl {
   PhoneBackup(this.store);
-  final KasiStore store;
+  final KaasiStore store;
 
-  static const channel = MethodChannel('kasi/data');
+  static const channel = MethodChannel('kaasi/data');
 
   static Future<BackupStatus> _status(String method, [Object? args]) async => BackupStatus.fromMap(await channel.invokeMethod<Map<Object?, Object?>>(method, args) ?? const {});
 
@@ -88,7 +88,7 @@ class PhoneBackup implements BackupControl {
   /// Opens Android's page for alarms at an exact time.
   static Future<void> allowExact() => channel.invokeMethod('allowExact');
 
-  /// The daily backup runs without Kasi, so Android keeps the settings.
+  /// The daily backup runs without Kaasi, so Android keeps the settings.
   static void sendSettings(Map<String, Object?> s) => channel.invokeMethod('setSettings', jsonEncode(s)).catchError((Object _) => null);
 
   static Future<({String name, Uint8List bytes})?> openFile() async {

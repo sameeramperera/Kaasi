@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/screens/web/web_kit.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/screens/web/web_kit.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   testWidgets('bars stand on the zero line even when only one month has money', (t) async {
     SharedPreferences.setMockInitialValues({});
     await t.pumpWidget(
       ChangeNotifierProvider.value(
-        value: KasiStore(),
+        value: KaasiStore(),
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: const Scaffold(
             body: SizedBox(width: 700, child: FlowChart(months: [('Nov', 0, 0), ('Dec', 200000, 110000)])),
           ),

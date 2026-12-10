@@ -1,4 +1,4 @@
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import 'models.dart';
 

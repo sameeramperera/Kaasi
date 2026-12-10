@@ -1,24 +1,24 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import 'kasi_data.dart';
+import 'kaasi_data.dart';
 import 'models.dart';
 import 'rows.dart';
 import 'storage.dart';
 
 /// The phone's SQLite database.
-class KasiDb implements KasiStorage {
-  KasiDb(this._db);
+class KaasiDb implements KaasiStorage {
+  KaasiDb(this._db);
   final Database _db;
 
-  static Future<KasiDb> open({String? path, DatabaseFactory? factory}) async {
+  static Future<KaasiDb> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
-    final file = path ?? p.join(await f.getDatabasesPath(), 'kasi.db');
+    final file = path ?? p.join(await f.getDatabasesPath(), 'kaasi.db');
     final db = await f.openDatabase(
       file,
       options: OpenDatabaseOptions(version: 9, onCreate: _create, onUpgrade: _upgrade),
     );
-    return KasiDb(db);
+    return KaasiDb(db);
   }
 
   static Future<void> _create(Database db, int version) async {
@@ -164,7 +164,7 @@ class KasiDb implements KasiStorage {
 
   /// One transaction: on failure nothing changes.
   @override
-  Future<void> replaceAll(KasiData data) {
+  Future<void> replaceAll(KaasiData data) {
     return _db.transaction((t) async {
       final b = t.batch();
       for (final table in ['accounts', 'entries', 'categories', 'detections']) {

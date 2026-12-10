@@ -46,7 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-/assets/web/kasi_web.tar
+/assets/web/kaasi_web.tar
 
 # Screenshot-test failure images
 **/failures/

@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/screens/onboarding_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/screens/onboarding_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   testWidgets('setup picks the currency and creates accounts with their balances', (t) async {
@@ -15,13 +15,13 @@ void main() {
     t.view.physicalSize = const Size(400, 860);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final s = KasiStore()
+    final s = KaasiStore()
       ..accounts.clear()
       ..needsSetup = true;
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const OnboardingScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const OnboardingScreen()),
       ),
     );
 
@@ -58,19 +58,19 @@ void main() {
     await t.tap(find.text('Not now'));
     await t.pumpAndSettle();
     expect(find.text("You're all set"), findsOneWidget);
-    await t.tap(find.text('Start using Kasi'));
+    await t.tap(find.text('Start using Kaasi'));
     expect(s.needsSetup, isFalse);
   });
 
   testWidgets('two accounts with the same name are stopped', (t) async {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore()
+    final s = KaasiStore()
       ..accounts.clear()
       ..needsSetup = true;
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const OnboardingScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const OnboardingScreen()),
       ),
     );
     await t.tap(find.text('Get started'));
@@ -86,13 +86,13 @@ void main() {
 
   testWidgets('swiping right goes back a step, but not past the last', (t) async {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore()
+    final s = KaasiStore()
       ..accounts.clear()
       ..needsSetup = true;
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const OnboardingScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const OnboardingScreen()),
       ),
     );
     await t.tap(find.text('Get started'));
@@ -126,18 +126,18 @@ void main() {
   testWidgets('smart capture can be turned on from setup', (t) async {
     SharedPreferences.setMockInitialValues({});
     var allowed = false, opened = 0;
-    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('kasi/notifications'), (call) async {
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('kaasi/notifications'), (call) async {
       if (call.method == 'openSettings') opened++;
       return call.method == 'isEnabled' ? allowed : null;
     });
-    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('kasi/notifications'), null));
-    final s = KasiStore()
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('kaasi/notifications'), null));
+    final s = KaasiStore()
       ..accounts.clear()
       ..needsSetup = true;
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const OnboardingScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const OnboardingScreen()),
       ),
     );
     await t.tap(find.text('Get started'));

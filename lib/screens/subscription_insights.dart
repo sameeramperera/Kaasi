@@ -2,9 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/subscription.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
@@ -13,7 +13,7 @@ import 'subscriptions_screen.dart';
 /// A page on the phone, a dialog on a wide screen.
 Future<void> openSubscriptionInsights(BuildContext context, Subscription sub) {
   final page = SubscriptionInsights(id: sub.id);
-  if (isDesktop(context)) return showKasiSheet<void>(context, (_) => page);
+  if (isDesktop(context)) return showKaasiSheet<void>(context, (_) => page);
   return Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => Scaffold(
@@ -32,7 +32,7 @@ class SubscriptionInsights extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final sub = store.subscriptions.where((x) => x.id == id).firstOrNull;
     if (sub == null) {
@@ -62,7 +62,7 @@ class SubscriptionInsights extends StatelessWidget {
     final acct = store.accounts.where((a) => a.id == sub.accountId).firstOrNull;
 
     Widget stat(String label, String value, {String? note, Color? color}) => Expanded(
-      child: KasiCard(
+      child: KaasiCard(
         padding: const EdgeInsets.all(14),
         radius: 20,
         child: Column(
@@ -153,7 +153,7 @@ class SubscriptionInsights extends StatelessWidget {
           const SizedBox(height: 16),
           const SectionLabel('Payments'),
           const SizedBox(height: 8),
-          KasiCard(
+          KaasiCard(
             radius: 24,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Column(
@@ -190,7 +190,7 @@ class SubscriptionInsights extends StatelessWidget {
         const SizedBox(height: 16),
         const SectionLabel('Details'),
         const SizedBox(height: 8),
-        KasiCard(
+        KaasiCard(
           radius: 24,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Column(

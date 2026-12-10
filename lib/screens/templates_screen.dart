@@ -2,14 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/capture_rules.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/message_template.dart';
 import '../data/models.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
 import 'capture_screens.dart';
 import 'new_category_sheet.dart' show showNewCategorySheet;
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
@@ -18,7 +18,7 @@ import '../widgets/layout.dart';
 /// Opens the editor: a page on the phone, a dialog on a wide screen. [sample] starts a new one from a message.
 Future<void> openTemplateEditor(BuildContext context, {MessageTemplate? template, String? sample}) {
   final editor = TemplateEditor(template: template, sample: sample);
-  if (isDesktop(context)) return showKasiSheet<void>(context, (_) => editor);
+  if (isDesktop(context)) return showKaasiSheet<void>(context, (_) => editor);
   return Navigator.of(context).push(
     MaterialPageRoute(
       builder: (ctx) => Scaffold(
@@ -32,7 +32,7 @@ Future<void> openTemplateEditor(BuildContext context, {MessageTemplate? template
 
 /// Opens the message tester: a page on the phone, a dialog on a wide screen.
 Future<void> openTemplateTester(BuildContext context) {
-  if (isDesktop(context)) return showKasiSheet<void>(context, (_) => const TemplateTester());
+  if (isDesktop(context)) return showKaasiSheet<void>(context, (_) => const TemplateTester());
   return Navigator.of(context).push(
     MaterialPageRoute(
       builder: (ctx) => const Scaffold(
@@ -45,7 +45,7 @@ Future<void> openTemplateTester(BuildContext context) {
 }
 
 /// One line about what a template fills in.
-String templateSummary(KasiStore store, MessageTemplate t) {
+String templateSummary(KaasiStore store, MessageTemplate t) {
   final cat = store.category(t.categoryId);
   final parent = cat?.parentId == null ? null : store.category(cat!.parentId);
   final account = store.accounts.where((a) => a.id == t.accountId).firstOrNull;
@@ -59,7 +59,7 @@ class TemplatesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     return Scaffold(
       body: SafeArea(
@@ -76,7 +76,7 @@ class TemplatesScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Teach Kasi a message your bank sends. When one like it arrives, Review gets it with the category, account and Paid to filled in.',
+              'Teach Kaasi a message your bank sends. When one like it arrives, Review gets it with the category, account and Paid to filled in.',
               style: ts(13, 500, c.muted, height: 1.4),
             ),
             const SizedBox(height: 14),
@@ -85,7 +85,7 @@ class TemplatesScreen extends StatelessWidget {
             if (store.templates.isEmpty)
               const TemplatesEmpty()
             else
-              KasiCard(
+              KaasiCard(
                 radius: 24,
                 padding: EdgeInsets.zero,
                 child: ClipRRect(
@@ -106,7 +106,7 @@ class TemplateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final t = template;
     return Material(
@@ -258,7 +258,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
     });
   }
 
-  MessageTemplate? _build(KasiStore store) {
+  MessageTemplate? _build(KaasiStore store) {
     final sample = _sample;
     if (sample == null) return null;
     final party = _party.text.trim();
@@ -278,7 +278,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final sample = _sample;
     final t = _build(store);
@@ -371,7 +371,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(color: c.warn.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-            child: Text(_slots.any((s) => s.kind == SlotKind.amount) ? 'Kasi cannot read an amount from the part marked Amount.' : 'Mark the amount.', style: ts(13, 700, c.warn)),
+            child: Text(_slots.any((s) => s.kind == SlotKind.amount) ? 'Kaasi cannot read an amount from the part marked Amount.' : 'Mark the amount.', style: ts(13, 700, c.warn)),
           )
         else
           _Reading(amount: store.money(read.amount), way: _way, party: read.party ?? (_party.text.trim().isEmpty ? null : _party.text.trim())),
@@ -400,7 +400,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'The message says "$_word", so Kasi chose ${switch (_way) {
+              'The message says "$_word", so Kaasi chose ${switch (_way) {
                 MoneyWay.out => 'Money out',
                 MoneyWay.inn => 'Money in',
                 MoneyWay.transfer => 'Transfer',
@@ -489,13 +489,13 @@ class _TemplateEditorState extends State<TemplateEditor> {
     );
   }
 
-  Color _slotColor(SlotKind k, KasiColors c) => switch (k) {
+  Color _slotColor(SlotKind k, KaasiColors c) => switch (k) {
     SlotKind.amount => c.swatch(Hue.green).fg,
     SlotKind.party => c.swatch(Hue.blue).fg,
     SlotKind.skip => c.swatch(Hue.orange).fg,
   };
 
-  List<InlineSpan> _spans(String text, KasiColors c) {
+  List<InlineSpan> _spans(String text, KaasiColors c) {
     final out = <InlineSpan>[];
     var at = 0;
     for (final s in _slots) {
@@ -576,23 +576,23 @@ class _TemplateTesterState extends State<TemplateTester> {
     super.dispose();
   }
 
-  void _fire(KasiStore store) {
+  void _fire(KaasiStore store) {
     final text = _text.text.trim(), title = _title.text.trim();
     final now = DateTime.now();
     final id = 'test${now.millisecondsSinceEpoch}';
-    // Kasi's own notifications aren't captured, so the message goes through capture here.
+    // Kaasi's own notifications aren't captured, so the message goes through capture here.
     if (!isBrowser) NotificationCapture.test(title.isEmpty ? 'Test message' : title, text);
     store.importNotices([
       {'id': id, 'app': 'Test message', 'title': title, 'text': text, 'time': now.millisecondsSinceEpoch},
     ]);
     final d = store.detections.where((x) => x.id == id).firstOrNull;
-    if (d == null) return showToast(context, 'Fired. Kasi ignored it, so nothing went to Review.');
+    if (d == null) return showToast(context, 'Fired. Kaasi ignored it, so nothing went to Review.');
     showToast(context, 'Fired. Review has ${d.merchant}, ${store.money(d.amount)}.', onUndo: () => store.ignoreDetection(d));
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final text = _text.text.trim(), title = _title.text.trim();
     final d = text.isEmpty ? null : store.readCaptured('preview', 'Test message', title, text, DateTime.now());
@@ -614,7 +614,7 @@ class _TemplateTesterState extends State<TemplateTester> {
           ],
         ),
         const SizedBox(height: 8),
-        Text('Paste or type any message. Kasi shows which template catches it as you type. Fire it to send it through like a real one.', style: ts(13, 500, c.muted, height: 1.4)),
+        Text('Paste or type any message. Kaasi shows which template catches it as you type. Fire it to send it through like a real one.', style: ts(13, 500, c.muted, height: 1.4)),
         if (store.templates.isNotEmpty) ...[
           label("START FROM A TEMPLATE'S MESSAGE"),
           Wrap(
@@ -666,13 +666,13 @@ class _TestResult extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final d = detection;
     final (icon, color, bg, head, sub) = switch ((d, template)) {
       (_, final MessageTemplate t) => ('task_alt', c.pos, c.posTint, 'Caught by "${t.name}"', 'Review gets it filled in like this:'),
-      (Detection(), null) => ('info', c.link, c.surface2, 'No template catches this', 'Kasi reads it the usual way:'),
-      _ => ('warning', c.warn, c.warn.withValues(alpha: 0.12), 'Nothing catches this', 'Kasi would ignore it. Make a template so it gets caught.'),
+      (Detection(), null) => ('info', c.link, c.surface2, 'No template catches this', 'Kaasi reads it the usual way:'),
+      _ => ('warning', c.warn, c.warn.withValues(alpha: 0.12), 'Nothing catches this', 'Kaasi would ignore it. Make a template so it gets caught.'),
     };
     final cat = store.category(d?.suggestedCategoryId);
     final parent = cat?.parentId == null ? null : store.category(cat!.parentId);
@@ -728,7 +728,7 @@ class _AccountChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final linked = store.linkedAccount(sample);
     final linkedName = store.accounts.where((a) => a.id == linked).firstOrNull?.name;
@@ -759,8 +759,8 @@ class _AccountChoice extends StatelessWidget {
                   linkedName != null
                       ? 'This message goes to $linkedName. Each message goes to the account linked to its number.'
                       : unlinked != null
-                      ? 'No account is linked to ••$unlinked yet, so Kasi guesses.'
-                      : 'Kasi found no card or account number here, so it guesses.',
+                      ? 'No account is linked to ••$unlinked yet, so Kaasi guesses.'
+                      : 'Kaasi found no card or account number here, so it guesses.',
                   style: ts(12, 600, linkedName != null ? c.pos : c.muted, height: 1.35),
                 ),
               ),
@@ -777,7 +777,7 @@ class _AccountChoice extends StatelessWidget {
   }
 }
 
-/// What Kasi read from the sample: the amount big, the label small.
+/// What Kaasi read from the sample: the amount big, the label small.
 class _Reading extends StatelessWidget {
   const _Reading({required this.amount, required this.way, required this.party});
   final String amount;
@@ -811,7 +811,7 @@ class _Reading extends StatelessWidget {
             children: [
               AppIcon(ms('check'), size: 14, color: c.pos),
               const SizedBox(width: 4),
-              Text('Kasi reads', style: ts(11, 600, c.muted)),
+              Text('Kaasi reads', style: ts(11, 600, c.muted)),
             ],
           ),
           const SizedBox(height: 4),

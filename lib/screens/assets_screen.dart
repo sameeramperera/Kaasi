@@ -2,20 +2,20 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import 'accounts_screen.dart' show BigAmountField;
 
 /// Add when [asset] is null, otherwise edit or delete it.
 Future<void> showAssetSheet(BuildContext context, {Asset? asset}) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final name = TextEditingController(text: asset?.name ?? '');
   final value = TextEditingController(text: asset == null ? '' : groupDigits(plainAmount(asset.value)));
   var kind = asset?.kind ?? AssetKind.property.name;
-  return showKasiSheet<void>(context, (ctx) {
+  return showKaasiSheet<void>(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
       builder: (ctx, set) {
@@ -172,11 +172,11 @@ const _typeSymbols = [
 
 /// Makes or edits a custom asset type; returns its id, or null when cancelled or deleted.
 Future<String?> showAssetTypeSheet(BuildContext context, {AssetType? type}) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final name = TextEditingController(text: type?.label ?? '');
   var icon = type?.icon ?? 'category';
   var hue = type?.hue ?? Hue.teal;
-  return showKasiSheet<String>(context, (ctx) {
+  return showKaasiSheet<String>(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
       builder: (ctx, set) {
@@ -295,7 +295,7 @@ class AssetsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final hidden = store.hideAmounts;
     return Scaffold(
@@ -312,7 +312,7 @@ class AssetsScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            KasiCard(
+            KaasiCard(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +336,7 @@ class AssetsScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   SectionLabel(k.label),
                   const SizedBox(height: 8),
-                  KasiCard(
+                  KaasiCard(
                     radius: 24,
                     padding: EdgeInsets.zero,
                     child: ClipRRect(
@@ -359,7 +359,7 @@ class AssetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final a = asset;
     return Material(

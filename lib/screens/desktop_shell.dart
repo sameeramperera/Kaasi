@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/history_filter.dart';
 import '../data/models.dart';
 import '../services/notification_log.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'quick_split_screen.dart';
 import 'web/web_accounts.dart';
 import 'web/web_analytics.dart';
@@ -36,7 +36,7 @@ class _DesktopShellState extends State<DesktopShell> {
   @override
   void initState() {
     super.initState();
-    NotificationLog.refresh(context.read<KasiStore>());
+    NotificationLog.refresh(context.read<KaasiStore>());
   }
 
   @override
@@ -96,7 +96,7 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final review = context.select<KasiStore, int>((s) => s.detections.length);
+    final review = context.select<KaasiStore, int>((s) => s.detections.length);
     Widget item(WebTab t, String icon, String label, {int badge = 0}) => _NavItem(icon: icon, label: label, badge: badge, selected: tab == t, onTap: () => onTab(t));
     return Container(
       width: 232,
@@ -112,9 +112,9 @@ class _Sidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 22),
             child: Row(
               children: [
-                const KasiLogo(size: 34),
+                const KaasiLogo(size: 34),
                 const SizedBox(width: 10),
-                Text('Kasi', style: ts(20, 800, c.text, spacing: -0.4)),
+                Text('Kaasi', style: ts(20, 800, c.text, spacing: -0.4)),
               ],
             ),
           ),

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kasi/data/notice_parser.dart';
+import 'package:kaasi/data/notice_parser.dart';
 
 void main() {
   test('a card purchase: amount out and the shop, not the balance', () {

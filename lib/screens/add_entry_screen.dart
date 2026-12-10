@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/amount_keypad.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
@@ -52,14 +52,14 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   bool _showSumTip = false;
   DateTime _date = DateTime.now();
 
-  List<Category> get _cats => context.read<KasiStore>().categoriesFor(income: _kind == EntryKind.income);
+  List<Category> get _cats => context.read<KaasiStore>().categoriesFor(income: _kind == EntryKind.income);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _categoryId = _cats.first.id;
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     _from = store.defaultAccountId();
     _to = store.defaultAccountId(1);
     // Shown once, the first time.
@@ -185,7 +185,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   }
 
   Future<void> _save() async {
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final v = _value!;
     final e = widget.editing;
     final changes = store.balanceChanges(
@@ -240,7 +240,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
 
   Future<void> _confirmDelete() async {
     _closeInputs();
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final e = widget.editing!;
     if (!await confirmEntryDelete(context, e) || !mounted) return;
     store.deleteEntry(e.id);
@@ -250,9 +250,9 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
 
   Future<void> _pickAccount(bool from) async {
     _closeInputs();
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final current = from ? _from : _to;
-    final picked = await showKasiSheet<String>(context, (ctx) {
+    final picked = await showKaasiSheet<String>(context, (ctx) {
       final c = ctx.c;
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -294,11 +294,11 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
 
   Future<void> _pickDate() async {
     _closeInputs();
-    final d = await showKasiDatePicker(context, initial: _date, last: DateTime.now());
+    final d = await showKaasiDatePicker(context, initial: _date, last: DateTime.now());
     if (d != null) setState(() => _date = d);
   }
 
-  String? _chargeSummary(KasiStore store) {
+  String? _chargeSummary(KaasiStore store) {
     final v = _value, f = _feeValue;
     if (v == null || v <= 0 || f <= 0) return null;
     return switch (_kind) {
@@ -328,7 +328,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final tr = _kind == EntryKind.transfer;
     final saveLabel = widget.editing != null
         ? 'Save changes'
@@ -584,7 +584,7 @@ class _PartyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final on = focus.hasFocus;
     final label = income ? 'Received from' : 'Paid to';
     final hints = on ? store.partySuggestions(controller.text, income: income) : const <String>[];
@@ -782,7 +782,7 @@ class _TransferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final v = (amount ?? 0) > 0 && from.id != to.id ? amount! : null;
 
     Widget slot(String label, Account a, VoidCallback onTap, double? after) => Material(
@@ -821,7 +821,7 @@ class _TransferCard extends StatelessWidget {
       ),
     );
 
-    return KasiCard(
+    return KaasiCard(
       padding: EdgeInsets.zero,
       radius: 24,
       child: ClipRRect(
@@ -1016,7 +1016,7 @@ class _BillBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final r = bill.reading;
     final found = [if (r.merchant != null) r.merchant!, if (r.date != null) DateFormat('d MMM').format(r.date!), if (r.total != null) store.money(r.total!)];
     final missing = [if (r.total == null) 'total', if (r.date == null) 'date'];

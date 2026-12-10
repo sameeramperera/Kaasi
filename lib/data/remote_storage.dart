@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 
-import '../theme/kasi_theme.dart';
-import 'kasi_data.dart';
+import '../theme/kaasi_theme.dart';
+import 'kaasi_data.dart';
 import 'models.dart';
 import 'rows.dart';
 import 'storage.dart';
@@ -22,7 +22,7 @@ class SessionEnded implements Exception {
 }
 
 /// Browser version: the phone's data over the local network.
-class RemoteStorage implements KasiStorage {
+class RemoteStorage implements KaasiStorage {
   RemoteStorage(this.base, this.token, {http.Client? client}) : _client = client ?? http.Client();
 
   final Uri base;
@@ -50,7 +50,7 @@ class RemoteStorage implements KasiStorage {
     try {
       r = await c.post(base.resolve('/api/pin'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'pin': pin}));
     } catch (_) {
-      throw const LoginFailed("Can't reach your phone. Is Kasi open on Settings → Use in browser?");
+      throw const LoginFailed("Can't reach your phone. Is Kaasi open on Settings → Use in browser?");
     }
     if (r.statusCode == 403) throw const LoginFailed('Wrong PIN. Check the PIN on your phone. After 5 wrong tries it changes.');
     if (r.statusCode != 200) throw LoginFailed('The phone said no (${r.statusCode}).');
@@ -138,7 +138,7 @@ class RemoteStorage implements KasiStorage {
   });
 
   @override
-  Future<void> replaceAll(KasiData data) async {
+  Future<void> replaceAll(KaasiData data) async {
     await _post('restore', data.toJson());
     await fetch();
   }

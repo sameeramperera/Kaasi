@@ -1,4 +1,4 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.Manifest
 import android.app.AlarmManager
@@ -23,7 +23,7 @@ import kotlin.math.abs
 
 /** Daily reminders, plus the review reminder every 2 hours; each alarm posts, then sets the next one. */
 object Reminders {
-    private const val PREFS = "kasi_reminders"
+    private const val PREFS = "kaasi_reminders"
     private const val CHANNEL = "reminders"
     private const val REVIEW_CHANNEL = "review"
     private const val REVIEW_ID = 3
@@ -55,7 +55,7 @@ object Reminders {
         reviewChanged(c)
     }
 
-    /** Payments waiting in Kasi, plus captured ones Kasi has not read yet. */
+    /** Payments waiting in Kaasi, plus captured ones Kaasi has not read yet. */
     private fun waiting(c: Context): Int =
         (runCatching { withDb(c) { db -> db.rawQuery("SELECT COUNT(*) FROM detections", null).use { it.moveToFirst(); it.getInt(0) } } }.getOrNull() ?: 0) +
             CaptureQueue.size(c)
@@ -96,7 +96,7 @@ object Reminders {
     private fun alarm(c: Context, kind: String): PendingIntent = PendingIntent.getBroadcast(
         c,
         kinds.indexOf(kind) + 1,
-        Intent(c, ReminderReceiver::class.java).setAction("app.kasi.kasi.REMIND.$kind").putExtra("kind", kind),
+        Intent(c, ReminderReceiver::class.java).setAction("app.kaasi.kaasi.REMIND.$kind").putExtra("kind", kind),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -134,7 +134,7 @@ object Reminders {
     }
 
     private fun <T> withDb(c: Context, read: (SQLiteDatabase) -> T): T? {
-        val file = c.getDatabasePath("kasi.db")
+        val file = c.getDatabasePath("kaasi.db")
         if (!file.exists()) return null
         val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
         return try {
@@ -172,7 +172,7 @@ object Reminders {
         } ?: return
         if (rows.isEmpty()) return
         val lines = rows.map { (name, v) -> if (hide) name else "$name  ${money(symbol, v)}" }
-        val text = if (hide) "Open Kasi to compare them with your bank and wallet." else lines.joinToString(" · ")
+        val text = if (hide) "Open Kaasi to compare them with your bank and wallet." else lines.joinToString(" · ")
         post(c, "balance", 2, "Do your balances still match?", text, Launch.pending(c, 102, "check"), if (hide) null else lines)
     }
 
@@ -196,7 +196,7 @@ object Reminders {
         }
     }
 
-    /** Today's subscription reminders, worded by Kasi when it last saved them. */
+    /** Today's subscription reminders, worded by Kaasi when it last saved them. */
     private fun renewals(c: Context, cfg: JSONObject) {
         val events = cfg.optJSONArray("subEvents") ?: return
         val now = Calendar.getInstance()
@@ -225,7 +225,7 @@ object Reminders {
         post(c, "review", TEST_ID, title, text, Launch.pending(c, 103, "review"), channel = REVIEW_CHANNEL, log = false)
 
     private fun post(c: Context, kind: String, id: Int, title: String, text: String, tap: PendingIntent, lines: List<String>? = null, number: Int = 0, channel: String = CHANNEL, log: Boolean = true) {
-        if (log) NotificationLog.add(c, kind, title, text)  // Listed in Kasi even when Android notifications are off.
+        if (log) NotificationLog.add(c, kind, title, text)  // Listed in Kaasi even when Android notifications are off.
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val b = if (Build.VERSION.SDK_INT >= 26) {
@@ -241,7 +241,7 @@ object Reminders {
             @Suppress("DEPRECATION")
             Notification.Builder(c)
         }
-        b.setSmallIcon(R.drawable.ic_kasi_notify)
+        b.setSmallIcon(R.drawable.ic_kaasi_notify)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(tap)

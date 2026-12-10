@@ -60,7 +60,7 @@ class OcrModels {
     state.value = OcrState.downloading;
     progress.value = 0;
     final d = await dir();
-    final client = _client = HttpClient()..userAgent = 'Kasi';
+    final client = _client = HttpClient()..userAgent = 'Kaasi';
     var done = 0;
     try {
       for (final e in _files.entries) {

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Expense / Income / Transfer home-screen widget. -->
 <resources>
-    <color name="kasi_widget_bg">#FF15161C</color>
-    <color name="kasi_widget_text">#FFF2F2F6</color>
-    <color name="kasi_widget_expense">#FFFFAE73</color>
-    <color name="kasi_widget_expense_bg">#FF35251A</color>
-    <color name="kasi_widget_income">#FF5BE0A4</color>
-    <color name="kasi_widget_income_bg">#FF13302A</color>
-    <color name="kasi_widget_transfer">#FFB9A3FF</color>
-    <color name="kasi_widget_transfer_bg">#FF272045</color>
+    <color name="kaasi_widget_bg">#FF15161C</color>
+    <color name="kaasi_widget_text">#FFF2F2F6</color>
+    <color name="kaasi_widget_expense">#FFFFAE73</color>
+    <color name="kaasi_widget_expense_bg">#FF35251A</color>
+    <color name="kaasi_widget_income">#FF5BE0A4</color>
+    <color name="kaasi_widget_income_bg">#FF13302A</color>
+    <color name="kaasi_widget_transfer">#FFB9A3FF</color>
+    <color name="kaasi_widget_transfer_bg">#FF272045</color>
 </resources>

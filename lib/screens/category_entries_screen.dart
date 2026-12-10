@@ -2,9 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import 'home_screen.dart' show EntryRow;
@@ -25,7 +25,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final category = widget.category, start = widget.start, end = widget.end, rangeLabel = widget.rangeLabel;
     final sw = c.swatch(category.hue);
@@ -86,7 +86,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            KasiCard(
+            KaasiCard(
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
@@ -149,7 +149,7 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                   ],
                 ),
               ),
-              KasiCard(
+              KaasiCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 radius: 24,
                 child: Column(children: [for (final e in d.value) EntryRow(entry: e)]),
@@ -251,7 +251,7 @@ class _TrendCardState extends State<_TrendCard> {
       ],
     );
 
-    return KasiCard(
+    return KaasiCard(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

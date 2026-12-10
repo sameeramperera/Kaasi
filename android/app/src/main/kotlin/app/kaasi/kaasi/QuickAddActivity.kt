@@ -1,4 +1,4 @@
-package app.kasi.kasi
+package app.kaasi.kaasi
 
 import android.app.PendingIntent
 import android.content.Context
@@ -37,8 +37,8 @@ class QuickAddActivity : FlutterActivity() {
     }
 
     companion object {
-        private const val ENGINE = "kasi-quick-add"
-        private const val KIND = "kasi.kind"
+        private const val ENGINE = "kaasi-quick-add"
+        private const val KIND = "kaasi.kind"
 
         private var channel: MethodChannel? = null
 
@@ -54,7 +54,7 @@ class QuickAddActivity : FlutterActivity() {
             loader.ensureInitializationComplete(app, null)
             val engine = FlutterEngine(app)
             ready = false
-            channel = MethodChannel(engine.dartExecutor.binaryMessenger, "kasi/system").apply {
+            channel = MethodChannel(engine.dartExecutor.binaryMessenger, "kaasi/system").apply {
                 setMethodCallHandler { call, result ->
                     when (call.method) {
                         "takeLaunch" -> {
@@ -79,7 +79,7 @@ class QuickAddActivity : FlutterActivity() {
             c,
             code,
             Intent(c, QuickAddActivity::class.java)
-                .setAction("app.kasi.kasi.QUICK_ADD.$kind")
+                .setAction("app.kaasi.kaasi.QUICK_ADD.$kind")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .putExtra(KIND, kind),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

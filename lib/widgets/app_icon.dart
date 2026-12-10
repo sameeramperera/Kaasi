@@ -19,21 +19,21 @@ bool isOwnIcon(String icon) => icon.startsWith(emojiIcon) || icon.startsWith(ima
 /// What is saved: a symbol's name, or the whole emoji or picture value.
 String iconKey(String icon) => isOwnIcon(icon) ? icon : icon.split('/').last.replaceAll('.svg', '');
 
-const emojiFont = 'KasiEmoji';
+const emojiFont = 'KaasiEmoji';
 
-class KasiLogo extends StatelessWidget {
-  const KasiLogo({super.key, this.size = 32});
+class KaasiLogo extends StatelessWidget {
+  const KaasiLogo({super.key, this.size = 32});
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Image.asset(
-      'assets/brand/kasi-${dark ? 'dark' : 'light'}.png',
+      'assets/brand/kaasi-${dark ? 'dark' : 'light'}.png',
       width: size,
       height: size,
       filterQuality: FilterQuality.medium,
-      semanticLabel: 'Kasi',
+      semanticLabel: 'Kaasi',
       gaplessPlayback: true,
     );
   }

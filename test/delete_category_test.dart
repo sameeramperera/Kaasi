@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('a category no entry uses can be deleted, and stays gone after a restart', () async {
-    final s = KasiStore();
+    final s = KaasiStore();
     final gym = s.addCategory(name: 'Gym', iconName: 'fitness_center', hue: Hue.green, income: false);
     expect(s.categoryDeleteProblem(gym.id), isNull);
     expect(s.categoryDeleteProblem('travel'), isNull);
@@ -22,7 +22,7 @@ void main() {
     expect(s.categoryNameProblem('Travel', income: false), isNull);
 
     await Future<void>.delayed(Duration.zero);
-    final again = KasiStore();
+    final again = KaasiStore();
     await again.loadSettings();
     expect(again.category(gym.id), isNull);
     expect(again.category('travel'), isNull);
@@ -30,7 +30,7 @@ void main() {
   });
 
   test('a category in use, or one the app needs, is kept', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     expect(s.categoryDeleteProblem('food'), contains('Archive it instead'));
     expect(s.categoryDeleteProblem('other'), contains('stays'));
     expect(s.categoryDeleteProblem('fees'), contains('stays'));
@@ -39,7 +39,7 @@ void main() {
   });
 
   test('a main category goes with its sub-categories, unless one of them is used', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     // Bills: Electricity is used by an entry.
     expect(s.entries.any((e) => e.categoryId == 'bills_power'), isTrue);
     expect(s.categoryDeleteProblem('bills'), contains('sub-categories'));

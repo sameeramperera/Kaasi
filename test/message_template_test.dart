@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
+import 'package:kaasi/data/kaasi_store.dart';
 
-import 'package:kasi/data/message_template.dart';
-import 'package:kasi/screens/templates_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/message_template.dart';
+import 'package:kaasi/screens/templates_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 const sample = '''USD 1,750.00 debited from AC **1234 via POS at Corner Cafe 61200958
 07/12/2026 17:54:47
@@ -46,7 +46,7 @@ Get protected -Do not Share OTP''')!;
 
   test('a matching notification arrives in Review filled in, and a new template fills in ones already waiting', () {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore()..detections.clear();
+    final s = KaasiStore()..detections.clear();
     final note = {'id': 'n1', 'app': 'Bank', 'title': 'Bank', 'text': sample, 'time': DateTime(2026, 12, 7, 17, 55).millisecondsSinceEpoch};
     s.importNotices([note]);
     expect(s.detections.single.reason, isNot(contains('template')));
@@ -60,7 +60,7 @@ Get protected -Do not Share OTP''')!;
       {...note, 'id': 'n2', 'text': sample.replaceAll('1,750.00', '980.00').replaceAll('Corner Cafe', 'Pizza Place')},
     ]);
     expect(s.detections.firstWhere((x) => x.id == 'n2').merchant, 'Pizza Place');
-    expect(KasiStore()..applySharedSettings(s.sharedSettings), isA<KasiStore>().having((x) => x.templates.single.name, 'template', 'Card'));
+    expect(KaasiStore()..applySharedSettings(s.sharedSettings), isA<KaasiStore>().having((x) => x.templates.single.name, 'template', 'Card'));
   });
 
   testWidgets('the editor marks a pasted message, shows what it reads, and saves', (t) async {
@@ -69,12 +69,12 @@ Get protected -Do not Share OTP''')!;
     t.view.physicalSize = const Size(1080, 7200);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore();
+    final s = KaasiStore();
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -91,7 +91,7 @@ Get protected -Do not Share OTP''')!;
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     expect(find.textContaining('Paid to Corner Cafe', findRichText: true), findsOneWidget);
-    expect(find.text('Kasi reads'), findsOneWidget);
+    expect(find.text('Kaasi reads'), findsOneWidget);
     await t.tap(find.text('Food'));
     await t.pump();
     await t.tap(find.text('Save template'));
@@ -104,13 +104,13 @@ Get protected -Do not Share OTP''')!;
     t.view.physicalSize = const Size(1080, 7200);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore();
+    final s = KaasiStore();
     s.saveTemplate(MessageTemplate(id: 'tp', name: 'Card', sample: sample, slots: guessSlots(sample), isIncome: false, categoryId: 'food'));
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(

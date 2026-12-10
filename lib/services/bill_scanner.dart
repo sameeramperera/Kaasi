@@ -9,7 +9,7 @@ export '../data/bill_parser.dart' show ScannedBill;
 
 export 'package:image_picker/image_picker.dart' show ImageSource;
 
-const _system = MethodChannel('kasi/system');
+const _system = MethodChannel('kaasi/system');
 bool? _canScan;
 
 /// PaddleOCR ships for 64-bit ARM on Android 8 and later; other phones can't turn scanning on.

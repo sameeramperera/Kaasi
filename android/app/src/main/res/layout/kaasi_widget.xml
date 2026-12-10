@@ -3,7 +3,7 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/kasi_widget_bg"
+    android:background="@drawable/kaasi_widget_bg"
     android:gravity="center"
     android:orientation="horizontal"
     android:padding="6dp">
@@ -20,11 +20,11 @@
         <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/kasi_widget_expense_tile"
+            android:background="@drawable/kaasi_widget_expense_tile"
             android:importantForAccessibility="no"
             android:padding="9dp"
-            android:src="@drawable/ic_kasi_expense"
-            android:tint="@color/kasi_widget_expense" />
+            android:src="@drawable/ic_kaasi_expense"
+            android:tint="@color/kaasi_widget_expense" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -33,7 +33,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="Expense"
-            android:textColor="@color/kasi_widget_text"
+            android:textColor="@color/kaasi_widget_text"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -49,11 +49,11 @@
         <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/kasi_widget_income_tile"
+            android:background="@drawable/kaasi_widget_income_tile"
             android:importantForAccessibility="no"
             android:padding="9dp"
-            android:src="@drawable/ic_kasi_income"
-            android:tint="@color/kasi_widget_income" />
+            android:src="@drawable/ic_kaasi_income"
+            android:tint="@color/kaasi_widget_income" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -62,7 +62,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="Income"
-            android:textColor="@color/kasi_widget_text"
+            android:textColor="@color/kaasi_widget_text"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -78,11 +78,11 @@
         <ImageView
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/kasi_widget_transfer_tile"
+            android:background="@drawable/kaasi_widget_transfer_tile"
             android:importantForAccessibility="no"
             android:padding="9dp"
-            android:src="@drawable/ic_kasi_transfer"
-            android:tint="@color/kasi_widget_transfer" />
+            android:src="@drawable/ic_kaasi_transfer"
+            android:tint="@color/kaasi_widget_transfer" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -91,7 +91,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="Transfer"
-            android:textColor="@color/kasi_widget_text"
+            android:textColor="@color/kaasi_widget_text"
             android:textSize="12sp" />
     </LinearLayout>
 

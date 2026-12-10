@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/screens/home_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/screens/home_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   testWidgets('tapping an entry shows it read-only; the pencil edits and the bin deletes', (t) async {
@@ -14,14 +14,14 @@ void main() {
     t.view.physicalSize = const Size(1170, 2532);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore();
+    final s = KaasiStore();
     s.addEntry(kind: EntryKind.expense, amount: 450, accountId: 'cash', categoryId: 'food', title: 'Lunch', date: DateTime.now());
     final e = s.entries.firstWhere((x) => x.title == 'Lunch');
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: Scaffold(body: EntryRow(entry: e)),
         ),
       ),

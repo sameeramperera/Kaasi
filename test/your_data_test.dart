@@ -7,13 +7,13 @@ import 'package:material_ui/material_ui.dart' show Color;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:kasi/data/entries_csv.dart';
-import 'package:kasi/data/kasi_data.dart';
-import 'package:kasi/data/kasi_db.dart';
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/theme/kasi_theme.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/data/entries_csv.dart';
+import 'package:kaasi/data/kaasi_data.dart';
+import 'package:kaasi/data/kaasi_db.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 
 import 'helpers.dart';
 
@@ -22,19 +22,19 @@ void main() {
   sqfliteFfiInit();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<(KasiStore, String)> fresh() async {
+  Future<(KaasiStore, String)> fresh() async {
     final path = '${await databaseFactoryFfi.getDatabasesPath()}/data_${DateTime.now().microsecondsSinceEpoch}.db';
-    final s = KasiStore(db: await openWithStarters(path));
+    final s = KaasiStore(db: await openWithStarters(path));
     await s.loadSettings();
     await s.loadData();
     return (s, path);
   }
 
-  Future<KasiStore> reopen(KasiStore old, String path) async {
+  Future<KaasiStore> reopen(KaasiStore old, String path) async {
     await old.flush();
-    await (old.db! as KasiDb).close();
-    final s = KasiStore(
-      db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+    await (old.db! as KaasiDb).close();
+    final s = KaasiStore(
+      db: await KaasiDb.open(path: path, factory: databaseFactoryFfi),
     );
     await s.loadSettings();
     await s.loadData();
@@ -52,7 +52,7 @@ void main() {
       a.addLoan(person: 'Dilani', amount: 300, lent: true, accountId: 'cash');
       a.setCurrency('USD');
       await a.flush();
-      final file = DataFile.read('Kasi backup.json', bytes(a.snapshot.encode()));
+      final file = DataFile.read('Kaasi backup.json', bytes(a.snapshot.encode()));
       expect(file.fromSpreadsheet, isFalse);
 
       final (b, path) = await fresh();
@@ -69,11 +69,11 @@ void main() {
       expect(b.loanPeople, ['Dilani']);
     });
 
-    test('the file the phone writes in the background (rows straight from the database) restores', () async {
+    test('the file the phone writes in the background restores, also one Kaasi wrote as Kasi', () async {
       final (a, path) = await fresh();
       a.addEntry(kind: EntryKind.income, amount: 5000, accountId: 'main', categoryId: 'salary');
       await a.flush();
-      await (a.db! as KasiDb).close();
+      await (a.db! as KaasiDb).close();
       final raw = await databaseFactoryFfi.openDatabase(path);
       final json = {
         'app': 'kasi',
@@ -84,7 +84,7 @@ void main() {
       };
       await raw.close();
       final (b, _) = await fresh();
-      await b.restore(DataFile.read('Kasi backup.json', bytes(jsonEncode(json))).data);
+      await b.restore(DataFile.read('Kaasi backup.json', bytes(jsonEncode(json))).data);
       expect(b.entries.single.amount, 5000);
       expect(b.account('main').balance, 5000);
     });
@@ -93,7 +93,7 @@ void main() {
       expect(() => DataFile.read('x.json', bytes('{"hello": 1}')), throwsFormatException);
       expect(() => DataFile.read('x.json', bytes('not json')), throwsFormatException);
       expect(() => DataFile.read('t.json', bytes('{"v": 8, "txns": []}')), throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('another app'))));
-      expect(() => DataFile.read('k.json', bytes('{"app": "kasi", "format": 99}')), throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('newer'))));
+      expect(() => DataFile.read('k.json', bytes('{"app": "kaasi", "format": 99}')), throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('newer'))));
     });
 
     test('delete all data empties everything and opens setup; theme and currency stay', () async {
@@ -114,7 +114,7 @@ void main() {
   });
 
   test('the CSV export lists every entry, money out negative, sub-categories as Main › Sub', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.entries.clear();
     s.addEntry(kind: EntryKind.expense, amount: 1250, accountId: 'cash', categoryId: 'bills_power', title: 'CEB, "Nov"');
     final csv = entriesCsv(s, s.entries).trim().split('\r\n');
@@ -141,7 +141,7 @@ void main() {
 
     test('accounts, categories, entries, loans and settings are read', () async {
       final file = DataFile.read(
-        'Kasi.xlsx',
+        'Kaasi.xlsx',
         book({
           'Accounts': [
             [t('Name'), t('Type'), t('Balance'), t('Colour'), t('Icon')],
@@ -188,7 +188,7 @@ void main() {
         }),
       );
       expect(file.fromSpreadsheet, isTrue);
-      final s = KasiStore();
+      final s = KaasiStore();
       await s.restore(file.data);
 
       final hnb = s.accounts.firstWhere((a) => a.name == 'Union Bank');
