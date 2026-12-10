@@ -6,7 +6,7 @@ import '../data/kasi_store.dart';
 import '../data/remote_storage.dart';
 
 class BackupStatus {
-  const BackupStatus({this.on = false, this.hour = 23, this.minute = 0, this.fileName, this.folder, this.lastAt, this.lastError});
+  const BackupStatus({this.on = false, this.hour = 23, this.minute = 0, this.fileName, this.folder, this.lastAt, this.lastError, this.exact = true});
 
   factory BackupStatus.fromMap(Map<Object?, Object?> m) => BackupStatus(
     on: m['on'] == true,
@@ -16,6 +16,7 @@ class BackupStatus {
     folder: m['folder'] as String?,
     lastAt: m['lastAt'] is num ? DateTime.fromMillisecondsSinceEpoch((m['lastAt'] as num).toInt()) : null,
     lastError: m['lastError'] as String?,
+    exact: m['exact'] != false,
   );
 
   final bool on;
@@ -29,6 +30,9 @@ class BackupStatus {
 
   final String? lastError;
 
+  /// False when Android may run it up to an hour late.
+  final bool exact;
+
   bool get hasPlace => fileName != null;
 
   Map<String, Object?> toMap() => {
@@ -39,6 +43,7 @@ class BackupStatus {
     'folder': folder,
     'lastAt': lastAt?.millisecondsSinceEpoch,
     'lastError': lastError,
+    'exact': exact,
   };
 }
 
@@ -79,6 +84,9 @@ class PhoneBackup implements BackupControl {
     final m = await channel.invokeMethod<Map<Object?, Object?>>('choosePlace');
     return m == null ? null : BackupStatus.fromMap(m);
   }
+
+  /// Opens Android's page for alarms at an exact time.
+  static Future<void> allowExact() => channel.invokeMethod('allowExact');
 
   /// The daily backup runs without Kasi, so Android keeps the settings.
   static void sendSettings(Map<String, Object?> s) => channel.invokeMethod('setSettings', jsonEncode(s)).catchError((Object _) => null);

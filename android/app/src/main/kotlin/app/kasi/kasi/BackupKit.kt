@@ -1,5 +1,8 @@
 package app.kasi.kasi
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
@@ -7,20 +10,17 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
+import android.os.Build
+import androidx.core.app.AlarmManagerCompat
 import androidx.work.WorkManager
-import androidx.work.Worker
-import androidx.work.WorkerParameters
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
-/** The backup file: every database row and the shared settings, written now or daily by [BackupWorker]. */
+/** The backup file: every database row and the shared settings, written now or daily by [BackupAlarm]. */
 object BackupKit {
     private const val PREFS = "kasi_backup"
-    private const val WORK = "kasi-daily-backup"
+    private const val OLD_WORK = "kasi-daily-backup"
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -35,22 +35,36 @@ object BackupKit {
             "folder" to p.getString("folder", null),
             "lastAt" to (if (p.contains("lastAt")) p.getLong("lastAt", 0) else null),
             "lastError" to p.getString("lastError", null),
+            "exact" to canExact(c),
         )
     }
 
     fun setSchedule(c: Context, on: Boolean, hour: Int, minute: Int) {
         prefs(c).edit().putBoolean("on", on).putInt("hour", hour.coerceIn(0, 23)).putInt("minute", minute.coerceIn(0, 59)).apply()
-        schedule(c, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
+        schedule(c)
     }
 
     fun setSettings(c: Context, json: String) = prefs(c).edit().putString("settings", json).apply()
 
-    /** [policy] KEEP leaves an existing schedule alone. */
-    fun schedule(c: Context, policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP) {
+    private fun alarms(c: Context) = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+    /** Android 12+ asks the person before an app may wake at an exact time. */
+    fun canExact(c: Context): Boolean = AlarmManagerCompat.canScheduleExactAlarms(alarms(c))
+
+    private fun alarm(c: Context): PendingIntent = PendingIntent.getBroadcast(
+        c,
+        0,
+        Intent(c, BackupAlarm::class.java).setAction("app.kasi.kasi.BACKUP"),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** The next backup time; each alarm backs up, then sets the next one. */
+    fun schedule(c: Context) {
         val p = prefs(c)
-        val wm = WorkManager.getInstance(c)
+        // Older versions used WorkManager, which ran hours late.
+        runCatching { WorkManager.getInstance(c).cancelUniqueWork(OLD_WORK) }
         if (!p.getBoolean("on", false) || p.getString("uri", null) == null) {
-            wm.cancelUniqueWork(WORK)
+            alarms(c).cancel(alarm(c))
             return
         }
         val next = Calendar.getInstance().apply {
@@ -60,10 +74,16 @@ object BackupKit {
             set(Calendar.MILLISECOND, 0)
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
-        val delay = next.timeInMillis - System.currentTimeMillis()
-        val work = PeriodicWorkRequestBuilder<BackupWorker>(1, TimeUnit.DAYS).setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
-        wm.enqueueUniquePeriodicWork(WORK, policy, work)
+        if (canExact(c)) {
+            AlarmManagerCompat.setExactAndAllowWhileIdle(alarms(c), AlarmManager.RTC_WAKEUP, next.timeInMillis, alarm(c))
+        } else {
+            AlarmManagerCompat.setAndAllowWhileIdle(alarms(c), AlarmManager.RTC_WAKEUP, next.timeInMillis, alarm(c))  // Up to an hour late.
+        }
     }
+
+    /** The system page where the person lets Kasi back up on time. */
+    fun exactSettings(c: Context): Intent? =
+        if (Build.VERSION.SDK_INT >= 31) Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${c.packageName}")) else null
 
     /** Keeps write access to the chosen file across restarts. */
     fun setPlace(c: Context, uri: Uri) {
@@ -82,7 +102,7 @@ object BackupKit {
             .putString("fileName", displayName(c, uri) ?: "Kasi backup.json")
             .putString("folder", folderOf(uri))
             .apply()
-        schedule(c, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
+        schedule(c)
     }
 
     /** False, with lastError set, if it failed. */
@@ -185,9 +205,16 @@ object BackupKit {
     }
 }
 
-class BackupWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result {
-        BackupKit.write(applicationContext)
-        return Result.success()  // Failures show in Settings.
+class BackupAlarm : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val done = goAsync()
+        Thread {
+            try {
+                BackupKit.write(context.applicationContext)  // Failures show in Settings.
+            } finally {
+                BackupKit.schedule(context.applicationContext)
+                done.finish()
+            }
+        }.start()
     }
 }

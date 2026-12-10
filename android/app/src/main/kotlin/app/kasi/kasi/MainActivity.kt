@@ -146,6 +146,10 @@ class MainActivity : FlutterFragmentActivity() {
                     BackupKit.setSchedule(this, call.argument<Boolean>("on") == true, call.argument<Int>("hour") ?: 23, call.argument<Int>("minute") ?: 0)
                     result.success(BackupKit.status(this))
                 }
+                "allowExact" -> {
+                    BackupKit.exactSettings(this)?.let { runCatching { startActivity(it) } }
+                    result.success(null)
+                }
                 "setSettings" -> {
                     BackupKit.setSettings(this, call.arguments as String)
                     result.success(null)

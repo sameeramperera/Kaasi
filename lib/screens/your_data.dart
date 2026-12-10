@@ -508,6 +508,27 @@ class _YourDataSectionState extends State<YourDataSection> with WidgetsBindingOb
                   ],
                 ),
               ),
+              if (s != null && s.on && !s.exact) ...[
+                Container(height: 1, color: c.border),
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: PhoneBackup.allowExact,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: Row(
+                        children: [
+                          AppIcon(ms('alarm'), size: 18, color: c.warn),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text('Android may back up up to an hour late.', style: ts(13, 600, c.muted, height: 1.3))),
+                          const SizedBox(width: 8),
+                          Text('Allow exact time', style: ts(14, 700, c.link)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               Container(height: 1, color: c.border),
               Material(
                 type: MaterialType.transparency,
