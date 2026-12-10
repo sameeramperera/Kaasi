@@ -175,6 +175,68 @@ const TUTORIALS = [
    "Pick Money out or Money in, the account and a category, then save.",
    "Use Test a message to try one before it arrives."
   ],
+  "sample": "<mark class=\"m-amount\">LKR 250,000.00</mark> credited to AC <mark class=\"m-link\">**1234</mark> for <mark class=\"m-party\">ABC Salary</mark> - <mark class=\"m-skip\">November</mark>\n<mark class=\"m-skip\">07/12/2026</mark> <mark class=\"m-skip\">08:55:55</mark>\nTo Inq Call <mark class=\"m-skip\">0123456789</mark>\nGet protected -Do not Share OTP",
+  "legend": [
+   [
+    "m-amount",
+    "Amount"
+   ],
+   [
+    "m-party",
+    "Paid to"
+   ],
+   [
+    "m-skip",
+    "Changes"
+   ],
+   [
+    "m-link",
+    "Linked account"
+   ]
+  ],
+  "guide": [
+   {
+    "title": "Make the template",
+    "icon": "sms",
+    "steps": [
+     "Copy the message from your bank's SMS. In Kasi, open Menu, Smart capture, then Templates, and tap +.",
+     "Paste it and tap <b>Next: mark the changing parts</b>. Kasi marks the amount, <code>LKR 250,000.00</code>, and the parts that change every time: the date, the time and the phone number.",
+     "Select <code>ABC Salary</code> and tap <b>Paid to</b>, so Review shows who paid you.",
+     "Select <code>November</code> and tap <b>Changes</b>. Everything you leave unmarked must be the same next time, so without this December's message would not be caught.",
+     "The message says <i>credited</i>, so Kasi picks <b>Money in</b>. Name it, say Salary, choose the Salary category and tap <b>Save template</b>. Messages already waiting in Review that match are filled in too."
+    ]
+   },
+   {
+    "title": "Linked accounts",
+    "icon": "credit_card",
+    "steps": [
+     "The message names the account as <code>AC **1234</code>. Link those digits to an account once, and every message with them goes to that account.",
+     "Open Smart capture, then Linked accounts. Tap <b>+ ••1234</b> under Found in your messages, or <b>Link a number</b> and type <code>1234</code>.",
+     "Pick the account, say your bank account, and tap Save. Payments waiting in Review with that number move to it.",
+     "In a template, leave Received into on <b>By the number in the message</b>. Not linked yet? Tap <b>Link ••1234</b> right there."
+    ]
+   },
+   {
+    "title": "Rules",
+    "icon": "tune",
+    "steps": [
+     "Rules tidy up every captured payment, with a template or without: when Paid to or the message has a word, Kasi renames it and picks the category.",
+     "Open Smart capture, then Rules, and tap <b>Add rule</b>.",
+     "For example: when it has <code>UBER</code>, call it <code>Uber</code> and put it in Transport. Or when it has <code>ABC Salary</code>, put it in Salary.",
+     "A template's own category wins over a rule, so use rules for the shops and templates for the message itself."
+    ]
+   },
+   {
+    "title": "Test a message",
+    "icon": "science",
+    "steps": [
+     "Open Smart capture, then <b>Test a message</b>, and paste the message. Try next month's: change the amount, and November to December.",
+     "As you type, Kasi shows what catches it. <b>Caught by \"Salary\"</b> shows the amount, who from, the category and the account Review will get.",
+     "<b>No template catches this</b> means Kasi reads it the usual way. <b>Nothing catches this</b> means it would be ignored: tap <b>Make a template from it</b>.",
+     "Tap <b>Fire notification</b> to send it through like a real one and see it in Review. In the browser, the button is <b>Fire it to Review</b>."
+    ]
+   }
+  ],
   "length": 19.2,
   "chapters": [
    {
