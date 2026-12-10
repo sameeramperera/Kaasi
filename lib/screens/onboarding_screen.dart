@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -11,6 +10,7 @@ import '../services/notification_capture.dart';
 import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
+import '../widgets/currency_picker.dart';
 import 'accounts_screen.dart' show showAddAccountSheet;
 
 class OnboardingScreen extends StatefulWidget {
@@ -279,33 +279,46 @@ class _Welcome extends StatelessWidget {
   }
 }
 
-class _CurrencyStep extends StatelessWidget {
+class _CurrencyStep extends StatefulWidget {
   const _CurrencyStep();
+
+  @override
+  State<_CurrencyStep> createState() => _CurrencyStepState();
+}
+
+class _CurrencyStepState extends State<_CurrencyStep> {
+  var _query = '';
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final store = context.watch<KaasiStore>();
-    return ListView(
+    final list = findCurrencies(_query);
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-      children: [
-        const _Heading('Your currency', 'Every amount shows in this. You can change it later in Settings.'),
-        for (final x in currencies) ...[
-          _SelectCard(
+      itemCount: list.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Heading('Your currency', 'Every amount shows in this. You can change it later in Settings.'),
+              CurrencySearch(onChanged: (v) => setState(() => _query = v)),
+              const SizedBox(height: 14),
+              if (list.isEmpty) Center(child: Text('No currency matches', style: ts(14, 500, c.muted))),
+            ],
+          );
+        }
+        final x = list[i - 1];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _SelectCard(
             selected: store.currencyCode == x.code,
             onTap: () => store.setCurrency(x.code),
             label: x.name,
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.border),
-                  ),
-                  child: ClipOval(child: SvgPicture.asset(x.flag, width: 40, height: 40, fit: BoxFit.cover, excludeFromSemantics: true)),
-                ),
+                CurrencyBadge(x),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -319,9 +332,8 @@ class _CurrencyStep extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-        ],
-      ],
+        );
+      },
     );
   }
 }

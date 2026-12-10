@@ -235,14 +235,10 @@ class KaasiStore extends ChangeNotifier {
   }
 
   /// The phone region's currency, or USD.
-  static String localCurrency() {
-    final country = ui.PlatformDispatcher.instance.locale.countryCode?.toUpperCase();
-    const euro = {'AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK'};
-    final code = euro.contains(country) ? 'EUR' : const {'LK': 'LKR', 'US': 'USD', 'GB': 'GBP', 'IN': 'INR', 'AU': 'AUD'}[country];
-    return currencies.any((c) => c.code == code) ? code! : 'USD';
-  }
+  static String localCurrency() => countryCurrency[ui.PlatformDispatcher.instance.locale.countryCode?.toUpperCase()] ?? 'USD';
 
-  Currency get currency => currencies.firstWhere((c) => c.code == currencyCode);
+  static final _byCode = {for (final c in currencies) c.code: c};
+  Currency get currency => _byCode[currencyCode] ?? _byCode['USD']!;
 
   Future<void> loadSettings() async {
     final p = await SharedPreferences.getInstance();
@@ -903,7 +899,8 @@ class KaasiStore extends ChangeNotifier {
     _save();
   }
 
-  final _num = NumberFormat('#,##0.00', 'en_US');
+  final _formats = <int, NumberFormat>{};
+  NumberFormat get _num => _formats[currency.decimals] ??= NumberFormat('#,##0${currency.decimals > 0 ? '.${'0' * currency.decimals}' : ''}', 'en_US');
   final _whole = NumberFormat('#,##0', 'en_US');
 
   String money(double v, {bool sign = false}) {

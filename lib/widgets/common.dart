@@ -524,8 +524,8 @@ double? parseAmount(String raw) {
   return total;
 }
 
-/// Each number keeps at most two decimals; a sum cannot start with or repeat an operator.
-String applyAmountKey(String text, String key) {
+/// Each number keeps at most [decimals] decimals; a sum cannot start with or repeat an operator.
+String applyAmountKey(String text, String key, {int decimals = 2}) {
   bool isOp(String ch) => ch == '+' || ch == '×';
   final term = text.split(RegExp('[+×]')).last;
   switch (key) {
@@ -535,8 +535,8 @@ String applyAmountKey(String text, String key) {
       if (!text.contains(RegExp('[+×]'))) return text;
       final v = parseAmount(text.replaceAll(RegExp(r'[+×.]$'), ''));
       if (v == null) return text;
-      final fixed = v.toStringAsFixed(2);
-      return fixed.endsWith('.00') ? fixed.substring(0, fixed.length - 3) : fixed.replaceAll(RegExp(r'0$'), '');
+      final fixed = v.toStringAsFixed(decimals);
+      return fixed.contains('.') ? fixed.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '') : fixed;
     case '+':
     case '×':
       if (text.isEmpty) return text;
@@ -544,12 +544,12 @@ String applyAmountKey(String text, String key) {
       if (base.isEmpty) return base;
       return isOp(base[base.length - 1]) ? base.substring(0, base.length - 1) + key : base + key;
     case '.':
-      if (term.contains('.')) return text;
+      if (decimals == 0 || term.contains('.')) return text;
       return text + (term.isEmpty ? '0.' : '.');
     default:
       if (text.length >= 24) return text;
       final dot = term.indexOf('.');
-      if (dot >= 0 && term.length - dot > 2) return text;
+      if (dot >= 0 && term.length - dot > decimals) return text;
       if (term == '0') return text.substring(0, text.length - 1) + key;
       return text + key;
   }

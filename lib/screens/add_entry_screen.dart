@@ -310,7 +310,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
 
   String get _dateLabel => dayLabel(_date, pattern: 'EEE, d MMM', otherYear: 'd MMM yyyy', dated: true);
 
-  void _typeKey(String k) => setState(() => _typingFee ? _fee = applyAmountKey(_fee, k) : _amount = applyAmountKey(_amount, k));
+  void _typeKey(String k) {
+    final d = context.read<KaasiStore>().currency.decimals;
+    setState(() => _typingFee ? _fee = applyAmountKey(_fee, k, decimals: d) : _amount = applyAmountKey(_amount, k, decimals: d));
+  }
 
   void _clearAmount() => setState(() => _typingFee ? _fee = '' : _amount = '');
 

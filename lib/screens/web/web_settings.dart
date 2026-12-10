@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart' show showToast;
+import '../../widgets/currency_picker.dart';
 import '../../services/backup_control.dart';
 import '../new_category_sheet.dart';
 import '../your_data.dart';
@@ -59,11 +60,37 @@ class _WebSettingsState extends State<WebSettings> {
           _Row(
             title: 'Currency',
             note: 'Used for every amount',
-            control: WebSelect<String>(
-              items: {for (final x in currencies) x.code: '${x.code} · ${x.name} · ${x.symbol}'},
-              value: store.currencyCode,
-              width: 280,
-              onChanged: store.setCurrency,
+            control: Material(
+              color: c.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: c.border),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => pickCurrency(context),
+                child: SizedBox(
+                  width: 280,
+                  height: 44,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 10),
+                      CurrencyBadge(store.currency, size: 24),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${store.currency.code} · ${store.currency.name} · ${store.currency.symbol}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(14, 600, c.text),
+                        ),
+                      ),
+                      AppIcon(ms('keyboard_arrow_down'), size: 20, color: c.muted),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 14),

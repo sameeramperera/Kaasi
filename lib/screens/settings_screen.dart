@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -15,6 +14,7 @@ import '../platform/platform.dart';
 import '../services/notification_capture.dart';
 import '../services/phone_system.dart';
 import '../widgets/common.dart';
+import '../widgets/currency_picker.dart';
 import 'categories_screen.dart';
 import 'your_data.dart';
 
@@ -101,7 +101,7 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
                   ),
                   const _RowDivider(),
-                  _SettingsRow(leading: _Flag(cur.flag), title: 'Currency', subtitle: '${cur.code} · ${cur.name} · ${cur.symbol}', onTap: () => _pickCurrency(context)),
+                  _SettingsRow(leading: CurrencyBadge(cur), title: 'Currency', subtitle: '${cur.code} · ${cur.name} · ${cur.symbol}', onTap: () => pickCurrency(context)),
                   // Notifications are read on the phone only.
                   if (!isBrowser) ...[const _RowDivider(), const _SmartCaptureRow()],
                 ],
@@ -127,62 +127,6 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  void _pickCurrency(BuildContext context) {
-    final store = context.read<KaasiStore>();
-    var query = '';
-    showKaasiSheet(context, (ctx) {
-      final c = ctx.c;
-      return StatefulBuilder(
-        builder: (ctx, set) {
-          final list = currencies.where((x) => query.isEmpty || '${x.code} ${x.name}'.toLowerCase().contains(query.toLowerCase())).toList();
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Currency', style: ts(19, 800, c.text)),
-              const SizedBox(height: 12),
-              Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: c.border),
-                ),
-                child: Row(
-                  children: [
-                    AppIcon(ms('search'), size: 18, color: c.muted),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        onChanged: (v) => set(() => query = v),
-                        style: ts(15, 500, c.text),
-                        decoration: InputDecoration(border: InputBorder.none, hintText: 'Search country or currency', hintStyle: ts(15, 500, c.muted)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              for (final x in list)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: _Flag(x.flag),
-                  title: Text(x.name, style: ts(15, 700, c.text)),
-                  subtitle: Text('${x.code} · ${x.symbol}', style: ts(12, 500, c.muted)),
-                  trailing: store.currencyCode == x.code ? AppIcon(ms('check'), color: c.link) : null,
-                  onTap: () {
-                    store.setCurrency(x.code);
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-            ],
-          );
-        },
-      );
-    });
   }
 }
 
@@ -415,21 +359,6 @@ const githubUrl = 'https://github.com/sameeramperera/Kaasi';
 void openLink(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
 /// A hairline edge so light flags show on white cards.
-class _Flag extends StatelessWidget {
-  const _Flag(this.asset);
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: context.c.border),
-    ),
-    child: ClipOval(child: SvgPicture.asset(asset, width: 40, height: 40, fit: BoxFit.cover, excludeFromSemantics: true)),
-  );
-}
 
 class _TimeFormatPicker extends StatefulWidget {
   const _TimeFormatPicker();
