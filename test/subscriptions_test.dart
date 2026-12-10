@@ -81,7 +81,8 @@ void main() {
       ),
     );
     expect(find.text('Next: Video'), findsOneWidget);
-    expect(find.text('Rs 1,242.00'), findsOneWidget);
+    expect(find.text('Rs 1,242.00'), findsWidgets);
+    expect(find.text('Still to pay'), findsOneWidget);
     await t.tap(find.text('Analytics'));
     await t.pump();
     expect(find.text('Top estimated spending'), findsOneWidget);
@@ -159,6 +160,19 @@ void main() {
     expect(Subscription.fromJson(s.subscriptions.single.toJson())!.paid, {payKey(day): ids.first});
     s.undoSubscriptionPayment(s.subscriptions.single, day, ids);
     expect((s.subscriptionPaid(s.subscriptions.single, day), s.entries.any((e) => e.id == ids.first)), (false, false));
+  });
+
+  test("this month's payments split into paid, early ones too, and still to pay", () {
+    final s = KasiStore();
+    final now = DateTime.now();
+    s
+      ..saveSubscription(sub(id: 'a', start: DateTime(now.year, now.month, 1)))
+      ..saveSubscription(sub(id: 'b', price: 300, start: DateTime(now.year, now.month, 1), cycle: BillingCycle.yearly))
+      ..saveSubscription(sub(id: 'c', price: 50, start: DateTime(now.year, now.month + 1, 1)));
+    expect(s.subscriptionsThisMonth(now), (paid: 0.0, pending: 1242.0));
+    final b = s.subscriptions.firstWhere((x) => x.id == 'b');
+    s.paySubscription(b, b.paymentsInMonth(now).single);
+    expect(s.subscriptionsThisMonth(now), (paid: 300.0, pending: 942.0));
   });
 
   testWidgets('tapping a bubble opens what that subscription has cost', (t) async {
