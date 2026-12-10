@@ -42,6 +42,7 @@ Future<Widget> startApp() async {
     waiting = store.detections.length;
     store.flush().then((_) => PhoneSystem.reviewChanged());
   });
+  WidgetsBinding.instance.addPostFrameCallback((_) => PhoneSystem.warmQuickAdd());
   return ChangeNotifierProvider.value(value: store, child: const KaasiApp());
 }
 
