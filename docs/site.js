@@ -78,6 +78,12 @@ function open(id) {
   chapters.innerHTML = t.chapters.map((c) => `<li><button type="button" data-at="${c.at}"><time>${time(c.at)}</time><span>${esc(c.label)}</span></button></li>`).join('');
   chapters.style.setProperty('--p', 0);
   player.querySelector('.steps').innerHTML = t.steps.map((s) => `<li><span>${s}</span></li>`).join('');
+  // A worked example below, for tutorials that have one.
+  const sample = t.sample
+    ? `<p class="pl-label">Example message</p><div class="sms">${t.sample}</div><p class="legend">${t.legend.map(([c, l]) => `<span><mark class="${c}"></mark>${l}</span>`).join('')}</p>`
+    : '';
+  const parts = (t.guide ?? []).map((g) => `<section class="guide-part"><h3><i class="ic" style="--i:url(assets/icons/${g.icon}.svg)"></i>${esc(g.title)}</h3><ol class="steps">${g.steps.map((s) => `<li><span>${s}</span></li>`).join('')}</ol></section>`).join('');
+  player.querySelector('.pl-guide').innerHTML = sample + parts;
   video.addEventListener('timeupdate', mark);
   player.showModal();
   video.play().catch(() => {});
