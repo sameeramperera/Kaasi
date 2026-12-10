@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 class NotificationCapture {
-  static const _channel = MethodChannel('kasi/notifications');
+  static const _channel = MethodChannel('kaasi/notifications');
 
   static Future<bool> isEnabled() async {
     try {

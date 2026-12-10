@@ -7,14 +7,14 @@ import 'package:material_ui/material_ui.dart' show Color, HSLColor;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:kasi/data/emoji_catalog.dart';
-import 'package:kasi/data/kasi_db.dart';
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/data/rows.dart';
-import 'package:kasi/services/icon_picture.dart';
-import 'package:kasi/theme/kasi_theme.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/data/emoji_catalog.dart';
+import 'package:kaasi/data/kaasi_db.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/data/rows.dart';
+import 'package:kaasi/services/icon_picture.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 
 import 'helpers.dart';
 
@@ -41,7 +41,7 @@ void main() {
       }
 
       for (final seed in const [Color(0xFFFFD000), Color(0xFF00FF66), Color(0xFF0000FF), Color(0xFFFF0000), Color(0xFF00E5FF), Color(0xFF808080)]) {
-        for (final c in [KasiColors.light, KasiColors.dark]) {
+        for (final c in [KaasiColors.light, KaasiColors.dark]) {
           final sw = c.swatch(Hue.custom(seed));
           expect(contrast(sw.fg, sw.bg), greaterThan(4.5), reason: '$seed ${c.isDark ? 'dark' : 'light'}');
         }
@@ -49,7 +49,7 @@ void main() {
     });
 
     test('a grey stays grey', () {
-      final sw = KasiColors.light.swatch(Hue.custom(const Color(0xFF808080)));
+      final sw = KaasiColors.light.swatch(Hue.custom(const Color(0xFF808080)));
       final hsl = HSLColor.fromColor(sw.fg);
       expect(hsl.saturation, lessThan(0.08));
     });
@@ -67,15 +67,15 @@ void main() {
 
     test('a category with an emoji, a photo and a custom colour survives a restart', () async {
       final path = '${(await databaseFactoryFfi.getDatabasesPath())}/looks_${DateTime.now().microsecondsSinceEpoch}.db';
-      final s = KasiStore(db: await openWithStarters(path));
+      final s = KaasiStore(db: await openWithStarters(path));
       await s.loadSettings();
       await s.loadData();
       final pizza = s.addCategory(name: 'Pizza', iconName: '$emojiIcon🍕', hue: Hue.custom(const Color(0xFFE0457B)), income: false);
       final pet = s.addCategory(name: 'Rex', iconName: '${imageIcon}AAAA/+==', hue: Hue.teal, income: false);
       await s.flush();
-      await (s.db! as KasiDb).close();
-      final again = KasiStore(
-        db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+      await (s.db! as KaasiDb).close();
+      final again = KaasiStore(
+        db: await KaasiDb.open(path: path, factory: databaseFactoryFfi),
       );
       await again.loadSettings();
       await again.loadData();
@@ -100,14 +100,14 @@ void main() {
     });
 
     test('every emoji offered is in the bundled emoji font', () {
-      expect(File('assets/fonts/KasiEmoji.ttf').existsSync(), isTrue);
+      expect(File('assets/fonts/KaasiEmoji.ttf').existsSync(), isTrue);
       expect(emojiCatalog.map((e) => e.emoji).toSet().length, emojiCatalog.length, reason: 'no repeats');
     });
   });
 
   group('names offered', () {
     test('lend and borrow offers only people from your own loans, none at first', () {
-      final s = KasiStore();
+      final s = KaasiStore();
       for (final l in s.accounts.where((a) => a.isLoan).toList()) {
         s.accounts.remove(l);
       }
@@ -123,7 +123,7 @@ void main() {
     });
 
     test('loan names reach the other side and are merged, not replaced', () {
-      final s = KasiStore()..loanPeople.addAll(['Dilani']);
+      final s = KaasiStore()..loanPeople.addAll(['Dilani']);
       s.applySharedSettings({
         'loanPeople': ['Malik'],
       });
@@ -132,7 +132,7 @@ void main() {
     });
 
     test('Paid to offers shops paid before, most used first, never just a category name', () {
-      final s = KasiStore();
+      final s = KaasiStore();
       for (final t in ['Fresh Market', 'Fresh Market', 'Green Market', '']) {
         s.addEntry(kind: EntryKind.expense, amount: 100, accountId: 'cash', categoryId: 'groceries', title: t);
       }

@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/insights.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'app_icon.dart';
 import 'common.dart';
 
-String _amt(KasiStore s, double v) => s.hideAmounts ? '••••' : s.moneyRound(v);
+String _amt(KaasiStore s, double v) => s.hideAmounts ? '••••' : s.moneyRound(v);
 
 String _pct(double v) => '${(v * 100).round()}%';
 
@@ -83,7 +83,7 @@ class SpendableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final s = spendable(store, DateTime.now());
     final until = s.toPayday ? 'Until payday, ${DateFormat('d MMM').format(s.until)}' : 'Until the end of the month';
@@ -126,7 +126,7 @@ class SpendableCard extends StatelessWidget {
           Hue.green,
           'Spendable',
           until,
-          trailing: RoundIconButton(icon: ms('tune'), label: 'Spendable settings', size: 40, onTap: () => showKasiSheet<void>(context, (_) => const _SpendableSettings())),
+          trailing: RoundIconButton(icon: ms('tune'), label: 'Spendable settings', size: 40, onTap: () => showKaasiSheet<void>(context, (_) => const _SpendableSettings())),
         ),
         const SizedBox(height: 14),
         Text(_amt(store, s.amount), style: ts(32, 800, s.amount > 0 ? c.pos : c.warn, spacing: -0.8)),
@@ -162,7 +162,7 @@ class SpendableCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: GestureDetector(
-              onTap: () => showKasiSheet<void>(context, (_) => const _SpendableSettings()),
+              onTap: () => showKaasiSheet<void>(context, (_) => const _SpendableSettings()),
               child: Text('Add a savings goal or a safety buffer', style: ts(13, 700, c.link)),
             ),
           ),
@@ -179,7 +179,7 @@ class _SpendableSettings extends StatefulWidget {
 }
 
 class _SpendableSettingsState extends State<_SpendableSettings> {
-  late final store = context.read<KasiStore>();
+  late final store = context.read<KaasiStore>();
   late int _payday = store.payday;
   late final Set<String> _ess = {...store.essentialCategories};
   late final _goal = TextEditingController(text: _plain(store.savingsGoal));
@@ -318,7 +318,7 @@ class _SpendingFingerprintCardState extends State<SpendingFingerprintCard> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final f = spendingFingerprint(store, DateTime.now(), days: _days, money: (v) => _amt(store, v));
     final ink = c.swatch(Hue.purple).fg;

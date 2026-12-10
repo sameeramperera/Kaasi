@@ -5,22 +5,22 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../data/split.dart';
 import '../platform/platform.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/amount_keypad.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
 import 'new_category_sheet.dart' show showNewCategorySheet;
-import 'settings_screen.dart' show KasiSwitch;
+import 'settings_screen.dart' show KaasiSwitch;
 
 /// A page on the phone, a dialog on a wide screen. [entry] or [detection] is a payment to split instead of a new bill.
 Future<void> openQuickSplit(BuildContext context, {Entry? entry, Detection? detection}) {
-  if (isDesktop(context)) return showKasiSheet<void>(context, (_) => QuickSplit(entry: entry, detection: detection));
+  if (isDesktop(context)) return showKaasiSheet<void>(context, (_) => QuickSplit(entry: entry, detection: detection));
   return Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => QuickSplit(entry: entry, detection: detection, page: true),
@@ -57,11 +57,11 @@ class QuickSplit extends StatefulWidget {
 }
 
 class _QuickSplitState extends State<QuickSplit> {
-  late final store = context.read<KasiStore>();
+  late final store = context.read<KaasiStore>();
   Entry? get _entry => widget.entry;
   Detection? get _det => widget.detection;
 
-  /// Splitting a payment Kasi already has: its total, account and category are known, so step 1 is skipped.
+  /// Splitting a payment Kaasi already has: its total, account and category are known, so step 1 is skipped.
   bool get _fixed => _entry != null || _det != null;
 
   late int _step = _fixed ? 1 : 0;
@@ -194,7 +194,7 @@ class _QuickSplitState extends State<QuickSplit> {
     final image = await box.toImage(pixelRatio: 3);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     if (data == null) return;
-    await shareImage(data.buffer.asUint8List(), _shareText(r), 'kasi-split.png');
+    await shareImage(data.buffer.asUint8List(), _shareText(r), 'kaasi-split.png');
   }
 
   void _save(SplitResult r) {
@@ -217,7 +217,7 @@ class _QuickSplitState extends State<QuickSplit> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    context.watch<KasiStore>();
+    context.watch<KaasiStore>();
     final steps = _fixed ? 2 : 3, at = _fixed ? _step : _step + 1;
     final title = switch (_step) {
       0 => 'New split',
@@ -270,7 +270,7 @@ class _QuickSplitState extends State<QuickSplit> {
     );
   }
 
-  Widget _label(KasiColors c, String t, {Widget? trailing}) => Padding(
+  Widget _label(KaasiColors c, String t, {Widget? trailing}) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 8),
     child: Row(
       children: [
@@ -280,7 +280,7 @@ class _QuickSplitState extends State<QuickSplit> {
     ),
   );
 
-  Widget _next(KasiColors c, String? problem, VoidCallback onTap) => Column(
+  Widget _next(KaasiColors c, String? problem, VoidCallback onTap) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 18),
@@ -293,7 +293,7 @@ class _QuickSplitState extends State<QuickSplit> {
     ],
   );
 
-  Widget _billStep(KasiColors c) {
+  Widget _billStep(KaasiColors c) {
     final chosen = store.category(_category);
     final main = chosen == null ? null : (chosen.parentId == null ? chosen : store.category(chosen.parentId));
     final names = store.loanNameSuggestions('').take(4).toList();
@@ -382,7 +382,7 @@ class _QuickSplitState extends State<QuickSplit> {
     );
   }
 
-  Widget _peopleStep(KasiColors c) {
+  Widget _peopleStep(KaasiColors c) {
     final r = _split();
     final all = _everyone;
     final shareOf = {for (var i = 0; i < all.length; i++) all[i].$2: r.shares[i]};
@@ -418,7 +418,7 @@ class _QuickSplitState extends State<QuickSplit> {
           ],
         ),
         const SizedBox(height: 12),
-        KasiCard(
+        KaasiCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -426,7 +426,7 @@ class _QuickSplitState extends State<QuickSplit> {
                 children: [
                   Expanded(child: Text('Each person had a different amount', style: ts(14, 700, c.text))),
                   const SizedBox(width: 8),
-                  KasiSwitch(value: _amounts, onChanged: (v) => setState(() => _amounts = v)),
+                  KaasiSwitch(value: _amounts, onChanged: (v) => setState(() => _amounts = v)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -471,7 +471,7 @@ class _QuickSplitState extends State<QuickSplit> {
     );
   }
 
-  Widget _sum(KasiColors c, String k, String v, {Color? color, bool bold = false}) => Padding(
+  Widget _sum(KaasiColors c, String k, String v, {Color? color, bool bold = false}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 3),
     child: Row(
       children: [
@@ -481,7 +481,7 @@ class _QuickSplitState extends State<QuickSplit> {
     ),
   );
 
-  Widget _checkStep(KasiColors c) {
+  Widget _checkStep(KaasiColors c) {
     final r = _split();
     final all = _everyone;
     final cat = store.category(_category);
@@ -529,8 +529,8 @@ class _QuickSplitState extends State<QuickSplit> {
             money: _m,
           ),
         ),
-        _label(c, 'WHAT KASI WILL DO'),
-        KasiCard(
+        _label(c, 'WHAT KAASI WILL DO'),
+        KaasiCard(
           child: Column(
             children: [
               if (_iPaid) ...[
@@ -601,7 +601,7 @@ class _PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final name = (fixedName ?? person.name.text).trim();
     final you = fixedName == 'You';
     return Container(
@@ -868,7 +868,7 @@ class _Receipt extends StatelessWidget {
                 if (had == null) line('Shared equally between ${people.length}', ''),
                 line('Total', total, bold: true),
                 const SizedBox(height: 10),
-                Text('Split with Kasi', style: ts(11, 600, c.muted)),
+                Text('Split with Kaasi', style: ts(11, 600, c.muted)),
               ],
             ),
           ),

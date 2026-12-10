@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 
-/// What a home-screen widget button or a reminder asked Kasi to open.
+/// What a home-screen widget button or a reminder asked Kaasi to open.
 sealed class LaunchAction {
   const LaunchAction();
 
@@ -47,7 +47,7 @@ class LoanAction extends LaunchAction {
 
 /// Android pieces: wallpaper colours, reminders and launches from the widget or a notification.
 abstract final class PhoneSystem {
-  static const _channel = MethodChannel('kasi/system');
+  static const _channel = MethodChannel('kaasi/system');
 
   /// [onReload]: quick add changed the database.
   static void listen(void Function(LaunchAction action) onLaunch, {required void Function() onReload}) {
@@ -69,7 +69,7 @@ abstract final class PhoneSystem {
     });
   }
 
-  /// Quick add: tells a running Kasi to read the database again.
+  /// Quick add: tells a running Kaasi to read the database again.
   static Future<void> dataChanged() async {
     try {
       await _channel.invokeMethod('dataChanged');
@@ -98,7 +98,7 @@ abstract final class PhoneSystem {
   }
 
   /// Schedules the reminders that are on and cancels the rest.
-  static Future<void> sendReminders(KasiStore s) async {
+  static Future<void> sendReminders(KaasiStore s) async {
     final subs = s.subscriptionReminders(DateTime.now());
     try {
       await _channel.invokeMethod(
@@ -126,7 +126,7 @@ abstract final class PhoneSystem {
     }
   }
 
-  /// Asks Android 13+ for permission to notify. True when Kasi may notify.
+  /// Asks Android 13+ for permission to notify. True when Kaasi may notify.
   static Future<bool> askToNotify() async {
     try {
       return await _channel.invokeMethod<bool>('askToNotify') ?? false;

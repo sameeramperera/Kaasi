@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/entries_csv.dart';
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/history_filter.dart';
 import '../../data/models.dart';
 import '../../platform/platform.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/date_sheet.dart';
 import '../quick_split_screen.dart';
@@ -48,21 +48,21 @@ class _WebTransactionsState extends State<WebTransactions> {
   Future<void> _pickDays() async {
     final now = DateTime.now();
     final last = DateTime(now.year + 5, 12, 31);
-    final from = await showKasiDatePicker(context, title: 'From', initial: _f.from ?? DateTime(now.year, now.month), last: last);
+    final from = await showKaasiDatePicker(context, title: 'From', initial: _f.from ?? DateTime(now.year, now.month), last: last);
     if (from == null || !mounted) return;
-    final to = await showKasiDatePicker(context, title: 'To', initial: from.isAfter(now) ? from : now, last: last);
+    final to = await showKaasiDatePicker(context, title: 'To', initial: from.isAfter(now) ? from : now, last: last);
     if (to == null || !mounted) return;
     final (a, b) = to.isBefore(from) ? (to, from) : (from, to);
     _set(_f.copyWith(period: HistoryPeriod.custom, from: a, to: b));
   }
 
-  void _export(KasiStore store, List<Entry> list) {
-    saveTextFile('kasi-${DateFormat('yyyy-MM-dd').format(DateTime.now())}.csv', entriesCsv(store, list));
+  void _export(KaasiStore store, List<Entry> list) {
+    saveTextFile('kaasi-${DateFormat('yyyy-MM-dd').format(DateTime.now())}.csv', entriesCsv(store, list));
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final now = DateTime.now();
     return ValueListenableBuilder<String>(

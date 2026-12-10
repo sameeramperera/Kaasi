@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart' show immutable;
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
+
+export 'currency_list.dart';
 
 enum EntryKind { expense, income, transfer, balanceFix }
 
@@ -263,25 +265,28 @@ class Detection {
 }
 
 class Currency {
-  const Currency(this.code, this.name, this.symbol, this.country);
+  const Currency(this.code, this.name, this.symbol, this.country, {this.decimals = 2, this.countries = const []});
   final String code;
   final String name;
   final String symbol;
 
-  /// Country code of the flag in assets/flags/.
-  final String country;
+  /// Country code of the flag in assets/flags/; null for one shared by many countries.
+  final String? country;
 
-  String get flag => 'assets/flags/$country.svg';
+  /// Digits after the decimal point: 0 for yen, 3 for dinars.
+  final int decimals;
+
+  /// English names of the countries that use it, for search.
+  final List<String> countries;
+
+  String? get flag => country == null ? null : 'assets/flags/$country.svg';
+
+  bool matches(String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return code.toLowerCase().contains(q) || name.toLowerCase().contains(q) || symbol.toLowerCase() == q || countries.any((c) => c.toLowerCase().contains(q));
+  }
 }
-
-const currencies = [
-  Currency('LKR', 'Sri Lankan rupee', 'Rs', 'lk'),
-  Currency('USD', 'US dollar', r'$', 'us'),
-  Currency('EUR', 'Euro', '€', 'eu'),
-  Currency('GBP', 'British pound', '£', 'gb'),
-  Currency('INR', 'Indian rupee', '₹', 'in'),
-  Currency('AUD', 'Australian dollar', r'A$', 'au'),
-];
 
 final expenseCategories = [
   Category(id: 'groceries', name: 'Groceries', icon: ms('shopping_cart'), hue: Hue.blue),

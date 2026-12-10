@@ -4,17 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/screens/notifications_screen.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/services/notification_log.dart';
-import 'package:kasi/services/phone_system.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/screens/notifications_screen.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/services/notification_log.dart';
+import 'package:kaasi/services/phone_system.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   test('the review reminder is on by default, has no time to pick, and opens Review', () {
     SharedPreferences.setMockInitialValues({});
-    final r = KasiStore().reminders[ReminderKind.review]!;
+    final r = KaasiStore().reminders[ReminderKind.review]!;
     expect((r.on, ReminderKind.review.timed), (true, false));
     expect(LaunchAction.fromMap({'open': 'review'}), isA<ReviewAction>());
   });
@@ -40,7 +40,7 @@ void main() {
       {'kind': 'backupFailed', 'title': 'Backup failed', 'text': 'Choose the place again.', 'at': now - 1000},
     ];
     final calls = <String>[];
-    const channel = MethodChannel('kasi/system');
+    const channel = MethodChannel('kaasi/system');
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
       if (call.method == 'clearNotifications') items = [];
@@ -49,8 +49,8 @@ void main() {
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
     await t.pumpWidget(
       ChangeNotifierProvider.value(
-        value: KasiStore(),
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const NotificationsScreen()),
+        value: KaasiStore(),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const NotificationsScreen()),
       ),
     );
     await t.pumpAndSettle();

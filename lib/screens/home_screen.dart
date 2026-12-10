@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/morning_check.dart';
 import 'accounts_screen.dart' show showFixBalanceSheet;
@@ -19,7 +19,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final now = DateTime.now();
     final today = store.entriesOn(now);
@@ -35,7 +35,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: KasiCard(
+              child: KaasiCard(
                 radius: 24,
                 padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
                 child: Padding(
@@ -76,7 +76,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: KasiCard(
+            child: KaasiCard(
               radius: 24,
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: today.isEmpty
@@ -98,7 +98,7 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final dark = c.isDark;
     final now = DateTime.now();
@@ -196,7 +196,7 @@ class _AccountsRowState extends State<AccountsRow> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final items = <Widget>[for (final a in store.moneyAccounts) _AccountCard(account: a)];
     final pages = (items.length / 2).ceil();
@@ -245,9 +245,9 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
-    return KasiCard(
+    return KaasiCard(
       radius: 22,
       shadow: false,
       padding: const EdgeInsets.all(14),
@@ -277,7 +277,7 @@ class EntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final cat = store.category(entry.categoryId);
     String? name(String? id) => store.accounts.where((a) => a.id == id).firstOrNull?.name;

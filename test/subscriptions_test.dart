@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/data/subscription.dart';
-import 'package:kasi/screens/subscriptions_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/data/subscription.dart';
+import 'package:kaasi/screens/subscriptions_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 Subscription sub({
   String id = 's',
@@ -57,10 +57,10 @@ void main() {
 
   test('reminders are worded for Android on the right days', () {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore()..saveSubscription(sub(start: DateTime(2026, 12, 20), remind: true, remindDays: 1));
+    final s = KaasiStore()..saveSubscription(sub(start: DateTime(2026, 12, 20), remind: true, remindDays: 1));
     final first = s.subscriptionReminders(DateTime(2026, 12, 8)).first;
     expect(first, {'day': '2026-12-19', 'title': 'Video renews tomorrow', 'text': 'Rs 942.00 on Sun 20 Dec.'});
-    expect(KasiStore()..applySharedSettings(s.sharedSettings), isA<KasiStore>().having((x) => x.subscriptions.single.name, 'name', 'Video'));
+    expect(KaasiStore()..applySharedSettings(s.sharedSettings), isA<KaasiStore>().having((x) => x.subscriptions.single.name, 'name', 'Video'));
   });
 
   testWidgets('the bubbles, calendar and list views show the subscriptions', (t) async {
@@ -69,7 +69,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final now = DateTime.now();
-    final s = KasiStore()
+    final s = KaasiStore()
       ..saveSubscription(sub(id: 'a', start: DateTime(now.year, now.month, now.day)))
       ..saveSubscription(
         Subscription(id: 'b', name: 'Cloud', icon: 'cloud', hue: Hue.blue, price: 300, cycle: BillingCycle.monthly, start: DateTime(now.year, now.month, now.day + 3)),
@@ -77,7 +77,7 @@ void main() {
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const SubscriptionsScreen()),
       ),
     );
     expect(find.text('Next: Video'), findsOneWidget);
@@ -100,11 +100,11 @@ void main() {
     t.view.physicalSize = const Size(1080, 9000);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore();
+    final s = KaasiStore();
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const SubscriptionsScreen()),
       ),
     );
     await t.tap(find.text('Add subscription'));
@@ -126,11 +126,11 @@ void main() {
     t.view.physicalSize = const Size(1080, 9000);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore();
+    final s = KaasiStore();
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const SubscriptionsScreen()),
       ),
     );
     await t.tap(find.text('Add subscription'));
@@ -150,7 +150,7 @@ void main() {
 
   test("a month's payment is written once as an expense, and undo takes it back", () {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore()..addAccount(name: 'Cash', group: AccountGroup.cash, iconName: 'wallet', hue: Hue.green, balance: 5000);
+    final s = KaasiStore()..addAccount(name: 'Cash', group: AccountGroup.cash, iconName: 'wallet', hue: Hue.green, balance: 5000);
     final now = DateTime.now();
     s.saveSubscription(sub(start: DateTime(now.year, now.month, 1)));
     final x = s.subscriptions.single, day = x.paymentsInMonth(now).single;
@@ -163,7 +163,7 @@ void main() {
   });
 
   test("this month's payments split into paid, early ones too, and still to pay", () {
-    final s = KasiStore();
+    final s = KaasiStore();
     final now = DateTime.now();
     s
       ..saveSubscription(sub(id: 'a', start: DateTime(now.year, now.month, 1)))
@@ -181,11 +181,11 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final now = DateTime.now();
-    final s = KasiStore()..saveSubscription(sub(start: DateTime(now.year - 1, now.month, 1)));
+    final s = KaasiStore()..saveSubscription(sub(start: DateTime(now.year - 1, now.month, 1)));
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const SubscriptionsScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const SubscriptionsScreen()),
       ),
     );
     await t.tap(find.bySemanticsLabel(RegExp('^Video, ')));

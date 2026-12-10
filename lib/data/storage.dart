@@ -1,8 +1,8 @@
-import 'kasi_data.dart';
+import 'kaasi_data.dart';
 import 'models.dart';
 
 /// The phone's database, or the phone over the network in the browser.
-abstract interface class KasiStorage {
+abstract interface class KaasiStorage {
   Future<List<Account>> accounts();
   Future<List<Entry>> entries();
   Future<List<Detection>> detections();
@@ -19,5 +19,5 @@ abstract interface class KasiStorage {
     List<String> deleteDetections = const [],
   });
 
-  Future<void> replaceAll(KasiData data);
+  Future<void> replaceAll(KaasiData data);
 }

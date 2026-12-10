@@ -13,6 +13,7 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Material Symbols'], icons);
     final flags = await rootBundle.loadString('assets/flags/LICENSE.txt');
     yield LicenseEntryWithLineBreaks(['circle-flags'], flags);
+    yield LicenseEntryWithLineBreaks(['Unicode CLDR'], await rootBundle.loadString('assets/licenses/unicode-cldr.txt'));
     final brands = await rootBundle.loadString('assets/icons/brands/LICENSE.txt');
     yield LicenseEntryWithLineBreaks(['Simple Icons'], brands);
     // Native parts of bill scanning, outside pub's own licence list.

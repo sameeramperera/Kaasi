@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/capture_rules.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../services/notification_capture.dart';
 import '../widgets/category_picker.dart';
@@ -62,7 +62,7 @@ class AccountLinksBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final found = store.unlinkedNumbers();
     final accounts = [
@@ -103,7 +103,7 @@ class AccountLinksBody extends StatelessWidget {
             onTap: () => showAccountLinkSheet(context),
           )
         else
-          KasiCard(
+          KaasiCard(
             radius: 24,
             padding: EdgeInsets.zero,
             child: Column(
@@ -123,7 +123,7 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final a = account;
     return Padding(
@@ -161,7 +161,7 @@ class _LinkRow extends StatelessWidget {
 
 /// Links [digits] (or edits [link]) to an account.
 Future<void> showAccountLinkSheet(BuildContext context, {AccountLink? link, String? digits}) =>
-    showKasiSheet<void>(context, (_) => _LinkSheet(link: link, digits: digits ?? link?.digits));
+    showKaasiSheet<void>(context, (_) => _LinkSheet(link: link, digits: digits ?? link?.digits));
 
 class _LinkSheet extends StatefulWidget {
   const _LinkSheet({this.link, this.digits});
@@ -184,7 +184,7 @@ class _LinkSheetState extends State<_LinkSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final digits = _digits.text.trim();
     final ok = RegExp(r'^\d{3,6}$').hasMatch(digits) && _account != null;
@@ -260,7 +260,7 @@ class RulesScreen extends StatelessWidget {
   Widget build(BuildContext context) => _Page(title: 'Rules', addLabel: 'Add rule', onAdd: () => showRuleSheet(context), children: const [RulesBody()]);
 }
 
-String ruleSummary(KasiStore store, CaptureRule r) {
+String ruleSummary(KaasiStore store, CaptureRule r) {
   final cat = store.category(r.categoryId);
   final parent = cat?.parentId == null ? null : store.category(cat!.parentId);
   return [if ((r.rename ?? '').trim().isNotEmpty) 'Call it ${r.rename}', if (cat != null) parent == null ? cat.name : '${parent.name} › ${cat.name}'].join(' · ');
@@ -271,7 +271,7 @@ class RulesBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -290,7 +290,7 @@ class RulesBody extends StatelessWidget {
             onTap: () => showRuleSheet(context),
           )
         else
-          KasiCard(
+          KaasiCard(
             radius: 24,
             padding: EdgeInsets.zero,
             child: ClipRRect(
@@ -313,7 +313,7 @@ class RuleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final cat = store.category(rule.categoryId);
     return Material(
@@ -346,7 +346,7 @@ class RuleRow extends StatelessWidget {
 }
 
 /// Adds a rule (starting from [contains]) or edits [rule].
-Future<void> showRuleSheet(BuildContext context, {CaptureRule? rule, String? contains}) => showKasiSheet<void>(context, (_) => _RuleSheet(rule: rule, contains: contains));
+Future<void> showRuleSheet(BuildContext context, {CaptureRule? rule, String? contains}) => showKaasiSheet<void>(context, (_) => _RuleSheet(rule: rule, contains: contains));
 
 class _RuleSheet extends StatefulWidget {
   const _RuleSheet({this.rule, this.contains});
@@ -361,7 +361,7 @@ class _RuleSheetState extends State<_RuleSheet> {
   late final _contains = TextEditingController(text: widget.rule?.contains ?? widget.contains ?? '');
   late final _rename = TextEditingController(text: widget.rule?.rename ?? '');
   late String? _category = widget.rule?.categoryId;
-  late bool _income = context.read<KasiStore>().category(widget.rule?.categoryId)?.isIncome ?? false;
+  late bool _income = context.read<KaasiStore>().category(widget.rule?.categoryId)?.isIncome ?? false;
 
   @override
   void dispose() {
@@ -372,7 +372,7 @@ class _RuleSheetState extends State<_RuleSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final chosen = store.category(_category);
     final main = chosen == null ? null : (chosen.parentId == null ? chosen : store.category(chosen.parentId));
@@ -558,7 +558,7 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> with WidgetsBin
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     String? count(int n, String one, String many) => n == 0 ? null : '$n';
     return Scaffold(
@@ -574,7 +574,7 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> with WidgetsBin
               ],
             ),
             const SizedBox(height: 8),
-            Text('Kasi reads payment notifications from your bank and puts them in Review. Teach it here how to fill them in.', style: ts(13, 500, c.muted, height: 1.4)),
+            Text('Kaasi reads payment notifications from your bank and puts them in Review. Teach it here how to fill them in.', style: ts(13, 500, c.muted, height: 1.4)),
             if (_on == false) ...[
               const SizedBox(height: 16),
               Container(
@@ -594,7 +594,7 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> with WidgetsBin
               ),
             ],
             const SizedBox(height: 16),
-            KasiCard(
+            KaasiCard(
               radius: 24,
               padding: EdgeInsets.zero,
               child: ClipRRect(
@@ -605,7 +605,7 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> with WidgetsBin
                       icon: 'sms',
                       hue: Hue.blue,
                       title: 'Templates',
-                      sub: 'Teach Kasi the messages your bank sends',
+                      sub: 'Teach Kaasi the messages your bank sends',
                       count: count(store.templates.length, 'template', 'templates'),
                       onTap: () => _open(const TemplatesScreen()),
                     ),

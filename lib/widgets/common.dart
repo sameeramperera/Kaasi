@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 
-import '../theme/kasi_theme.dart';
-import '../data/kasi_store.dart';
+import '../theme/kaasi_theme.dart';
+import '../data/kaasi_store.dart';
 import 'layout.dart';
 
-class KasiCard extends StatelessWidget {
-  const KasiCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 26, this.color, this.shadow = true});
+class KaasiCard extends StatelessWidget {
+  const KaasiCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 26, this.color, this.shadow = true});
   final Widget child;
 
   final bool shadow;
@@ -251,7 +251,7 @@ class Segmented<T> extends StatelessWidget {
 }
 
 /// A pill outlined until picked, so it stands out on the page and on cards.
-ShapeBorder chipShape(KasiColors c, bool selected, {double? radius}) {
+ShapeBorder chipShape(KaasiColors c, bool selected, {double? radius}) {
   final side = selected ? BorderSide.none : BorderSide(color: c.muted.withValues(alpha: 0.28), width: 1.2);
   return radius == null ? StadiumBorder(side: side) : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: side);
 }
@@ -291,7 +291,7 @@ class SectionLabel extends StatelessWidget {
   );
 }
 
-Future<T?> showKasiSheet<T>(BuildContext context, Widget Function(BuildContext) builder) {
+Future<T?> showKaasiSheet<T>(BuildContext context, Widget Function(BuildContext) builder) {
   final c = context.c;
   if (isDesktop(context)) {
     return showDialog<T>(
@@ -397,7 +397,7 @@ void showToast(BuildContext context, String message, {VoidCallback? onUndo}) {
                 onUndo();
               },
               style: TextButton.styleFrom(foregroundColor: c.bg, shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(horizontal: 14)),
-              child: Text('Undo', style: ts(14, 800, c.isDark ? KasiColors.light.link : KasiColors.dark.link)),
+              child: Text('Undo', style: ts(14, 800, c.isDark ? KaasiColors.light.link : KaasiColors.dark.link)),
             ),
           ],
         ],
@@ -447,7 +447,7 @@ class _UndoCountdownState extends State<_UndoCountdown> with SingleTickerProvide
 }
 
 /// True to go ahead.
-Future<bool> confirmOverdraw(BuildContext context, KasiStore store, Map<String, double> changes) async {
+Future<bool> confirmOverdraw(BuildContext context, KaasiStore store, Map<String, double> changes) async {
   final low = store.overdraws(changes);
   if (low.isEmpty) return true;
   final lines = [for (final (a, after) in low) '${a.name} would go to ${store.money(after)}.'].join(' ');
@@ -524,8 +524,8 @@ double? parseAmount(String raw) {
   return total;
 }
 
-/// Each number keeps at most two decimals; a sum cannot start with or repeat an operator.
-String applyAmountKey(String text, String key) {
+/// Each number keeps at most [decimals] decimals; a sum cannot start with or repeat an operator.
+String applyAmountKey(String text, String key, {int decimals = 2}) {
   bool isOp(String ch) => ch == '+' || ch == '×';
   final term = text.split(RegExp('[+×]')).last;
   switch (key) {
@@ -535,8 +535,8 @@ String applyAmountKey(String text, String key) {
       if (!text.contains(RegExp('[+×]'))) return text;
       final v = parseAmount(text.replaceAll(RegExp(r'[+×.]$'), ''));
       if (v == null) return text;
-      final fixed = v.toStringAsFixed(2);
-      return fixed.endsWith('.00') ? fixed.substring(0, fixed.length - 3) : fixed.replaceAll(RegExp(r'0$'), '');
+      final fixed = v.toStringAsFixed(decimals);
+      return fixed.contains('.') ? fixed.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '') : fixed;
     case '+':
     case '×':
       if (text.isEmpty) return text;
@@ -544,12 +544,12 @@ String applyAmountKey(String text, String key) {
       if (base.isEmpty) return base;
       return isOp(base[base.length - 1]) ? base.substring(0, base.length - 1) + key : base + key;
     case '.':
-      if (term.contains('.')) return text;
+      if (decimals == 0 || term.contains('.')) return text;
       return text + (term.isEmpty ? '0.' : '.');
     default:
       if (text.length >= 24) return text;
       final dot = term.indexOf('.');
-      if (dot >= 0 && term.length - dot > 2) return text;
+      if (dot >= 0 && term.length - dot > decimals) return text;
       if (term == '0') return text.substring(0, text.length - 1) + key;
       return text + key;
   }

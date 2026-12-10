@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/widgets/app_icon.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/widgets/app_icon.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
-  KasiStore fresh() {
-    final s = KasiStore()
+  KaasiStore fresh() {
+    final s = KaasiStore()
       ..accounts.clear()
       ..entries.clear()
       ..detections.clear();

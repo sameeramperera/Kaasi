@@ -2,9 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../services/notification_log.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
@@ -137,7 +137,7 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
   @override
   void initState() {
     super.initState();
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     _log = NotificationLog.of(store);
     // New ones keep their dot while the list is open.
     NotificationLog.refresh(store).then((list) {
@@ -216,7 +216,7 @@ class _NotificationsPanelState extends State<NotificationsPanel> {
         else if (items.isEmpty)
           const _Empty()
         else
-          KasiCard(
+          KaasiCard(
             padding: EdgeInsets.zero,
             radius: 24,
             child: ClipRRect(
@@ -305,7 +305,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final (icon, swatch) = switch (n.kind) {
       NoticeKind.nudge => ('edit_note', c.swatch(Hue.orange)),
       NoticeKind.balance => ('account_balance', c.swatch(Hue.blue)),
@@ -351,7 +351,7 @@ class _Row extends StatelessWidget {
     );
   }
 
-  static String _when(DateTime at, KasiStore store) {
+  static String _when(DateTime at, KaasiStore store) {
     final now = DateTime.now();
     final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
     final day = switch (days) {

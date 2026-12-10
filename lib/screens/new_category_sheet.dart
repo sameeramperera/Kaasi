@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/icon_catalog.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/own_icon_sheet.dart';
 
 Future<Category?> showNewCategorySheet(BuildContext context, {required bool income, Category? parent}) =>
-    showKasiSheet<Category>(context, (_) => _NewCategory(income: income, parent: parent));
+    showKaasiSheet<Category>(context, (_) => _NewCategory(income: income, parent: parent));
 
 Future<void> showEditCategorySheet(BuildContext context, Category category) {
-  final store = context.read<KasiStore>();
-  return showKasiSheet<Category>(context, (_) => _NewCategory(income: category.isIncome, parent: category.isSub ? store.category(category.parentId) : null, editing: category));
+  final store = context.read<KaasiStore>();
+  return showKaasiSheet<Category>(context, (_) => _NewCategory(income: category.isIncome, parent: category.isSub ? store.category(category.parentId) : null, editing: category));
 }
 
 class _NewCategory extends StatefulWidget {
@@ -86,7 +86,7 @@ class _NewCategoryState extends State<_NewCategory> {
   }
 
   void _create() {
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final problem = store.categoryNameProblem(_name.text, income: widget.income, parentId: widget.parent?.id, exceptId: widget.editing?.id);
     if (problem != null) return setState(() => _tried = true);
     final e = widget.editing;
@@ -101,7 +101,7 @@ class _NewCategoryState extends State<_NewCategory> {
   }
 
   Future<void> _delete() async {
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final e = widget.editing!;
     final subs = e.isSub ? 0 : store.subcategoriesOf(e.id, archived: true).length;
     final ok = await confirmAction(
@@ -119,7 +119,7 @@ class _NewCategoryState extends State<_NewCategory> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final problem = _tried ? store.categoryNameProblem(_name.text, income: widget.income, parentId: widget.parent?.id, exceptId: widget.editing?.id) : null;
     final sw = c.swatch(_hue);
 
@@ -178,7 +178,7 @@ class _NewCategoryState extends State<_NewCategory> {
         PillButton(label: widget.editing != null ? 'Save changes' : (widget.parent == null ? 'Create category' : 'Create sub-category'), onTap: _create),
         if (widget.editing != null) ...[
           const SizedBox(height: 6),
-          if (KasiStore.lockedCategories.contains(widget.editing!.id))
+          if (KaasiStore.lockedCategories.contains(widget.editing!.id))
             Center(child: Text('The app uses ${widget.editing!.name}, so it stays.', style: ts(12, 600, c.muted)))
           else ...[
             Row(

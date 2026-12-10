@@ -26,9 +26,9 @@ s.populate(text=text)
 s.subset(font)
 for rec in font['name'].names:
     if rec.nameID in (1, 4, 16):
-        rec.string = 'Kasi Emoji'
+        rec.string = 'Kaasi Emoji'
     elif rec.nameID == 6:
-        rec.string = 'KasiEmoji'
-out = os.path.join(root, 'assets/fonts/KasiEmoji.ttf')
+        rec.string = 'KaasiEmoji'
+out = os.path.join(root, 'assets/fonts/KaasiEmoji.ttf')
 subset.save_font(font, out, options)
 print(len(emoji), 'emoji,', os.path.getsize(out) // 1024, 'KB')

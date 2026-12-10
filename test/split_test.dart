@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/data/split.dart';
-import 'package:kasi/screens/quick_split_screen.dart';
-import 'package:kasi/screens/settings_screen.dart' show KasiSwitch;
-import 'package:kasi/theme/kasi_theme.dart';
-import 'package:kasi/widgets/amount_keypad.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/data/split.dart';
+import 'package:kaasi/screens/quick_split_screen.dart';
+import 'package:kaasi/screens/settings_screen.dart' show KaasiSwitch;
+import 'package:kaasi/theme/kaasi_theme.dart';
+import 'package:kaasi/widgets/amount_keypad.dart';
 
 void main() {
   test('charges are shared by spending or equally, and shares add up to the bill', () {
@@ -43,9 +43,9 @@ void main() {
     expect(splitBill(10000, [1000, 19000], SplitBy.equally).hasNegative, isTrue);
   });
 
-  KasiStore store() {
+  KaasiStore store() {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore();
+    final s = KaasiStore();
     s.entries.clear();
     s.detections.clear();
     for (final a in s.accounts) {
@@ -113,7 +113,7 @@ void main() {
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -159,7 +159,7 @@ void main() {
     // No amounts here: the Check page shows them.
     expect(find.textContaining('pays'), findsNothing);
     // Different amounts: the rows read what each pays.
-    await t.tap(find.byType(KasiSwitch));
+    await t.tap(find.byType(KaasiSwitch));
     await t.pump();
     expect(find.textContaining('Type what each person had'), findsOneWidget);
     for (final v in ['1200', '1800', '900']) {

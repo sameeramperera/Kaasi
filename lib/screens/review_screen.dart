@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../data/capture_rules.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../data/notice_parser.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 import 'accounts_screen.dart' show showAccountPicker;
 import 'capture_screens.dart';
@@ -19,7 +19,7 @@ class ReviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final n = store.detections.length;
     return SafeArea(
@@ -105,7 +105,7 @@ class _DetectionCardState extends State<_DetectionCard> {
 
   Future<void> _edit() async {
     final label = _transfer ? 'Name' : (_income ?? widget.d.isIncome ? 'Received from' : 'Paid to');
-    final out = await showKasiSheet<(String, double)>(context, (_) => _EditPayment(label: label, name: _merchant, amount: _value));
+    final out = await showKaasiSheet<(String, double)>(context, (_) => _EditPayment(label: label, name: _merchant, amount: _value));
     if (out != null && mounted) {
       setState(() {
         _name = out.$1;
@@ -114,8 +114,8 @@ class _DetectionCardState extends State<_DetectionCard> {
     }
   }
 
-  void _more(KasiStore store, Detection d) {
-    showKasiSheet(context, (ctx) {
+  void _more(KaasiStore store, Detection d) {
+    showKaasiSheet(context, (ctx) {
       final c = ctx.c;
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -185,7 +185,7 @@ class _DetectionCardState extends State<_DetectionCard> {
             },
           ),
           const SizedBox(height: 18),
-          Text("If ${d.source} isn't a bank, card or wallet app, Kasi can stop reading its notifications.", style: ts(14, 500, c.muted, height: 1.4)),
+          Text("If ${d.source} isn't a bank, card or wallet app, Kaasi can stop reading its notifications.", style: ts(14, 500, c.muted, height: 1.4)),
           const SizedBox(height: 16),
           PillButton(
             label: "Don't read ${d.source}",
@@ -193,7 +193,7 @@ class _DetectionCardState extends State<_DetectionCard> {
             onTap: () {
               Navigator.of(ctx).pop();
               store.muteApp(d.source);
-              showToast(context, "Kasi won't read ${d.source} again. Undo in Settings.");
+              showToast(context, "Kaasi won't read ${d.source} again. Undo in Settings.");
             },
           ),
         ],
@@ -203,7 +203,7 @@ class _DetectionCardState extends State<_DetectionCard> {
 
   double get _feeValue => _feeOn ? (parseAmount(_fee.text) ?? 0) : 0;
 
-  Widget _chargeRow(KasiColors c, KasiStore store, bool income) {
+  Widget _chargeRow(KaasiColors c, KaasiStore store, bool income) {
     if (!_feeOn) {
       return Align(
         alignment: Alignment.centerLeft,
@@ -293,7 +293,7 @@ class _DetectionCardState extends State<_DetectionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final d = widget.d;
     final income = _income ?? d.isIncome;
@@ -340,7 +340,7 @@ class _DetectionCardState extends State<_DetectionCard> {
             showToast(context, '$name added.', onUndo: () => store.undoAccept(d, ids));
           };
 
-    return KasiCard(
+    return KaasiCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 16),
       radius: 28,
       child: Column(
@@ -551,7 +551,7 @@ class _AccountPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final a = context.watch<KasiStore>().accounts.where((x) => x.id == id).firstOrNull;
+    final a = context.watch<KaasiStore>().accounts.where((x) => x.id == id).firstOrNull;
     return _Pill(
       onTap: () async {
         final picked = await showAccountPicker(context, title: title, current: id);
@@ -682,7 +682,7 @@ class _EditPaymentState extends State<_EditPayment> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final v = parseAmount(_amount.text);
     final ok = _name.text.trim().isNotEmpty && v != null && v > 0;
     Widget box(Widget child) => Container(
@@ -701,7 +701,7 @@ class _EditPaymentState extends State<_EditPayment> {
       children: [
         Text('Edit payment', style: ts(19, 800, c.text)),
         const SizedBox(height: 4),
-        Text('Fix what Kasi read from the message.', style: ts(14, 500, c.muted)),
+        Text('Fix what Kaasi read from the message.', style: ts(14, 500, c.muted)),
         const SizedBox(height: 16),
         Text(widget.label, style: ts(12, 700, c.muted)),
         const SizedBox(height: 6),
@@ -808,7 +808,7 @@ class _CategoryBubble extends StatelessWidget {
   }
 }
 
-String _when(DateTime at, KasiStore store) => isToday(at) ? store.time(at) : '${dayLabel(at)}, ${store.time(at)}';
+String _when(DateTime at, KaasiStore store) => isToday(at) ? store.time(at) : '${dayLabel(at)}, ${store.time(at)}';
 
 class _BubblePages extends StatefulWidget {
   const _BubblePages({required this.categories, required this.selected, required this.onTap});
@@ -884,4 +884,4 @@ class _BubblePagesState extends State<_BubblePages> {
   }
 }
 
-Color _red(KasiColors c) => c.isDark ? const Color(0xFFFF7A7A) : const Color(0xFFC62828);
+Color _red(KaasiColors c) => c.isDark ? const Color(0xFFFF7A7A) : const Color(0xFFC62828);

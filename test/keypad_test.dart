@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kasi/widgets/amount_keypad.dart';
-import 'package:kasi/widgets/common.dart';
+import 'package:kaasi/widgets/amount_keypad.dart';
+import 'package:kaasi/widgets/common.dart';
 
 String press(String keys, [String start = '']) {
   var t = start;

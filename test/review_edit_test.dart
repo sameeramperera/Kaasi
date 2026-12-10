@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/screens/review_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/screens/review_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   testWidgets('a found payment\'s name and amount can be fixed before adding', (t) async {
@@ -13,7 +13,7 @@ void main() {
     t.view.physicalSize = const Size(400, 1600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final s = KasiStore()..detections.clear();
+    final s = KaasiStore()..detections.clear();
     s.importNotices([
       {'id': 'p', 'app': 'Bank', 'title': 'Bank', 'text': 'Payment of USD 20.00 to JOHN', 'time': DateTime(2026, 12, 3, 9).millisecondsSinceEpoch},
     ]);
@@ -21,7 +21,7 @@ void main() {
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: const Scaffold(body: ReviewScreen()),
         ),
       ),

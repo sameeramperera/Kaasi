@@ -2,15 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart' show showToast;
+import '../../widgets/currency_picker.dart';
 import '../../services/backup_control.dart';
 import '../new_category_sheet.dart';
 import '../your_data.dart';
-import '../settings_screen.dart' show aboutKasi, authorName, authorUrl, githubUrl, openLink, KasiSwitch, weekStartOptions, setReminderOn, pickReminderTime, reminderTime;
+import '../settings_screen.dart' show aboutKaasi, authorName, authorUrl, githubUrl, openLink, KaasiSwitch, weekStartOptions, setReminderOn, pickReminderTime, reminderTime;
 import 'web_kit.dart';
 
 class WebSettings extends StatefulWidget {
@@ -25,7 +26,7 @@ class _WebSettingsState extends State<WebSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final mains = store.categoriesFor(income: _income);
     return WebPage(
@@ -51,19 +52,45 @@ class _WebSettingsState extends State<WebSettings> {
             const SizedBox(height: 14),
             _Row(
               title: 'Wallpaper colours',
-              note: store.wallpaperColors ? "Kasi takes its accent from your phone's wallpaper." : "Kasi's own blue.",
-              control: KasiSwitch(value: store.wallpaperColors, onChanged: store.setWallpaperColors),
+              note: store.wallpaperColors ? "Kaasi takes its accent from your phone's wallpaper." : "Kaasi's own blue.",
+              control: KaasiSwitch(value: store.wallpaperColors, onChanged: store.setWallpaperColors),
             ),
           ],
           const SizedBox(height: 14),
           _Row(
             title: 'Currency',
             note: 'Used for every amount',
-            control: WebSelect<String>(
-              items: {for (final x in currencies) x.code: '${x.code} · ${x.name} · ${x.symbol}'},
-              value: store.currencyCode,
-              width: 280,
-              onChanged: store.setCurrency,
+            control: Material(
+              color: c.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: c.border),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => pickCurrency(context),
+                child: SizedBox(
+                  width: 280,
+                  height: 44,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 10),
+                      CurrencyBadge(store.currency, size: 24),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${store.currency.code} · ${store.currency.name} · ${store.currency.symbol}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(14, 600, c.text),
+                        ),
+                      ),
+                      AppIcon(ms('keyboard_arrow_down'), size: 20, color: c.muted),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -111,7 +138,7 @@ class _WebSettingsState extends State<WebSettings> {
           const SizedBox(height: 14),
           _Row(
             title: 'Web access',
-            note: 'This page is served by the Kasi app on your phone. Turn it off in the app to disconnect.',
+            note: 'This page is served by the Kaasi app on your phone. Turn it off in the app to disconnect.',
             control: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(color: c.surface2, borderRadius: BorderRadius.circular(10)),
@@ -120,9 +147,9 @@ class _WebSettingsState extends State<WebSettings> {
           ),
           const SizedBox(height: 14),
           _Row(
-            leading: const KasiLogo(size: 44),
-            title: 'About Kasi',
-            note: aboutKasi,
+            leading: const KaasiLogo(size: 44),
+            title: 'About Kaasi',
+            note: aboutKaasi,
             below: Wrap(
               spacing: 18,
               runSpacing: 6,
@@ -151,7 +178,7 @@ class _RemindersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     Widget line(String title, String note, Widget control) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -178,9 +205,9 @@ class _RemindersCard extends StatelessWidget {
         children: [
           Text('Reminders', style: ts(16, 700, c.text)),
           const SizedBox(height: 3),
-          Text('Notifications come on your phone, if Kasi is allowed to notify there.', style: ts(13, 500, c.muted)),
+          Text('Notifications come on your phone, if Kaasi is allowed to notify there.', style: ts(13, 500, c.muted)),
           const SizedBox(height: 6),
-          line('Morning check', 'Once a day, Kasi lists your balances and asks if they still match.', KasiSwitch(value: store.morningCheck, onChanged: store.setMorningCheck)),
+          line('Morning check', 'Once a day, Kaasi lists your balances and asks if they still match.', KaasiSwitch(value: store.morningCheck, onChanged: store.setMorningCheck)),
           for (final k in ReminderKind.values) ...[
             Container(height: 1, color: c.border),
             line(
@@ -193,7 +220,7 @@ class _RemindersCard extends StatelessWidget {
                     WebButton(label: reminderTime(store, store.reminders[k]!), icon: 'schedule', onTap: () => pickReminderTime(context, k)),
                     const SizedBox(width: 10),
                   ],
-                  KasiSwitch(value: store.reminders[k]!.on, onChanged: (v) => setReminderOn(context, k, v)),
+                  KaasiSwitch(value: store.reminders[k]!.on, onChanged: (v) => setReminderOn(context, k, v)),
                 ],
               ),
             ),
@@ -245,7 +272,7 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final m = main;
     final subs = store.subcategoriesOf(m.id);
@@ -329,7 +356,7 @@ class _YourDataCard extends StatefulWidget {
 }
 
 class _YourDataCardState extends State<_YourDataCard> {
-  late final BackupControl _backup = BackupControl.of(context.read<KasiStore>());
+  late final BackupControl _backup = BackupControl.of(context.read<KaasiStore>());
   BackupStatus? _status;
   bool _working = false;
 
@@ -352,7 +379,7 @@ class _YourDataCardState extends State<_YourDataCard> {
         showToast(context, done);
       }
     } catch (_) {
-      if (mounted) showToast(context, "The phone didn't answer. Is Kasi still open on it?");
+      if (mounted) showToast(context, "The phone didn't answer. Is Kaasi still open on it?");
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -373,7 +400,7 @@ class _YourDataCardState extends State<_YourDataCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final s = _status;
     Widget line(String title, String note, Widget control, {Color? noteColor}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -451,13 +478,13 @@ class _YourDataCardState extends State<_YourDataCard> {
           rule(),
           line(
             'Restore from backup',
-            'A Kasi backup (.json) or an Excel file (.xlsx). It replaces everything.',
+            'A Kaasi backup (.json) or an Excel file (.xlsx). It replaces everything.',
             WebButton(label: 'Restore…', icon: 'settings_backup_restore', onTap: () => restoreFromFile(context)),
           ),
           rule(),
           line('Export entries', 'Every entry as a CSV file for Excel or Sheets.', WebButton(label: 'Export CSV', icon: 'description', onTap: () => exportEntries(context))),
           rule(),
-          line('Delete all data', 'Removes every account, entry and category from the phone. Kasi starts again from setup.', DeleteAllButton(backup: s)),
+          line('Delete all data', 'Removes every account, entry and category from the phone. Kaasi starts again from setup.', DeleteAllButton(backup: s)),
         ],
       ),
     );

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
 
 Map<String, Object?> note(String id, String app, String text, {DateTime? at}) => {
   'id': id,
@@ -16,7 +16,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('money notifications become payments in Review; others are dropped', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     final n = s.importNotices([
       note('a', 'Bank', 'You spent \$42.17 at COFFEE HOUSE on Dec 3'),
@@ -34,7 +34,7 @@ void main() {
   });
 
   test('categories are learned from the person\'s own entries', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.addEntry(kind: EntryKind.expense, amount: 900, accountId: 'cash', categoryId: 'fun', title: 'Netflix');
     s.addEntry(kind: EntryKind.expense, amount: 900, accountId: 'cash', categoryId: 'fun', title: 'Netflix monthly');
     expect(s.learnedCategory('Card payment to NETFLIX.COM'), 'fun');
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('accepting adds the entry on the day it happened, flipped if asked', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     s.importNotices([note('r', 'Bank', 'Payment of USD 20.00 to JOHN', at: DateTime(2026, 12, 1, 18))]);
     final d = s.detections.single;
@@ -58,7 +58,7 @@ void main() {
   });
 
   test('the name and amount can be fixed before adding', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     s.importNotices([note('n', 'Bank', 'Payment of USD 20.00 to JOHN'), note('m', 'Bank', 'Payment of USD 50.00 to JANE')]);
     final before = s.account('main').balance;
@@ -73,7 +73,7 @@ void main() {
   });
 
   test('a transfer from Review can carry a fixed amount', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     s.importNotices([note('t', 'Bank', 'Payment of USD 20.00 to JOHN')]);
     s.acceptTransfer(s.detections.single, fromId: 'main', toId: 'savings', amount: 25);
@@ -82,7 +82,7 @@ void main() {
   });
 
   test('a muted app is never read again', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     s.importNotices([note('1', 'ShopApp', 'Payment of USD 5.00 to SHOPAPP received')]);
     expect(s.detections, hasLength(1));
@@ -93,7 +93,7 @@ void main() {
   });
 
   test('a payment can be added as a transfer between own accounts', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     s.importNotices([note('t', 'MyBank', 'USD 10,000.00 debited from AC **1234 transfer to own account')]);
     final d = s.detections.single;
@@ -107,7 +107,7 @@ void main() {
   });
 
   test('a payment from Review can carry a charge, saved as Fees', () {
-    final s = KasiStore();
+    final s = KaasiStore();
     s.detections.clear();
     s.importNotices([note('f', 'MyBank', 'USD 5,000.00 debited from AC **1234 transfer to ALEX. Charges USD 25.00')]);
     final before = s.account('main').balance;

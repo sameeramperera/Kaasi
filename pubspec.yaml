@@ -1,5 +1,5 @@
-name: kasi
-description: "Kasi - Make every cent count."
+name: kaasi
+description: "Kaasi - Make every cent count."
 publish_to: 'none'
 
 version: 1.2.1+6
@@ -28,7 +28,7 @@ dependencies:
   # Excel restore; archive repairs some workbooks.
   excel: ^4.0.6
   archive: ^3.6.1
-  # Bill scanning: a trimmed copy that loads downloaded models (see packages/paddle_ocr_native/KASI.md).
+  # Bill scanning: a trimmed copy that loads downloaded models (see packages/paddle_ocr_native/KAASI.md).
   paddle_ocr_native:
     path: packages/paddle_ocr_native
   crypto: ^3.0.6
@@ -71,7 +71,7 @@ flutter:
         - asset: assets/fonts/Inter-ExtraBold.ttf
           weight: 800
     # Noto Color Emoji, cut to the category emoji (tool/make_emoji_font.py).
-    - family: KasiEmoji
+    - family: KaasiEmoji
       fonts:
-        - asset: assets/fonts/KasiEmoji.ttf
+        - asset: assets/fonts/KaasiEmoji.ttf
 

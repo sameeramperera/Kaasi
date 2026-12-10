@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:kasi/data/kasi_db.dart';
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_db.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 import 'helpers.dart';
 
@@ -13,19 +13,19 @@ void main() {
   sqfliteFfiInit();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<(KasiStore, String)> fresh() async {
-    final path = '${(await databaseFactoryFfi.getDatabasesPath())}/kasi_test_${DateTime.now().microsecondsSinceEpoch}.db';
-    final s = KasiStore(db: await openWithStarters(path));
+  Future<(KaasiStore, String)> fresh() async {
+    final path = '${(await databaseFactoryFfi.getDatabasesPath())}/kaasi_test_${DateTime.now().microsecondsSinceEpoch}.db';
+    final s = KaasiStore(db: await openWithStarters(path));
     await s.loadSettings();
     await s.loadData();
     return (s, path);
   }
 
-  Future<KasiStore> reopen(KasiStore old, String path) async {
+  Future<KaasiStore> reopen(KaasiStore old, String path) async {
     await old.flush();
-    await (old.db! as KasiDb).close();
-    final s = KasiStore(
-      db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+    await (old.db! as KaasiDb).close();
+    final s = KaasiStore(
+      db: await KaasiDb.open(path: path, factory: databaseFactoryFfi),
     );
     await s.loadSettings();
     await s.loadData();
@@ -33,9 +33,9 @@ void main() {
   }
 
   test('first launch has no accounts and asks for setup', () async {
-    final path = '${(await databaseFactoryFfi.getDatabasesPath())}/kasi_first_${DateTime.now().microsecondsSinceEpoch}.db';
-    final s = KasiStore(
-      db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+    final path = '${(await databaseFactoryFfi.getDatabasesPath())}/kaasi_first_${DateTime.now().microsecondsSinceEpoch}.db';
+    final s = KaasiStore(
+      db: await KaasiDb.open(path: path, factory: databaseFactoryFfi),
     );
     await s.loadSettings();
     await s.loadData();
@@ -168,8 +168,8 @@ void main() {
       ),
     );
     await old.close();
-    final s = KasiStore(
-      db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+    final s = KaasiStore(
+      db: await KaasiDb.open(path: path, factory: databaseFactoryFfi),
     );
     await s.loadData();
     expect(s.account('cash').balance, 4200);
@@ -211,8 +211,8 @@ void main() {
       ),
     );
     await old.close();
-    final s = KasiStore(
-      db: await KasiDb.open(path: path, factory: databaseFactoryFfi),
+    final s = KaasiStore(
+      db: await KaasiDb.open(path: path, factory: databaseFactoryFfi),
     );
     await s.loadData();
     expect(s.account('cash').balance, 900);

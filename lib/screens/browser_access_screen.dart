@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../services/lan_server.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 
 Future<void> openBrowserAccess(BuildContext context) async {
@@ -19,7 +19,7 @@ Future<void> openBrowserAccess(BuildContext context) async {
     if (!context.mounted) return;
   }
   final access = BrowserAccess.instance;
-  if (!access.on && !access.starting) access.start(context.read<KasiStore>());
+  if (!access.on && !access.starting) access.start(context.read<KaasiStore>());
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BrowserAccessScreen()));
 }
 
@@ -43,15 +43,15 @@ class _ConsentDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: c.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-      title: Text('Use Kasi in a browser?', style: ts(19, 800, c.text)),
+      title: Text('Use Kaasi in a browser?', style: ts(19, 800, c.text)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your phone will let a computer on the same Wi-Fi open Kasi and change your entries.', style: ts(13, 500, c.muted, height: 1.4)),
+          Text('Your phone will let a computer on the same Wi-Fi open Kaasi and change your entries.', style: ts(13, 500, c.muted, height: 1.4)),
           point('wifi', 'Only devices on this Wi-Fi can connect, and only with the PIN shown on your phone. Nothing goes to the internet.'),
-          point('visibility', 'It runs until you turn it off here, while Kasi is open on your phone. After 30 minutes with no browser using it, it turns off by itself.'),
-          point('info', 'To do this, Kasi uses Android\'s network permission. Kasi uses it for nothing else.'),
+          point('visibility', 'It runs until you turn it off here, while Kaasi is open on your phone. After 30 minutes with no browser using it, it turns off by itself.'),
+          point('info', 'To do this, Kaasi uses Android\'s network permission. Kaasi uses it for nothing else.'),
         ],
       ),
       actions: [
@@ -72,7 +72,7 @@ class _ConsentDialog extends StatelessWidget {
 class BrowserAccess extends ChangeNotifier {
   BrowserAccess._();
   static final instance = BrowserAccess._();
-  static const _screen = MethodChannel('kasi/screen');
+  static const _screen = MethodChannel('kaasi/screen');
 
   LanServer? server;
   bool starting = false;
@@ -83,7 +83,7 @@ class BrowserAccess extends ChangeNotifier {
 
   bool get on => server != null;
 
-  Future<void> start(KasiStore store) async {
+  Future<void> start(KaasiStore store) async {
     if (on || starting) return;
     starting = true;
     problem = null;
@@ -97,7 +97,7 @@ class BrowserAccess extends ChangeNotifier {
     } on NoWifi {
       problem = 'Connect your phone to Wi-Fi first, then try again. Your computer needs to be on the same Wi-Fi.';
     } on NoWebFiles {
-      problem = 'This copy of Kasi was built without the browser version. Build it with tool/build_apk.sh.';
+      problem = 'This copy of Kaasi was built without the browser version. Build it with tool/build_apk.sh.';
     } catch (e) {
       problem = "Couldn't start: $e";
     }
@@ -119,7 +119,7 @@ class BrowserAccess extends ChangeNotifier {
     stop();
   }
 
-  // The screen stays on while a browser is connected, so Android doesn't suspend Kasi.
+  // The screen stays on while a browser is connected, so Android doesn't suspend Kaasi.
   void _browsersChanged() {
     _keepScreenOn(server?.browsers.value.isNotEmpty ?? false);
     notifyListeners();
@@ -139,7 +139,7 @@ class BrowserAccessTile extends StatelessWidget {
       builder: (context, _) {
         final a = BrowserAccess.instance;
         final on = a.on;
-        return KasiCard(
+        return KaasiCard(
           padding: EdgeInsets.zero,
           radius: 24,
           child: Material(
@@ -158,7 +158,7 @@ class BrowserAccessTile extends StatelessWidget {
                         children: [
                           Text('Use in browser', style: ts(15, 700, c.text)),
                           const SizedBox(height: 2),
-                          Text(on ? a.server!.address!.authority : 'Open Kasi on a computer', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted)),
+                          Text(on ? a.server!.address!.authority : 'Open Kaasi on a computer', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted)),
                         ],
                       ),
                     ),
@@ -211,11 +211,11 @@ class BrowserAccessScreen extends StatelessWidget {
                         : a.problem ??
                               (a.idleStopped
                                   ? 'Turned off after 30 minutes with no browser using it.'
-                                  : 'Open Kasi on a computer on the same Wi-Fi, with your entries from this phone.'),
+                                  : 'Open Kaasi on a computer on the same Wi-Fi, with your entries from this phone.'),
                     warn: a.problem != null,
                   ),
                   const SizedBox(height: 16),
-                  if (!a.starting) PillButton(label: 'Turn on', icon: ms('wifi'), onTap: () => a.start(context.read<KasiStore>())),
+                  if (!a.starting) PillButton(label: 'Turn on', icon: ms('wifi'), onTap: () => a.start(context.read<KaasiStore>())),
                   const SizedBox(height: 18),
                   const _Points(),
                 ] else ...[
@@ -231,7 +231,7 @@ class BrowserAccessScreen extends StatelessWidget {
                   const SizedBox(height: 18),
                   const SectionLabel('On your computer'),
                   const SizedBox(height: 10),
-                  KasiCard(
+                  KaasiCard(
                     padding: const EdgeInsets.all(16),
                     radius: 24,
                     child: Column(
@@ -284,7 +284,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final sw = c.swatch(on ? Hue.green : (warn ? Hue.orange : Hue.blue));
-    return KasiCard(
+    return KaasiCard(
       padding: const EdgeInsets.all(20),
       radius: 24,
       child: Row(
@@ -431,7 +431,7 @@ class _Points extends StatelessWidget {
       padding: const EdgeInsets.only(left: 66),
       child: Container(height: 1, color: c.border),
     );
-    return KasiCard(
+    return KaasiCard(
       padding: const EdgeInsets.symmetric(vertical: 4),
       radius: 24,
       child: Column(
@@ -439,7 +439,7 @@ class _Points extends StatelessWidget {
         children: [
           point('wifi', Hue.blue, 'Only devices on this Wi-Fi, with the PIN. Nothing goes to the internet.'),
           line(),
-          point('visibility', Hue.purple, 'Keep Kasi open on your phone. The screen stays on while a browser is connected.'),
+          point('visibility', Hue.purple, 'Keep Kaasi open on your phone. The screen stays on while a browser is connected.'),
           line(),
           point('schedule', Hue.orange, 'Turns itself off after 30 minutes with no browser using it.'),
         ],

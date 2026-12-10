@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/ocr_models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 
@@ -27,7 +27,7 @@ class _BillScanTileState extends State<BillScanTile> {
       context,
       title: 'Download the bill reader?',
       message:
-          'Kasi downloads PaddleOCR\'s text reader ($_size) from Hugging Face, where PaddlePaddle publishes it. Only the files are fetched: your bills and money never leave the phone. Use Wi-Fi if you can.',
+          'Kaasi downloads PaddleOCR\'s text reader ($_size) from Hugging Face, where PaddlePaddle publishes it. Only the files are fetched: your bills and money never leave the phone. Use Wi-Fi if you can.',
       action: 'Download',
     );
     if (!yes || !mounted) return;
@@ -63,7 +63,7 @@ class _BillScanTileState extends State<BillScanTile> {
           OcrState.downloading => ('Downloading the reader…', Hue.blue),
           OcrState.ready => ('On', Hue.green),
         };
-        return KasiCard(
+        return KaasiCard(
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
           radius: 24,
           child: Column(

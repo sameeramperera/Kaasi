@@ -2,10 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../services/phone_system.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 import 'add_entry_screen.dart';
 
@@ -36,10 +36,10 @@ class _QuickAddAppState extends State<QuickAddApp> {
 
   Future<void> _open(EntryKind kind) async {
     final tap = ++_tap;
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     _messenger.currentState?.hideCurrentSnackBar();
     _nav.currentState?.popUntil((r) => r.isFirst);
-    // Kasi may have changed things since the last tap.
+    // Kaasi may have changed things since the last tap.
     await store.flush();
     await store.loadSettings();
     await store.loadData();
@@ -47,7 +47,7 @@ class _QuickAddAppState extends State<QuickAddApp> {
     final ctx = _nav.currentContext;
     if (ctx == null || !ctx.mounted || tap != _tap) return;
     if (store.needsSetup) {
-      showToast(ctx, 'Open Kasi and finish setting it up first.');
+      showToast(ctx, 'Open Kaasi and finish setting it up first.');
       await lastToast?.closed;
       return _close(tap);
     }
@@ -79,25 +79,25 @@ class _QuickAddAppState extends State<QuickAddApp> {
     _tap++; // Closed: later calls for this tap do nothing.
     _messenger.currentState?.hideCurrentSnackBar();
     _nav.currentState?.popUntil((r) => r.isFirst);
-    await context.read<KasiStore>().flush();
+    await context.read<KaasiStore>().flush();
     await PhoneSystem.dataChanged();
     await SystemNavigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final palette = store.wallpaperColors ? store.palette : null;
-    KasiColors look(KasiColors base) => palette?.apply(base) ?? base;
+    KaasiColors look(KaasiColors base) => palette?.apply(base) ?? base;
     return MaterialApp(
-      title: 'Kasi',
+      title: 'Kaasi',
       debugShowCheckedModeBanner: false,
       color: Colors.transparent,
       navigatorKey: _nav,
       scaffoldMessengerKey: _messenger,
       themeMode: store.themeMode,
-      theme: buildTheme(look(KasiColors.light)),
-      darkTheme: buildTheme(look(KasiColors.dark)),
+      theme: buildTheme(look(KaasiColors.light)),
+      darkTheme: buildTheme(look(KaasiColors.dark)),
       home: Scaffold(
         backgroundColor: Colors.transparent,
         // Tapping the home screen around the toast closes it.

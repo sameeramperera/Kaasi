@@ -1,16 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
+import '../widgets/currency_picker.dart';
 import 'accounts_screen.dart' show showAddAccountSheet;
 
 class OnboardingScreen extends StatefulWidget {
@@ -90,7 +90,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
     });
   }
 
-  String? _nameProblem(KasiStore store, _Draft d) {
+  String? _nameProblem(KaasiStore store, _Draft d) {
     final n = d.name.text.trim();
     final clash = _drafts.any((o) => o != d && o.on && _drafts.indexOf(o) < _drafts.indexOf(d) && o.name.text.trim().toLowerCase() == n.toLowerCase());
     if (n.isNotEmpty && clash) return 'Two accounts can\'t share a name.';
@@ -98,7 +98,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
   }
 
   void _createAccounts() {
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final on = _drafts.where((d) => d.on).toList();
     if (on.any((d) => _nameProblem(store, d) != null)) return setState(() => _tried = true);
     for (final d in on) {
@@ -112,7 +112,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final canContinue = _step != 2 || _drafts.any((d) => d.on) || store.accounts.isNotEmpty;
     final (label, VoidCallback onTap) = switch (_step) {
       0 => ('Get started', () => _go(1)),
@@ -120,7 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with WidgetsBinding
       2 => ('Continue', _createAccounts),
       3 when _askCapture && !_captureOn => ('Turn on smart capture', NotificationCapture.openSettings),
       3 when _askCapture => ('Continue', () => _go(4)),
-      _ => ('Start using Kasi', store.finishSetup),
+      _ => ('Start using Kaasi', store.finishSetup),
     };
     final skipCapture = _askCapture && _step == 3 && !_captureOn;
 
@@ -263,9 +263,9 @@ class _Welcome extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
       children: [
-        const Center(child: KasiLogo(size: 104)),
+        const Center(child: KaasiLogo(size: 104)),
         const SizedBox(height: 24),
-        Text('Welcome to Kasi', textAlign: TextAlign.center, style: ts(30, 800, c.text, spacing: -0.8)),
+        Text('Welcome to Kaasi', textAlign: TextAlign.center, style: ts(30, 800, c.text, spacing: -0.8)),
         const SizedBox(height: 6),
         Text('Make every cent count.', textAlign: TextAlign.center, style: ts(16, 500, c.muted)),
         const SizedBox(height: 40),
@@ -279,33 +279,46 @@ class _Welcome extends StatelessWidget {
   }
 }
 
-class _CurrencyStep extends StatelessWidget {
+class _CurrencyStep extends StatefulWidget {
   const _CurrencyStep();
+
+  @override
+  State<_CurrencyStep> createState() => _CurrencyStepState();
+}
+
+class _CurrencyStepState extends State<_CurrencyStep> {
+  var _query = '';
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
-    return ListView(
+    final store = context.watch<KaasiStore>();
+    final list = findCurrencies(_query);
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-      children: [
-        const _Heading('Your currency', 'Every amount shows in this. You can change it later in Settings.'),
-        for (final x in currencies) ...[
-          _SelectCard(
+      itemCount: list.length + 1,
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Heading('Your currency', 'Every amount shows in this. You can change it later in Settings.'),
+              CurrencySearch(onChanged: (v) => setState(() => _query = v)),
+              const SizedBox(height: 14),
+              if (list.isEmpty) Center(child: Text('No currency matches', style: ts(14, 500, c.muted))),
+            ],
+          );
+        }
+        final x = list[i - 1];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: _SelectCard(
             selected: store.currencyCode == x.code,
             onTap: () => store.setCurrency(x.code),
             label: x.name,
             child: Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.border),
-                  ),
-                  child: ClipOval(child: SvgPicture.asset(x.flag, width: 40, height: 40, fit: BoxFit.cover, excludeFromSemantics: true)),
-                ),
+                CurrencyBadge(x),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -319,9 +332,8 @@ class _CurrencyStep extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
-        ],
-      ],
+        );
+      },
     );
   }
 }
@@ -336,11 +348,11 @@ class _AccountsStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        const _Heading('Your accounts', 'Pick the ones you use and enter what\'s in each today. Kasi counts from there.'),
+        const _Heading('Your accounts', 'Pick the ones you use and enter what\'s in each today. Kaasi counts from there.'),
         for (final a in store.accounts) ...[
           _SelectCard(
             selected: true,
@@ -588,7 +600,7 @@ class _CaptureStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       children: [
-        const _Heading('Smart capture', 'Let Kasi spot payments for you, so you type less.'),
+        const _Heading('Smart capture', 'Let Kaasi spot payments for you, so you type less.'),
         if (on) ...[
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -603,10 +615,10 @@ class _CaptureStep extends StatelessWidget {
           ),
           const SizedBox(height: 18),
         ],
-        point('inbox', Hue.blue, 'Reads payment notifications', 'When your bank, card or wallet app tells you about a payment, Kasi picks out the amount and the shop.'),
+        point('inbox', Hue.blue, 'Reads payment notifications', 'When your bank, card or wallet app tells you about a payment, Kaasi picks out the amount and the shop.'),
         point('preview', Hue.orange, 'You check before it counts', 'Found payments wait in Review. Nothing is added until you tap Add.'),
-        point('lock', Hue.teal, 'Stays on this phone', 'Messages are read on this phone, with no internet. Kasi keeps only the ones that look like payments.'),
-        point('settings', Hue.gray, 'Your choice', "Android will ask you to allow notification access for Kasi. You can turn it on or off later in Settings."),
+        point('lock', Hue.teal, 'Stays on this phone', 'Messages are read on this phone, with no internet. Kaasi keeps only the ones that look like payments.'),
+        point('settings', Hue.gray, 'Your choice', "Android will ask you to allow notification access for Kaasi. You can turn it on or off later in Settings."),
       ],
     );
   }
@@ -618,7 +630,7 @@ class _DoneStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final total = store.accounts.fold<double>(0, (t, a) => t + a.balance);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
@@ -629,9 +641,9 @@ class _DoneStep extends StatelessWidget {
         const SizedBox(height: 20),
         Text('You\'re all set', textAlign: TextAlign.center, style: ts(28, 800, c.text, spacing: -0.6)),
         const SizedBox(height: 6),
-        Text('Kasi starts from these balances.', textAlign: TextAlign.center, style: ts(15, 500, c.muted)),
+        Text('Kaasi starts from these balances.', textAlign: TextAlign.center, style: ts(15, 500, c.muted)),
         const SizedBox(height: 24),
-        KasiCard(
+        KaasiCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

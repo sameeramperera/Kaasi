@@ -1,12 +1,12 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../data/bill_parser.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
@@ -49,11 +49,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _takeNotices();
-    NotificationLog.refresh(context.read<KasiStore>());
+    NotificationLog.refresh(context.read<KaasiStore>());
     if (!isBrowser) {
       OcrModels.state.addListener(_scanChanged);
       OcrModels.check();
-      final store = context.read<KasiStore>();
+      final store = context.read<KaasiStore>();
       // Quick add from the widget wrote to the database; these balances are old.
       PhoneSystem.listen(_launch, onReload: () => store.flush().then((_) => store.loadData()));
       PhoneSystem.takeLaunch().then((a) {
@@ -64,7 +64,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   /// A home-screen widget button or a reminder notification.
   void _launch(LaunchAction a) {
-    final store = context.read<KasiStore>();
+    final store = context.read<KaasiStore>();
     final nav = Navigator.of(context);
     nav.popUntil((r) => r.isFirst);
     setState(() => _pop = _Pop.none);
@@ -93,21 +93,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  // Bring in payments caught while Kasi was in the background.
+  // Bring in payments caught while Kaasi was in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     _takeNotices();
-    NotificationLog.refresh(context.read<KasiStore>());
+    NotificationLog.refresh(context.read<KaasiStore>());
     // The wallpaper may have changed.
-    if (!isBrowser) PhoneSystem.palette().then((p) => mounted ? context.read<KasiStore>().setPalette(p) : null);
+    if (!isBrowser) PhoneSystem.palette().then((p) => mounted ? context.read<KaasiStore>().setPalette(p) : null);
   }
 
   Future<void> _takeNotices() async {
     if (isBrowser) return;
     final raw = await NotificationCapture.take();
     if (raw.isEmpty || !mounted) return;
-    context.read<KasiStore>().importNotices(raw);
+    context.read<KaasiStore>().importNotices(raw);
   }
 
   /// [page]: slides in, instead of rising like an entry form.
@@ -123,7 +123,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   Future<void> _scan() async {
     setState(() => _pop = _Pop.none);
-    final source = await showKasiSheet<ImageSource>(context, (ctx) {
+    final source = await showKaasiSheet<ImageSource>(context, (ctx) {
       final c = ctx.c;
       Widget option(String icon, String title, String sub, ImageSource s) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -158,7 +158,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       );
     } catch (_) {
       if (reading && mounted) Navigator.of(context).pop();
-      if (mounted) showToast(context, "Kasi couldn't read that photo. Try again, or add the bill by hand.");
+      if (mounted) showToast(context, "Kaasi couldn't read that photo. Try again, or add the bill by hand.");
       return;
     }
     if (!mounted) return;
@@ -171,7 +171,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = context.c;
     if (isDesktop(context)) return const DesktopShell();
-    final reviewCount = context.watch<KasiStore>().detections.length;
+    final reviewCount = context.watch<KaasiStore>().detections.length;
     return Scaffold(
       body: Stack(
         children: [

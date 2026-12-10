@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/date_sheet.dart';
 import '../widgets/own_icon_sheet.dart';
-import 'settings_screen.dart' show KasiSwitch;
+import 'settings_screen.dart' show KaasiSwitch;
 import 'shell.dart';
 
 class AccountsScreen extends StatelessWidget {
@@ -17,7 +17,7 @@ class AccountsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
 
     Widget action(String icon, String label, Swatch sw, VoidCallback onTap) => Expanded(
@@ -53,7 +53,7 @@ class AccountsScreen extends StatelessWidget {
           const ScreenHeader(title: 'Accounts'),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: KasiCard(
+            child: KaasiCard(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +101,7 @@ class AccountsScreen extends StatelessWidget {
               Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: SectionLabel(g.label)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: KasiCard(
+                child: KaasiCard(
                   radius: 24,
                   padding: EdgeInsets.zero,
                   // Clipped so ripples keep to the rounded corners.
@@ -121,7 +121,7 @@ class AccountsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Opacity(
                 opacity: 0.6,
-                child: KasiCard(
+                child: KaasiCard(
                   radius: 24,
                   padding: EdgeInsets.zero,
                   child: ClipRRect(
@@ -147,7 +147,7 @@ class NetWorthSplit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final assets = store.assetsTotal, cash = store.youHave - assets, total = cash + assets;
     final cashColor = c.swatch(Hue.blue).fg, assetColor = c.swatch(Hue.orange).fg;
@@ -252,7 +252,7 @@ class _AccountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     return Material(
       type: MaterialType.transparency,
@@ -294,10 +294,10 @@ class _AccountRow extends StatelessWidget {
 }
 
 Future<void> showFixBalanceSheet(BuildContext context, Account account) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final ctrl = TextEditingController();
   var asEntry = false;
-  return showKasiSheet(context, (ctx) {
+  return showKaasiSheet(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
       builder: (ctx, set) {
@@ -395,13 +395,13 @@ Future<void> showFixBalanceSheet(BuildContext context, Account account) {
 }
 
 Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final person = TextEditingController();
   final amount = TextEditingController();
   var accountId = store.defaultAccountId();
   var date = DateTime.now();
   DateTime? due;
-  return showKasiSheet(context, (ctx) {
+  return showKaasiSheet(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
       builder: (ctx, set) {
@@ -531,7 +531,7 @@ Future<void> showLoanSheet(BuildContext context, {bool lent = true}) {
 /// Adds an account, or with [editing] changes one. The type stays: switching to or from credit would flip the
 /// balance.
 Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final e = editing;
   final name = TextEditingController(text: e?.name ?? '');
   final amount = TextEditingController();
@@ -550,7 +550,7 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
     _ => 'wallet',
   };
 
-  return showKasiSheet(context, (ctx) {
+  return showKaasiSheet(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
       builder: (ctx, set) {
@@ -716,7 +716,7 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
                     const SizedBox(width: 10),
                     Expanded(child: Text('Savings account', style: ts(15, 700, c.text))),
                     const SizedBox(width: 8),
-                    KasiSwitch(value: savings, onChanged: (v) => set(() => savings = v)),
+                    KaasiSwitch(value: savings, onChanged: (v) => set(() => savings = v)),
                   ],
                 ),
               ),
@@ -822,7 +822,7 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
 }
 
 Future<int?> _pickDueDay(BuildContext context, int? current) {
-  return showKasiSheet<int>(context, (ctx) {
+  return showKaasiSheet<int>(context, (ctx) {
     final c = ctx.c;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -863,7 +863,7 @@ Future<int?> _pickDueDay(BuildContext context, int? current) {
   });
 }
 
-Future<bool> _confirmDelete(BuildContext context, KasiStore store, Account a) async {
+Future<bool> _confirmDelete(BuildContext context, KaasiStore store, Account a) async {
   final balance = a.balance.abs() >= 0.005 ? ' Its balance of ${store.money(a.balance)} goes with it.' : '';
   final ok = await confirmAction(
     context,
@@ -878,9 +878,9 @@ Future<bool> _confirmDelete(BuildContext context, KasiStore store, Account a) as
 }
 
 Future<void> showUnarchiveSheet(BuildContext context, Account a) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final n = store.entries.where((e) => e.accountId == a.id || e.toAccountId == a.id).length;
-  return showKasiSheet(context, (ctx) {
+  return showKaasiSheet(context, (ctx) {
     final c = ctx.c;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -933,13 +933,13 @@ Future<void> showUnarchiveSheet(BuildContext context, Account a) {
 }
 
 Future<void> showRepaySheet(BuildContext context, Account loan) {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final amount = TextEditingController();
   final owedToYou = loan.balance > 0;
   final owed = loan.balance.abs();
   var accountId = store.defaultAccountId();
   var date = DateTime.now();
-  return showKasiSheet(context, (ctx) {
+  return showKaasiSheet(context, (ctx) {
     final c = ctx.c;
     return StatefulBuilder(
       builder: (ctx, set) {
@@ -1044,8 +1044,8 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
 }
 
 Future<String?> showAccountPicker(BuildContext context, {required String title, required String current}) {
-  final store = context.read<KasiStore>();
-  return showKasiSheet<String>(context, (ctx) {
+  final store = context.read<KaasiStore>();
+  return showKaasiSheet<String>(context, (ctx) {
     final c = ctx.c;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1088,7 +1088,7 @@ class DueDateRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: () async {
           final now = DateTime.now();
-          final picked = await showKasiDatePicker(context, initial: d ?? now.add(const Duration(days: 30)), last: DateTime(now.year + 10), title: 'Due date');
+          final picked = await showKaasiDatePicker(context, initial: d ?? now.add(const Duration(days: 30)), last: DateTime(now.year + 10), title: 'Due date');
           if (picked != null) onChanged(picked);
         },
         child: Padding(
@@ -1139,7 +1139,7 @@ class _DateRow extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () async {
-          final d = await showKasiDatePicker(context, initial: date, last: DateTime.now());
+          final d = await showKaasiDatePicker(context, initial: date, last: DateTime.now());
           if (d != null) onChanged(d);
         },
         child: Padding(

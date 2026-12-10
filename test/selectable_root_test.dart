@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:kasi/app.dart';
+import 'package:kaasi/app.dart';
 
 void main() {
   testWidgets('the browser root makes text selectable and follows page changes', (t) async {

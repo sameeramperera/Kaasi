@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kasi/data/bill_parser.dart';
+import 'package:kaasi/data/bill_parser.dart';
 
 final today = DateTime(2026, 12, 3);
 BillReading read(String text) => readBill(text.trim().split('\n'), today: today);

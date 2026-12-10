@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'kasi_store.dart';
+import 'kaasi_store.dart';
 import 'models.dart';
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -36,7 +36,7 @@ DateTime _nextOnDay(int day, DateTime today) {
   return here.isAfter(_day(today)) ? here : on(today.year, today.month + 1);
 }
 
-List<RecurringIncome> recurringIncome(KasiStore s, DateTime today) {
+List<RecurringIncome> recurringIncome(KaasiStore s, DateTime today) {
   final from = DateTime(today.year, today.month - 4, today.day);
   final groups = <String, List<Entry>>{};
   for (final e in s.entries) {
@@ -63,7 +63,7 @@ List<RecurringIncome> recurringIncome(KasiStore s, DateTime today) {
 }
 
 /// Unpaid subscriptions, credit card dues and loans you owe, due from today until the day before [to].
-List<MoneyEvent> billsDue(KasiStore s, DateTime today, DateTime to) {
+List<MoneyEvent> billsDue(KaasiStore s, DateTime today, DateTime to) {
   final from = _day(today), last = _day(to).subtract(const Duration(days: 1));
   final out = <MoneyEvent>[];
   for (final x in s.subscriptions) {
@@ -127,20 +127,20 @@ class Spendable {
 }
 
 /// The payday Spendable runs to: the set day, the next regular income, or null for the end of the month.
-DateTime? nextPayday(KasiStore s, DateTime today) {
+DateTime? nextPayday(KaasiStore s, DateTime today) {
   if (s.payday > 0) return _nextOnDay(s.payday, today);
   if (s.payday < 0) return null;
   return foundPayday(s, today);
 }
 
 /// The next day regular income is expected, whatever the payday setting says.
-DateTime? foundPayday(KasiStore s, DateTime today) {
+DateTime? foundPayday(KaasiStore s, DateTime today) {
   final income = recurringIncome(s, today);
   if (income.isEmpty) return null;
   return income.map((r) => r.nextAfter(today)).reduce((a, b) => a.isBefore(b) ? a : b);
 }
 
-Spendable spendable(KasiStore s, DateTime today) {
+Spendable spendable(KaasiStore s, DateTime today) {
   final payday = nextPayday(s, today);
   final until = payday ?? DateTime(today.year, today.month + 1);
   final days = math.max(1, until.difference(_day(today)).inDays);
@@ -179,13 +179,13 @@ Spendable spendable(KasiStore s, DateTime today) {
 }
 
 /// True once the first entry is at least [weeks] weeks old.
-bool _hasWeeks(KasiStore s, DateTime today, int weeks) {
+bool _hasWeeks(KaasiStore s, DateTime today, int weeks) {
   final first = s.entries.fold<DateTime?>(null, (m, e) => m == null || e.date.isBefore(m) ? e.date : m);
   return first != null && _day(today).difference(_day(first)).inDays >= weeks * 7;
 }
 
 /// Spending a day over the last 90 days (or since the first entry, at least 14 days) on entries [only] picks.
-double _dailySpend(KasiStore s, DateTime today, bool Function(Entry) only) {
+double _dailySpend(KaasiStore s, DateTime today, bool Function(Entry) only) {
   final from = _day(today).subtract(const Duration(days: 90));
   DateTime? first;
   var total = 0.0;
@@ -261,7 +261,7 @@ double _nice(double v) {
 }
 
 /// Null when there are fewer than 5 purchases in the last [days] days.
-Fingerprint? spendingFingerprint(KasiStore s, DateTime today, {int days = 30, required String Function(double) money}) {
+Fingerprint? spendingFingerprint(KaasiStore s, DateTime today, {int days = 30, required String Function(double) money}) {
   final end = _day(today).add(const Duration(days: 1));
   final from = end.subtract(Duration(days: days));
   bool within(Entry e, DateTime a, DateTime b) => !e.date.isBefore(a) && e.date.isBefore(b);

@@ -1,11 +1,11 @@
 {
-  "name": "Kasi",
-  "short_name": "Kasi",
+  "name": "Kaasi",
+  "short_name": "Kaasi",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#F4F4F1",
   "theme_color": "#F4F4F1",
-  "description": "Kasi, served from your phone on this Wi-Fi.",
+  "description": "Kaasi, served from your phone on this Wi-Fi.",
   "icons": [
     {"src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icons/Icon-512.png", "sizes": "512x512", "type": "image/png"},

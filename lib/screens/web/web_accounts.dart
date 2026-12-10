@@ -2,9 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/common.dart';
 import '../accounts_screen.dart' show NetWorthSplit, showAddAccountSheet, showLoanSheet, showRepaySheet, showUnarchiveSheet;
 import 'web_kit.dart';
@@ -21,7 +21,7 @@ class _WebAccountsState extends State<WebAccounts> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final nav = WebNav.of(context);
     final accounts = store.moneyAccounts;
@@ -179,7 +179,7 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final a = account;
     final sub = store.accountLine(a);
@@ -252,7 +252,7 @@ class _FixBalanceState extends State<_FixBalance> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final a = widget.account;
     final v = parseAmount(_text.text);
@@ -275,7 +275,7 @@ class _FixBalanceState extends State<_FixBalance> {
           ),
           if (diff != null && diff != 0) ...[
             const SizedBox(height: 8),
-            Text('${diff < 0 ? 'Less' : 'More'} than Kasi shows by ${store.money(diff.abs())}', style: ts(12, 600, diff < 0 ? c.warn : c.pos)),
+            Text('${diff < 0 ? 'Less' : 'More'} than Kaasi shows by ${store.money(diff.abs())}', style: ts(12, 600, diff < 0 ? c.warn : c.pos)),
             const SizedBox(height: 4),
             CheckboxListTile(
               value: _asEntry,

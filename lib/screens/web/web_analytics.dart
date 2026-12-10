@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/history_filter.dart';
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/insight_cards.dart';
 import '../../widgets/spending_tiles.dart';
@@ -30,7 +30,7 @@ class _WebAnalyticsState extends State<WebAnalytics> {
 
   (DateTime, DateTime) get _range {
     final d = DateTime(_at.year, _at.month, _at.day);
-    final w = weekStartOf(d, context.read<KasiStore>().weekStart);
+    final w = weekStartOf(d, context.read<KaasiStore>().weekStart);
     return switch (_span) {
       _Span.week => (w, DateTime(w.year, w.month, w.day + 7)),
       _Span.month => (DateTime(d.year, d.month), DateTime(d.year, d.month + 1)),
@@ -57,7 +57,7 @@ class _WebAnalyticsState extends State<WebAnalytics> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final now = DateTime.now();
     final (start, end) = _range;

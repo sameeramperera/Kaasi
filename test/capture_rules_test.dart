@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/capture_rules.dart';
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/message_template.dart';
-import 'package:kasi/screens/templates_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/capture_rules.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/message_template.dart';
+import 'package:kaasi/screens/templates_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 const card = 'USD 1,750.00 debited from AC **1234 via POS at Corner Cafe 61200958';
 
@@ -29,7 +29,7 @@ void main() {
 
   test('a linked number picks the account, and a waiting item moves when the link is saved', () {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore();
+    final s = KaasiStore();
     s.importNotices([notice('n1', card)]);
     expect(s.detections.firstWhere((d) => d.id == 'n1').accountId, isNot('card'));
     expect(s.unlinkedNumbers(), contains('1234'));
@@ -42,7 +42,7 @@ void main() {
 
   test('a rule renames the shop and sets its category, but a template category wins', () {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore();
+    final s = KaasiStore();
     s.importNotices([notice('n1', 'USD 820.00 debited from AC **1234 via POS at UBER TRIP HELP.UBER.COM 61200958')]);
     expect(s.saveRule(CaptureRule(id: s.newRuleId(), contains: 'uber', rename: 'Uber', categoryId: 'transport')), 1);
     final d = s.detections.firstWhere((d) => d.id == 'n1');
@@ -53,12 +53,12 @@ void main() {
     s.importNotices([notice('n2', card.replaceAll('Corner Cafe', 'UBER EATS'))]);
     final e = s.detections.firstWhere((d) => d.id == 'n2');
     expect((e.merchant, e.suggestedCategoryId), ('Uber', 'food'));
-    expect(KasiStore()..applySharedSettings(s.sharedSettings), isA<KasiStore>().having((x) => x.rules.single.rename, 'rule', 'Uber'));
+    expect(KaasiStore()..applySharedSettings(s.sharedSettings), isA<KaasiStore>().having((x) => x.rules.single.rename, 'rule', 'Uber'));
   });
 
   test('a transfer template sends Review a move between the two accounts', () {
     SharedPreferences.setMockInitialValues({});
-    final s = KasiStore();
+    final s = KaasiStore();
     const sample = 'LKR 10,000.00 transferred from AC **1111 to your own account **2222';
     s.saveTemplate(
       MessageTemplate(id: 'tp', name: 'Savings', sample: sample, slots: guessSlots(sample), isIncome: false, isTransfer: true, accountId: 'main', toAccountId: 'savings'),
@@ -75,12 +75,12 @@ void main() {
     t.view.physicalSize = const Size(1080, 7200);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore();
+    final s = KaasiStore();
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(

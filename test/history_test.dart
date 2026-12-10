@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/history_filter.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/screens/history_screen.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/history_filter.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/screens/history_screen.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 Entry _e(EntryKind kind, DateTime date, {String? cat, String acct = 'cash', String? to}) =>
     Entry(id: '$date$cat$kind', kind: kind, amount: 100, date: date, accountId: acct, toAccountId: to, categoryId: cat);
@@ -87,7 +87,7 @@ void main() {
     t.view.physicalSize = const Size(390 * 3, 2400 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    final s = KasiStore()..entries.clear();
+    final s = KaasiStore()..entries.clear();
     final today = DateTime.now();
     final lastYear = DateTime(today.year - 1, 6, 15, 10);
     s.addEntry(kind: EntryKind.expense, amount: 1200, accountId: 'cash', categoryId: 'food', title: 'Lunch', date: today);
@@ -96,7 +96,7 @@ void main() {
     await t.pumpWidget(
       ChangeNotifierProvider.value(
         value: s,
-        child: MaterialApp(theme: buildTheme(KasiColors.light), home: const HistoryScreen()),
+        child: MaterialApp(theme: buildTheme(KaasiColors.light), home: const HistoryScreen()),
       ),
     );
     await t.pump();

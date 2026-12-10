@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/data/icon_catalog.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/data/icon_catalog.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +15,7 @@ void main() {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
     test('a new category sits before Other and only in its own kind', () {
-      final s = KasiStore();
+      final s = KaasiStore();
       final cat = s.addCategory(name: '  Gym ', iconName: 'fitness_center', hue: Hue.green, income: false);
       final expense = s.categoriesFor(income: false);
       expect(cat.name, 'Gym');
@@ -26,7 +26,7 @@ void main() {
     });
 
     test('names must be present, short and not already used', () {
-      final s = KasiStore();
+      final s = KaasiStore();
       expect(s.categoryNameProblem('   ', income: false), isNotNull);
       expect(s.categoryNameProblem('A' * 21, income: false), isNotNull);
       expect(s.categoryNameProblem('food', income: false), contains('Food'));
@@ -36,10 +36,10 @@ void main() {
 
     test('they are saved on the phone and come back on the next launch', () async {
       SharedPreferences.setMockInitialValues({});
-      final s = KasiStore();
+      final s = KaasiStore();
       s.addCategory(name: 'Tips', iconName: 'paid', hue: Hue.orange, income: true);
       await Future<void>.delayed(Duration.zero);
-      final again = KasiStore();
+      final again = KaasiStore();
       await again.loadSettings();
       final tips = again.categoriesFor(income: true).where((c) => c.name == 'Tips').single;
       expect(tips.hue, Hue.orange);
@@ -48,7 +48,7 @@ void main() {
 
     test('a damaged saved value does not stop the app opening', () async {
       SharedPreferences.setMockInitialValues({'customCategories': 'not json'});
-      final s = KasiStore();
+      final s = KaasiStore();
       await s.loadSettings();
       expect(s.customCategories, isEmpty);
     });
@@ -60,7 +60,7 @@ void main() {
     });
 
     test('a sub-category sits inside its main one and adds up into it', () {
-      final s = KasiStore();
+      final s = KaasiStore();
       final gas = s.addCategory(name: 'Gas', iconName: 'local_fire_department', hue: Hue.green, income: false, parentId: 'bills');
       expect(gas.hue, Hue.purple);
       expect(s.subcategoriesOf('bills').map((c) => c.name), containsAll(['Electricity', 'Water', 'Internet', 'Phone', 'Gas']));
@@ -73,16 +73,16 @@ void main() {
     });
 
     test('sub-category names only clash within the same main category', () {
-      final s = KasiStore();
+      final s = KaasiStore();
       expect(s.categoryNameProblem('water', income: false, parentId: 'bills'), contains('Bills already has Water'));
       expect(s.categoryNameProblem('Water', income: false, parentId: 'food'), isNull);
     });
 
     test('sub-categories are saved with their main category', () async {
-      final s = KasiStore();
+      final s = KaasiStore();
       s.addCategory(name: 'Gas', iconName: 'local_fire_department', hue: Hue.green, income: false, parentId: 'bills');
       await Future<void>.delayed(Duration.zero);
-      final again = KasiStore();
+      final again = KaasiStore();
       await again.loadSettings();
       expect(again.subcategoriesOf('bills').any((c) => c.name == 'Gas'), isTrue);
     });

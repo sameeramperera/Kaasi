@@ -3,19 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:kasi/data/insights.dart';
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/data/subscription.dart';
-import 'package:kasi/widgets/insight_cards.dart';
-import 'package:kasi/theme/kasi_theme.dart';
+import 'package:kaasi/data/insights.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/data/subscription.dart';
+import 'package:kaasi/widgets/insight_cards.dart';
+import 'package:kaasi/theme/kaasi_theme.dart';
 
 final today = DateTime(2026, 12, 10, 12);
 
 /// 100,000 in Main bank, a salary of 150,000 on the 25th, food most Saturdays and a bill now and then.
-KasiStore store() {
+KaasiStore store() {
   SharedPreferences.setMockInitialValues({});
-  final s = KasiStore();
+  final s = KaasiStore();
   s.entries.clear();
   s.subscriptions.clear();
   for (final a in s.accounts) {
@@ -111,7 +111,7 @@ void main() {
       ChangeNotifierProvider.value(
         value: s,
         child: MaterialApp(
-          theme: buildTheme(KasiColors.light),
+          theme: buildTheme(KaasiColors.light),
           home: Scaffold(
             body: ListView(padding: const EdgeInsets.all(20), children: const [SpendableCard(), SpendingFingerprintCard()]),
           ),

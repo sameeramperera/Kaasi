@@ -6,31 +6,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/entries_csv.dart';
-import '../data/kasi_data.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_data.dart';
+import '../data/kaasi_store.dart';
 import '../platform/platform.dart';
 import '../services/backup_control.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 
 /// '' before the first backup.
-String backupLine(KasiStore store, BackupStatus s) {
+String backupLine(KaasiStore store, BackupStatus s) {
   if (s.lastError != null) return 'Last try failed: ${s.lastError}';
   final at = s.lastAt;
   if (at == null) return '';
   return 'Last backup: ${dayAndTime(store, at)}';
 }
 
-String dayAndTime(KasiStore store, DateTime at) => '${dayLabel(at, otherYear: 'd MMM yyyy')}, ${store.time(at)}';
+String dayAndTime(KaasiStore store, DateTime at) => '${dayLabel(at, otherYear: 'd MMM yyyy')}, ${store.time(at)}';
 
-String backupTime(KasiStore store, BackupStatus s) => store.time(DateTime(2000, 1, 1, s.hour, s.minute));
+String backupTime(KaasiStore store, BackupStatus s) => store.time(DateTime(2000, 1, 1, s.hour, s.minute));
 
-Future<TimeOfDay?> pickBackupTime(BuildContext context, BackupStatus s) => pickKasiTime(context, hour: s.hour, minute: s.minute, help: 'Back up every day at');
+Future<TimeOfDay?> pickBackupTime(BuildContext context, BackupStatus s) => pickKaasiTime(context, hour: s.hour, minute: s.minute, help: 'Back up every day at');
 
-/// A time picker in Kasi's colours and time format.
-Future<TimeOfDay?> pickKasiTime(BuildContext context, {required int hour, required int minute, required String help}) {
-  final store = context.read<KasiStore>();
+/// A time picker in Kaasi's colours and time format.
+Future<TimeOfDay?> pickKaasiTime(BuildContext context, {required int hour, required int minute, required String help}) {
+  final store = context.read<KaasiStore>();
   return showTimePicker(
     context: context,
     initialTime: TimeOfDay(hour: hour, minute: minute),
@@ -54,9 +54,9 @@ Future<TimeOfDay?> pickKasiTime(BuildContext context, {required int hour, requir
 }
 
 Future<void> exportEntries(BuildContext context) async {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   if (store.entries.isEmpty) return showToast(context, 'There are no entries to export yet.');
-  final name = 'Kasi entries ${DateFormat('yyyy-MM-dd').format(DateTime.now())}.csv';
+  final name = 'Kaasi entries ${DateFormat('yyyy-MM-dd').format(DateTime.now())}.csv';
   try {
     final saved = await saveDataFile(name, 'text/csv', utf8.encode(entriesCsv(store, store.entries)));
     if (saved && context.mounted) showToast(context, '${store.entries.length} entries saved to "$name".');
@@ -67,14 +67,14 @@ Future<void> exportEntries(BuildContext context) async {
 
 /// Same format as the phone writes.
 Future<void> downloadBackup(BuildContext context) async {
-  final store = context.read<KasiStore>();
-  final name = 'Kasi backup ${DateFormat('yyyy-MM-dd').format(DateTime.now())}.json';
+  final store = context.read<KaasiStore>();
+  final name = 'Kaasi backup ${DateFormat('yyyy-MM-dd').format(DateTime.now())}.json';
   await saveDataFile(name, 'application/json', utf8.encode(store.snapshot.encode()));
   if (context.mounted) showToast(context, 'Backup saved as "$name".');
 }
 
 Future<void> restoreFromFile(BuildContext context) async {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   ({String name, Uint8List bytes})? picked;
   try {
     picked = await pickDataFile();
@@ -91,7 +91,7 @@ Future<void> restoreFromFile(BuildContext context) async {
     return;
   }
   if (!context.mounted) return;
-  final go = await showKasiSheet<bool>(context, (ctx) => _RestorePreview(file: file, fileName: picked!.name));
+  final go = await showKaasiSheet<bool>(context, (ctx) => _RestorePreview(file: file, fileName: picked!.name));
   if (go != true || !context.mounted) return;
   final done = await _busy(context, 'Restoring…', () => store.restore(file.data));
   if (!context.mounted) return;
@@ -99,14 +99,14 @@ Future<void> restoreFromFile(BuildContext context) async {
     final d = file.data;
     showToast(context, 'Restored ${d.entries.length} entries and ${d.accounts.where((a) => !a.isLoan).length} accounts.');
   } else {
-    await _tell(context, 'Nothing was changed', "The restore didn't finish, so Kasi kept your data as it was. Try again.");
+    await _tell(context, 'Nothing was changed', "The restore didn't finish, so Kaasi kept your data as it was. Try again.");
   }
 }
 
 Future<void> confirmDeleteAll(BuildContext context, {BackupStatus? backup}) async {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final last = backup?.lastAt;
-  final sure = await showKasiSheet<bool>(context, (ctx) {
+  final sure = await showKaasiSheet<bool>(context, (ctx) {
     final c = ctx.c;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -116,7 +116,7 @@ Future<void> confirmDeleteAll(BuildContext context, {BackupStatus? backup}) asyn
         const SizedBox(height: 8),
         Text(
           'Every account, entry, loan and category you made is deleted${isBrowser ? ' from your phone' : ''}, '
-          'and Kasi starts again from setup. Theme, currency and time format stay. This can\'t be undone.',
+          'and Kaasi starts again from setup. Theme, currency and time format stay. This can\'t be undone.',
           style: ts(14, 500, c.muted, height: 1.4),
         ),
         const SizedBox(height: 12),
@@ -189,7 +189,7 @@ Future<bool> _busy(BuildContext context, String label, Future<void> Function() j
   return ok;
 }
 
-Future<void> _tell(BuildContext context, String title, String message) => showKasiSheet<void>(context, (ctx) {
+Future<void> _tell(BuildContext context, String title, String message) => showKaasiSheet<void>(context, (ctx) {
   final c = ctx.c;
   return Column(
     mainAxisSize: MainAxisSize.min,
@@ -212,7 +212,7 @@ class _RestorePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final d = file.data;
     final accounts = d.accounts.where((a) => !a.isLoan).length;
     final loans = d.accounts.where((a) => a.isLoan).length;
@@ -270,7 +270,7 @@ class _RestorePreview extends StatelessWidget {
         Text(
           store.entries.isEmpty && store.accounts.isEmpty
               ? 'It takes the place of the setup you have now.'
-              : 'It replaces everything Kasi has now: ${store.entries.length} entries and ${store.accounts.where((a) => !a.isLoan).length} accounts.',
+              : 'It replaces everything Kaasi has now: ${store.entries.length} entries and ${store.accounts.where((a) => !a.isLoan).length} accounts.',
           style: ts(13, 600, c.warn, height: 1.4),
         ),
         const SizedBox(height: 16),
@@ -358,7 +358,7 @@ class YourDataSection extends StatefulWidget {
 }
 
 class _YourDataSectionState extends State<YourDataSection> with WidgetsBindingObserver {
-  late final BackupControl _backup = BackupControl.of(context.read<KasiStore>());
+  late final BackupControl _backup = BackupControl.of(context.read<KaasiStore>());
   BackupStatus? _status;
   bool _working = false;
 
@@ -414,7 +414,7 @@ class _YourDataSectionState extends State<YourDataSection> with WidgetsBindingOb
         final placed = await _backup.choosePlace();
         if (placed == null) return null;
         return _backup.setSchedule(on: true, hour: placed.hour, minute: placed.minute);
-      }, done: 'Backed up. Kasi does it again every day.');
+      }, done: 'Backed up. Kaasi does it again every day.');
       return;
     }
     await _run(() => _backup.setSchedule(on: on, hour: s.hour, minute: s.minute));
@@ -436,7 +436,7 @@ class _YourDataSectionState extends State<YourDataSection> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final s = _status;
     final failed = s?.lastError != null;
     return Column(
@@ -446,7 +446,7 @@ class _YourDataSectionState extends State<YourDataSection> with WidgetsBindingOb
           padding: const EdgeInsets.only(left: 4, right: 4, bottom: 10),
           child: Text('Everything stays on this phone only.', style: ts(13, 500, c.muted, height: 1.35)),
         ),
-        KasiCard(
+        KaasiCard(
           padding: EdgeInsets.zero,
           radius: 24,
           child: Column(

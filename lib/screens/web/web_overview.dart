@@ -2,9 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/spending_tiles.dart';
@@ -17,7 +17,7 @@ class WebOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final nav = WebNav.of(context);
     final now = DateTime.now();
@@ -160,7 +160,7 @@ class AccountLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final a = account;
     final sub = store.dueLine(a) ?? a.subtitle;
@@ -192,7 +192,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final dark = c.isDark;
     final text = dark ? Colors.white : c.text;

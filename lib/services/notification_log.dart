@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/remote_storage.dart';
 
 enum NoticeKind { nudge, balance, loans, review, subscription, backup, backupFailed }
 
-/// A reminder or backup Kasi told the user about.
+/// A reminder or backup Kaasi told the user about.
 class AppNotification {
   const AppNotification({required this.kind, required this.title, required this.text, required this.at});
 
@@ -55,10 +55,10 @@ abstract class NotificationLog {
   /// For the bell badge.
   static final unread = ValueNotifier<int>(0);
 
-  static NotificationLog of(KasiStore s) => s.db is RemoteStorage ? _RemoteLog(s.db! as RemoteStorage) : PhoneNotificationLog();
+  static NotificationLog of(KaasiStore s) => s.db is RemoteStorage ? _RemoteLog(s.db! as RemoteStorage) : PhoneNotificationLog();
 
   /// Reads the list and updates [unread].
-  static Future<NotificationList> refresh(KasiStore s) async {
+  static Future<NotificationList> refresh(KaasiStore s) async {
     try {
       final list = await of(s).read();
       unread.value = list.unread;
@@ -70,7 +70,7 @@ abstract class NotificationLog {
 }
 
 class PhoneNotificationLog extends NotificationLog {
-  static const _channel = MethodChannel('kasi/system');
+  static const _channel = MethodChannel('kaasi/system');
 
   @override
   Future<NotificationList> read() async {

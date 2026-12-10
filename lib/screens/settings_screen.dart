@@ -1,20 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:kasi/widgets/app_icon.dart';
+import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../platform/platform.dart';
 import '../services/notification_capture.dart';
 import '../services/phone_system.dart';
 import '../widgets/common.dart';
+import '../widgets/currency_picker.dart';
 import 'categories_screen.dart';
 import 'your_data.dart';
 
@@ -23,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final cur = store.currency;
     return Scaffold(
@@ -41,7 +41,7 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 22),
             const SectionLabel('Preferences'),
             const SizedBox(height: 10),
-            KasiCard(
+            KaasiCard(
               padding: const EdgeInsets.all(16),
               radius: 24,
               child: Column(
@@ -70,7 +70,7 @@ class SettingsScreen extends StatelessWidget {
                     const _Rule(),
                     SwitchRow(
                       title: 'Wallpaper colours',
-                      note: store.wallpaperColors ? 'Kasi takes its accent from your wallpaper.' : "Kasi's own blue.",
+                      note: store.wallpaperColors ? 'Kaasi takes its accent from your wallpaper.' : "Kaasi's own blue.",
                       value: store.wallpaperColors,
                       onChanged: store.setWallpaperColors,
                     ),
@@ -89,7 +89,7 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 18),
             const SectionLabel('General'),
             const SizedBox(height: 10),
-            KasiCard(
+            KaasiCard(
               padding: EdgeInsets.zero,
               radius: 24,
               child: Column(
@@ -101,7 +101,7 @@ class SettingsScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
                   ),
                   const _RowDivider(),
-                  _SettingsRow(leading: _Flag(cur.flag), title: 'Currency', subtitle: '${cur.code} · ${cur.name} · ${cur.symbol}', onTap: () => _pickCurrency(context)),
+                  _SettingsRow(leading: CurrencyBadge(cur), title: 'Currency', subtitle: '${cur.code} · ${cur.name} · ${cur.symbol}', onTap: () => pickCurrency(context)),
                   // Notifications are read on the phone only.
                   if (!isBrowser) ...[const _RowDivider(), const _SmartCaptureRow()],
                 ],
@@ -128,72 +128,16 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  void _pickCurrency(BuildContext context) {
-    final store = context.read<KasiStore>();
-    var query = '';
-    showKasiSheet(context, (ctx) {
-      final c = ctx.c;
-      return StatefulBuilder(
-        builder: (ctx, set) {
-          final list = currencies.where((x) => query.isEmpty || '${x.code} ${x.name}'.toLowerCase().contains(query.toLowerCase())).toList();
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Currency', style: ts(19, 800, c.text)),
-              const SizedBox(height: 12),
-              Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: c.border),
-                ),
-                child: Row(
-                  children: [
-                    AppIcon(ms('search'), size: 18, color: c.muted),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        onChanged: (v) => set(() => query = v),
-                        style: ts(15, 500, c.text),
-                        decoration: InputDecoration(border: InputBorder.none, hintText: 'Search country or currency', hintStyle: ts(15, 500, c.muted)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              for (final x in list)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  leading: _Flag(x.flag),
-                  title: Text(x.name, style: ts(15, 700, c.text)),
-                  subtitle: Text('${x.code} · ${x.symbol}', style: ts(12, 500, c.muted)),
-                  trailing: store.currencyCode == x.code ? AppIcon(ms('check'), color: c.link) : null,
-                  onTap: () {
-                    store.setCurrency(x.code);
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-            ],
-          );
-        },
-      );
-    });
-  }
 }
 
 const weekStartOptions = {DateTime.monday: 'Monday', DateTime.saturday: 'Saturday', DateTime.sunday: 'Sunday'};
 
 /// Turning a reminder on first asks Android for permission to notify.
 Future<void> setReminderOn(BuildContext context, ReminderKind k, bool on) async {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   if (on && !isBrowser && !await PhoneSystem.askToNotify()) {
     if (!context.mounted) return;
-    showToast(context, 'Kasi needs permission to notify. Turn it on in Android settings, then try again.');
+    showToast(context, 'Kaasi needs permission to notify. Turn it on in Android settings, then try again.');
     PhoneSystem.openNotificationSettings();
     return;
   }
@@ -201,13 +145,13 @@ Future<void> setReminderOn(BuildContext context, ReminderKind k, bool on) async 
 }
 
 Future<void> pickReminderTime(BuildContext context, ReminderKind k) async {
-  final store = context.read<KasiStore>();
+  final store = context.read<KaasiStore>();
   final r = store.reminders[k]!;
-  final t = await pickKasiTime(context, hour: r.hour, minute: r.minute, help: '${k.label} at');
+  final t = await pickKaasiTime(context, hour: r.hour, minute: r.minute, help: '${k.label} at');
   if (t != null) store.setReminder(k, minutes: t.hour * 60 + t.minute);
 }
 
-String reminderTime(KasiStore store, Reminder r) => store.time(DateTime(2000, 1, 1, r.hour, r.minute));
+String reminderTime(KaasiStore store, Reminder r) => store.time(DateTime(2000, 1, 1, r.hour, r.minute));
 
 class _Rule extends StatelessWidget {
   const _Rule();
@@ -246,15 +190,15 @@ class SwitchRow extends StatelessWidget {
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],
           const SizedBox(width: 6),
-          KasiSwitch(value: value, onChanged: onChanged),
+          KaasiSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );
   }
 }
 
-class KasiSwitch extends StatelessWidget {
-  const KasiSwitch({super.key, required this.value, required this.onChanged});
+class KaasiSwitch extends StatelessWidget {
+  const KaasiSwitch({super.key, required this.value, required this.onChanged});
   final bool value;
   final ValueChanged<bool>? onChanged;
 
@@ -278,9 +222,9 @@ class _RemindersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
-    return KasiCard(
+    return KaasiCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
       radius: 24,
       child: Column(
@@ -288,7 +232,7 @@ class _RemindersCard extends StatelessWidget {
         children: [
           SwitchRow(
             title: 'Morning check',
-            note: 'Once a day, Kasi lists your balances and asks if they still match.',
+            note: 'Once a day, Kaasi lists your balances and asks if they still match.',
             value: store.morningCheck,
             onChanged: store.setMorningCheck,
           ),
@@ -406,30 +350,15 @@ class _ThemeOption extends StatelessWidget {
   }
 }
 
-const aboutKasi =
-    'Kasi is a free, open-source, local-first personal finance app designed to help you track, organize, and understand your finances while keeping your financial data on your device.';
+const aboutKaasi =
+    'Kaasi is a free, open-source, local-first personal finance app designed to help you track, organize, and understand your finances while keeping your financial data on your device.';
 const authorName = 'Sameera Madushan';
 const authorUrl = 'https://sameeramperera.me';
-const githubUrl = 'https://github.com/sameeramperera/Kasi';
+const githubUrl = 'https://github.com/sameeramperera/Kaasi';
 
 void openLink(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
 /// A hairline edge so light flags show on white cards.
-class _Flag extends StatelessWidget {
-  const _Flag(this.asset);
-  final String asset;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: context.c.border),
-    ),
-    child: ClipOval(child: SvgPicture.asset(asset, width: 40, height: 40, fit: BoxFit.cover, excludeFromSemantics: true)),
-  );
-}
 
 class _TimeFormatPicker extends StatefulWidget {
   const _TimeFormatPicker();
@@ -464,7 +393,7 @@ class _TimeFormatPickerState extends State<_TimeFormatPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     return Segmented<bool>(
       options: const {false: '12-hour', true: '24-hour'},
       subtitles: {false: DateFormat('h:mm a').format(_now), true: DateFormat('HH:mm').format(_now)},
@@ -493,7 +422,7 @@ class _AboutCard extends StatelessWidget {
       ),
     );
 
-    return KasiCard(
+    return KaasiCard(
       padding: EdgeInsets.zero,
       radius: 24,
       child: Column(
@@ -503,13 +432,13 @@ class _AboutCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
             child: Row(
               children: [
-                const KasiLogo(size: 48),
+                const KaasiLogo(size: 48),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Kasi', style: ts(22, 800, c.text, spacing: -0.4)),
+                      Text('Kaasi', style: ts(22, 800, c.text, spacing: -0.4)),
                       const SizedBox(height: 2),
                       Text('Make every cent count.', style: ts(13, 500, c.muted)),
                     ],
@@ -528,7 +457,7 @@ class _AboutCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-            child: Text(aboutKasi, style: ts(13, 500, c.muted, height: 1.4)),
+            child: Text(aboutKaasi, style: ts(13, 500, c.muted, height: 1.4)),
           ),
           Container(height: 1, color: c.border),
           row('person', 'By $authorName', authorUrl.replaceFirst('https://', ''), () => openLink(authorUrl), trailing: 'open_in_new'),
@@ -646,8 +575,8 @@ class _MutedAppsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
-    return KasiCard(
+    final store = context.watch<KaasiStore>();
+    return KaasiCard(
       padding: EdgeInsets.zero,
       radius: 24,
       child: Material(

@@ -2,10 +2,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/history_filter.dart';
 import '../data/models.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
 import '../widgets/date_sheet.dart';
@@ -33,7 +33,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   /// Newest first.
-  List<Entry> _apply(KasiStore store, HistoryFilter f) {
+  List<Entry> _apply(KaasiStore store, HistoryFilter f) {
     final q = _query.text.trim();
     final now = DateTime.now();
     String? parentOf(String id) => store.category(id)?.parentId;
@@ -42,7 +42,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _pickPeriod() async {
     final now = DateTime.now();
-    final picked = await showKasiSheet<HistoryPeriod>(context, (ctx) {
+    final picked = await showKaasiSheet<HistoryPeriod>(context, (ctx) {
       final c = ctx.c;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,7 +57,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               for (final p in HistoryPeriod.values)
                 _PeriodTile(
                   label: p == HistoryPeriod.custom ? 'Pick days' : HistoryFilter(period: p).periodLabel(now),
-                  detail: p == HistoryPeriod.custom ? (_filter.period == p ? _filter.periodLabel(now) : 'Any range') : _rangeHint(p, now, context.read<KasiStore>().weekStart),
+                  detail: p == HistoryPeriod.custom ? (_filter.period == p ? _filter.periodLabel(now) : 'Any range') : _rangeHint(p, now, context.read<KaasiStore>().weekStart),
                   icon: p == HistoryPeriod.custom ? 'calendar_today' : null,
                   selected: _filter.period == p,
                   onTap: () => Navigator.of(ctx).pop(p),
@@ -70,9 +70,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (picked == null || !mounted) return;
     if (picked != HistoryPeriod.custom) return setState(() => _filter = _filter.copyWith(period: picked));
     final last = DateTime(now.year + 5, 12, 31);
-    final from = await showKasiDatePicker(context, title: 'From', initial: _filter.from ?? DateTime(now.year, now.month), last: last);
+    final from = await showKaasiDatePicker(context, title: 'From', initial: _filter.from ?? DateTime(now.year, now.month), last: last);
     if (from == null || !mounted) return;
-    final to = await showKasiDatePicker(
+    final to = await showKaasiDatePicker(
       context,
       title: 'To',
       initial: (_filter.to != null && !_filter.to!.isBefore(from)) ? _filter.to! : (now.isBefore(from) ? from : now),
@@ -83,7 +83,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     setState(() => _filter = _filter.copyWith(period: HistoryPeriod.custom, from: a, to: b));
   }
 
-  Future<void> _pickKinds(KasiStore store) async {
+  Future<void> _pickKinds(KaasiStore store) async {
     final base = _apply(store, _filter.copyWith(kinds: {}));
     const look = {
       EntryKind.expense: ('north_east', Hue.orange),
@@ -113,7 +113,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Future<void> _pickCategories(KasiStore store) async {
+  Future<void> _pickCategories(KaasiStore store) async {
     final base = _apply(store, _filter.copyWith(categoryIds: {}));
     final used = <String, int>{};
     for (final e in base) {
@@ -146,7 +146,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (picked != null) setState(() => _filter = _filter.copyWith(categoryIds: picked));
   }
 
-  Future<void> _pickAccounts(KasiStore store) async {
+  Future<void> _pickAccounts(KaasiStore store) async {
     final base = _apply(store, _filter.copyWith(accountIds: {}));
     int count(String id) => base.where((e) => e.accountId == id || e.toAccountId == id).length;
     final picked = await _pickMany(
@@ -164,7 +164,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final q = _query.text.trim();
     final now = DateTime.now();
@@ -299,7 +299,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _GroupHeader(label: day(key), totals: _Totals()..addAll(group)),
-                            KasiCard(
+                            KaasiCard(
                               padding: EdgeInsets.zero,
                               radius: 24,
                               child: ClipRRect(
@@ -346,7 +346,7 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final dark = c.isDark;
     final hidden = store.hideAmounts;
@@ -430,7 +430,7 @@ class _GroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final show = !store.hideAmounts;
     if (big) {
@@ -587,7 +587,7 @@ Future<Set<String>?> _pickMany(
     if (o.id == null || sections.isEmpty) sections.add((o.id == null ? o.label : null, []));
     if (o.id != null) sections.last.$2.add(o);
   }
-  return showKasiSheet<Set<String>>(
+  return showKaasiSheet<Set<String>>(
     context,
     (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) {

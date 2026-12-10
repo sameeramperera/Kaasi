@@ -2,21 +2,21 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'app_icon.dart';
 import 'common.dart';
 
 /// Weeks start on the day chosen in Settings; days after [last] cannot be picked.
-Future<DateTime?> showKasiDatePicker(BuildContext context, {required DateTime initial, required DateTime last, String? title}) {
+Future<DateTime?> showKaasiDatePicker(BuildContext context, {required DateTime initial, required DateTime last, String? title}) {
   var weekStart = DateTime.monday;
   try {
-    weekStart = Provider.of<KasiStore>(context, listen: false).weekStart;
+    weekStart = Provider.of<KaasiStore>(context, listen: false).weekStart;
   } on ProviderNotFoundException {
     // Tests without a store.
   }
-  return showKasiSheet<DateTime>(context, (_) => _Calendar(initial: initial, last: last, title: title, weekStart: weekStart));
+  return showKaasiSheet<DateTime>(context, (_) => _Calendar(initial: initial, last: last, title: title, weekStart: weekStart));
 }
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -245,7 +245,7 @@ class _CalendarState extends State<_Calendar> {
     return _weekdayRow + _weekdayGap + weeks * (width / 7 / _dayAspect);
   }
 
-  Widget _dayPages(KasiColors c, DateTime today) {
+  Widget _dayPages(KaasiColors c, DateTime today) {
     return Column(
       key: const ValueKey('days'),
       children: [
@@ -289,7 +289,7 @@ class _CalendarState extends State<_Calendar> {
     );
   }
 
-  Widget _dayCell(KasiColors c, DateTime d, DateTime today) {
+  Widget _dayCell(KaasiColors c, DateTime d, DateTime today) {
     final on = d == _picked;
     final isToday = d == today;
     final ok = !d.isAfter(_last);
@@ -316,7 +316,7 @@ class _CalendarState extends State<_Calendar> {
     );
   }
 
-  Widget _monthGrid(KasiColors c) {
+  Widget _monthGrid(KaasiColors c) {
     return GridView.count(
       key: const ValueKey('months'),
       crossAxisCount: 3,
@@ -346,7 +346,7 @@ class _CalendarState extends State<_Calendar> {
     );
   }
 
-  Widget _yearGrid(KasiColors c) {
+  Widget _yearGrid(KaasiColors c) {
     return GridView.count(
       key: ValueKey('years$_blockStart'),
       crossAxisCount: 3,

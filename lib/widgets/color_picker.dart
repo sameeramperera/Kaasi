@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import 'app_icon.dart';
 import 'common.dart';
 
 /// Hue and vividness only; lightness comes from the theme.
 Future<Color?> showColorPickerSheet(BuildContext context, {required Color initial, required String icon}) =>
-    showKasiSheet<Color>(context, (_) => _ColorPicker(initial: initial, icon: icon));
+    showKaasiSheet<Color>(context, (_) => _ColorPicker(initial: initial, icon: icon));
 
 class _ColorPicker extends StatefulWidget {
   const _ColorPicker({required this.initial, required this.icon});
@@ -54,8 +54,8 @@ class _ColorPickerState extends State<_ColorPicker> {
   Widget build(BuildContext context) {
     final c = context.c;
     Widget preview(bool dark) {
-      final sw = KasiColors.customSwatch(_color, dark: dark);
-      final bg = dark ? KasiColors.dark.surface2 : KasiColors.light.surface2;
+      final sw = KaasiColors.customSwatch(_color, dark: dark);
+      final bg = dark ? KaasiColors.dark.surface2 : KaasiColors.light.surface2;
       return Expanded(
         child: Container(
           height: 84,
@@ -69,7 +69,7 @@ class _ColorPickerState extends State<_ColorPicker> {
             children: [
               IconTile(icon: widget.icon, swatch: sw, size: 48, iconSize: 24, radius: 15),
               const SizedBox(width: 10),
-              Text(dark ? 'Dark' : 'Light', style: ts(13, 700, dark ? KasiColors.dark.muted : KasiColors.light.muted)),
+              Text(dark ? 'Dark' : 'Light', style: ts(13, 700, dark ? KaasiColors.dark.muted : KaasiColors.light.muted)),
             ],
           ),
         ),
@@ -82,7 +82,7 @@ class _ColorPickerState extends State<_ColorPicker> {
       children: [
         Text('Your own colour', style: ts(20, 800, c.text)),
         const SizedBox(height: 2),
-        Text('Kasi makes it light or deep to suit each theme.', style: ts(13, 500, c.muted)),
+        Text('Kaasi makes it light or deep to suit each theme.', style: ts(13, 500, c.muted)),
         const SizedBox(height: 16),
         Row(children: [preview(false), const SizedBox(width: 10), preview(true)]),
         const SizedBox(height: 20),

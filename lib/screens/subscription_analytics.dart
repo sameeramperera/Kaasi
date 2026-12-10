@@ -4,10 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/kasi_store.dart';
+import '../data/kaasi_store.dart';
 import '../data/subscription.dart';
 import '../data/subscription_catalog.dart';
-import '../theme/kasi_theme.dart';
+import '../theme/kaasi_theme.dart';
 import '../widgets/common.dart';
 import 'subscription_insights.dart';
 import 'subscriptions_screen.dart';
@@ -43,7 +43,7 @@ class _SubscriptionAnalyticsState extends State<SubscriptionAnalytics> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final n = DateTime.now();
     final today = DateTime(n.year, n.month, n.day);
@@ -83,7 +83,7 @@ class _SubscriptionAnalyticsState extends State<SubscriptionAnalytics> {
         const SizedBox(height: 18),
         _Heading('Estimated spending', _label(_picked)),
         const SizedBox(height: 8),
-        KasiCard(
+        KaasiCard(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           radius: 24,
           child: Column(
@@ -155,7 +155,7 @@ class _SubscriptionAnalyticsState extends State<SubscriptionAnalytics> {
         const SizedBox(height: 18),
         _Heading('Top estimated spending', _label(_picked)),
         const SizedBox(height: 8),
-        KasiCard(
+        KaasiCard(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
           radius: 24,
           child: rows.isEmpty
@@ -171,7 +171,7 @@ class _SubscriptionAnalyticsState extends State<SubscriptionAnalytics> {
           const SizedBox(height: 18),
           const SectionLabel('Ended'),
           const SizedBox(height: 8),
-          KasiCard(
+          KaasiCard(
             radius: 24,
             padding: EdgeInsets.zero,
             child: ClipRRect(

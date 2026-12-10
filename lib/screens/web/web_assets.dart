@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
-import '../../theme/kasi_theme.dart';
+import '../../data/kaasi_store.dart';
+import '../../theme/kaasi_theme.dart';
 import '../assets_screen.dart';
 import 'web_kit.dart';
 
@@ -11,7 +11,7 @@ class WebAssets extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
     final n = store.assets.length;

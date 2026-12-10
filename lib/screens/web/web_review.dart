@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../capture_screens.dart';
@@ -23,7 +23,7 @@ class _WebReviewState extends State<WebReview> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final list = [...store.detections]..sort((a, b) => b.at.compareTo(a.at));
     final cur = list.where((d) => d.id == _id).firstOrNull ?? list.firstOrNull;
@@ -63,7 +63,7 @@ class _WebReviewState extends State<WebReview> {
   }
 }
 
-String _when(DateTime t, KasiStore store) => isToday(t) ? store.time(t) : '${dayLabel(t)} · ${store.time(t)}';
+String _when(DateTime t, KaasiStore store) => isToday(t) ? store.time(t) : '${dayLabel(t)} · ${store.time(t)}';
 
 class _Item extends StatelessWidget {
   const _Item({required this.d, required this.selected, required this.onTap});
@@ -73,7 +73,7 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final cat = store.category(d.suggestedCategoryId);
     final acct = store.accounts.where((a) => a.id == d.accountId).firstOrNull?.name;
@@ -138,7 +138,7 @@ class _DetailState extends State<_Detail> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final d = widget.d;
     final amount = parseAmount(_amount.text);

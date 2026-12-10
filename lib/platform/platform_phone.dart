@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app.dart';
-import '../data/kasi_db.dart';
-import '../data/kasi_store.dart';
+import '../data/kaasi_db.dart';
+import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../screens/app_lock.dart';
 import '../screens/quick_add.dart';
@@ -22,7 +22,7 @@ export '../services/ocr_models.dart' show OcrModels, OcrState;
 const isBrowser = false;
 
 Future<Widget> startApp() async {
-  final store = KasiStore(db: await KasiDb.open());
+  final store = KaasiStore(db: await KaasiDb.open());
   await store.loadSettings();
   await store.loadData();
   store.setPalette(await PhoneSystem.palette());
@@ -42,11 +42,11 @@ Future<Widget> startApp() async {
     waiting = store.detections.length;
     store.flush().then((_) => PhoneSystem.reviewChanged());
   });
-  return ChangeNotifierProvider.value(value: store, child: const KasiApp());
+  return ChangeNotifierProvider.value(value: store, child: const KaasiApp());
 }
 
 Future<Widget> startQuickAdd() async {
-  final store = KasiStore(db: await KasiDb.open());
+  final store = KaasiStore(db: await KaasiDb.open());
   await store.loadSettings();
   await store.loadData();
   store.setPalette(await PhoneSystem.palette());
@@ -67,4 +67,4 @@ Widget lockGate(Widget child) => AppLockGate(child: child);
 
 /// Android's share sheet, with the picture and a line of text.
 Future<void> shareImage(Uint8List png, String text, String name) =>
-    const MethodChannel('kasi/system').invokeMethod('shareImage', {'bytes': png, 'text': text, 'name': name}).catchError((Object _) => null);
+    const MethodChannel('kaasi/system').invokeMethod('shareImage', {'bytes': png, 'text': text, 'name': name}).catchError((Object _) => null);

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../subscriptions_screen.dart';
 import 'web_kit.dart';
 
@@ -10,7 +10,7 @@ class WebSubscriptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = context.select<KasiStore, int>((s) => s.subscriptions.length);
+    final n = context.select<KaasiStore, int>((s) => s.subscriptions.length);
     return WebPage(
       title: 'Subscriptions',
       subtitle: n == 0 ? 'What renews, when, and what it costs' : '$n ${n == 1 ? 'subscription' : 'subscriptions'}',
@@ -32,7 +32,7 @@ class _AllSubs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final far = DateTime(9999);

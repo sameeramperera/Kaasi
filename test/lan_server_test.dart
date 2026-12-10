@@ -7,12 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:kasi/data/kasi_store.dart';
-import 'package:kasi/data/models.dart';
-import 'package:kasi/data/remote_storage.dart';
-import 'package:kasi/data/kasi_data.dart';
-import 'package:kasi/services/backup_control.dart';
-import 'package:kasi/services/lan_server.dart';
+import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
+import 'package:kaasi/data/remote_storage.dart';
+import 'package:kaasi/data/kaasi_data.dart';
+import 'package:kaasi/services/backup_control.dart';
+import 'package:kaasi/services/lan_server.dart';
 
 import 'helpers.dart';
 
@@ -20,14 +20,14 @@ void main() {
   sqfliteFfiInit();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  late KasiStore phone;
+  late KaasiStore phone;
   late LanServer server;
   late Uri url;
   late _FakeBackup backup;
 
   setUp(() async {
-    final path = '${await databaseFactoryFfi.getDatabasesPath()}/kasi_lan_${DateTime.now().microsecondsSinceEpoch}.db';
-    phone = KasiStore(db: await openWithStarters(path));
+    final path = '${await databaseFactoryFfi.getDatabasesPath()}/kaasi_lan_${DateTime.now().microsecondsSinceEpoch}.db';
+    phone = KaasiStore(db: await openWithStarters(path));
     await phone.loadSettings();
     await phone.loadData();
     backup = _FakeBackup();
@@ -35,17 +35,17 @@ void main() {
       store: phone,
       backup: backup,
       port: 0,
-      files: {'index.html': Uint8List.fromList(utf8.encode('<!DOCTYPE html><title>Kasi</title>')), 'main.dart.js': Uint8List.fromList(utf8.encode('// app'))},
+      files: {'index.html': Uint8List.fromList(utf8.encode('<!DOCTYPE html><title>Kaasi</title>')), 'main.dart.js': Uint8List.fromList(utf8.encode('// app'))},
     );
     url = await server.start(bindTo: InternetAddress.loopbackIPv4);
   });
 
   tearDown(() => server.stop());
 
-  Future<KasiStore> browser() async {
+  Future<KaasiStore> browser() async {
     final token = await RemoteStorage.login(url, server.pin.value);
     final remote = RemoteStorage(url, token);
-    final s = KasiStore(db: remote);
+    final s = KaasiStore(db: remote);
     await s.loadData();
     s.applySharedSettings(remote.settings);
     s.pushSettings = remote.saveSettings;
@@ -117,7 +117,7 @@ void main() {
   test('a change made on the phone shows up in the browser by itself', () async {
     final token = await RemoteStorage.login(url, server.pin.value);
     final remote = RemoteStorage(url, token);
-    final web = KasiStore(db: remote);
+    final web = KaasiStore(db: remote);
     await web.loadData();
     remote.watch(
       every: const Duration(milliseconds: 100),
@@ -178,7 +178,7 @@ void main() {
     await phone.flush();
     final b = await browser();
     final saved = b.snapshot;
-    final file = DataFile.read('Kasi backup.json', Uint8List.fromList(utf8.encode(saved.encode())));
+    final file = DataFile.read('Kaasi backup.json', Uint8List.fromList(utf8.encode(saved.encode())));
 
     await b.deleteAll();
     expect(phone.entries, isEmpty);
@@ -204,7 +204,7 @@ void main() {
 }
 
 class _FakeBackup implements BackupControl {
-  BackupStatus state = const BackupStatus(fileName: 'Kasi backup.json', folder: 'Kasi');
+  BackupStatus state = const BackupStatus(fileName: 'Kaasi backup.json', folder: 'Kaasi');
 
   @override
   Future<BackupStatus> status() async => state;

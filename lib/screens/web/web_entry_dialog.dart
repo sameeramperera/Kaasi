@@ -2,9 +2,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/kasi_store.dart';
+import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
-import '../../theme/kasi_theme.dart';
+import '../../theme/kaasi_theme.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/common.dart';
 import '../../widgets/date_sheet.dart';
@@ -27,7 +27,7 @@ class _EntryDialog extends StatefulWidget {
 }
 
 class _EntryDialogState extends State<_EntryDialog> {
-  late final KasiStore _store = context.read<KasiStore>();
+  late final KaasiStore _store = context.read<KaasiStore>();
   late EntryKind _kind = widget.kind;
   late final _amount = TextEditingController(text: widget.editing == null ? '' : groupDigits(plainAmount(widget.editing!.amount)));
   // A title that is only the category's name was never typed, so it isn't shown.
@@ -78,7 +78,7 @@ class _EntryDialogState extends State<_EntryDialog> {
   });
 
   Future<void> _pickDate() async {
-    final d = await showKasiDatePicker(context, initial: _date, last: DateTime.now().add(const Duration(days: 365)));
+    final d = await showKaasiDatePicker(context, initial: _date, last: DateTime.now().add(const Duration(days: 365)));
     if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day, _date.hour, _date.minute));
   }
 
@@ -128,7 +128,7 @@ class _EntryDialogState extends State<_EntryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final accounts = {
       for (final a in store.moneyAccounts) a.id: a.name,
@@ -291,7 +291,7 @@ class _PartyFieldState extends State<_PartyField> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final hints = widget.focus.hasFocus ? store.partySuggestions(widget.controller.text, income: widget.income) : const <String>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,7 +391,7 @@ class _DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -478,7 +478,7 @@ class _CategoryPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.watch<KasiStore>();
+    final store = context.watch<KaasiStore>();
     final c = context.c;
     final picked = store.category(value);
     final main = picked == null ? null : (picked.isSub ? store.category(picked.parentId) : picked);
