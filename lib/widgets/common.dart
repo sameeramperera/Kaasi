@@ -250,6 +250,12 @@ class Segmented<T> extends StatelessWidget {
   }
 }
 
+/// A pill outlined until picked, so it stands out on the page and on cards.
+ShapeBorder chipShape(KasiColors c, bool selected, {double? radius}) {
+  final side = selected ? BorderSide.none : BorderSide(color: c.muted.withValues(alpha: 0.28), width: 1.2);
+  return radius == null ? StadiumBorder(side: side) : RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: side);
+}
+
 class ChoiceChipPill extends StatelessWidget {
   const ChoiceChipPill({super.key, required this.label, required this.selected, required this.onTap});
   final String label;
@@ -260,8 +266,8 @@ class ChoiceChipPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Material(
-      color: selected ? c.accent : c.surface2,
-      shape: const StadiumBorder(),
+      color: selected ? c.accent : c.surface,
+      shape: chipShape(c, selected),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
