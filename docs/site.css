@@ -133,8 +133,8 @@ main, .foot { position: relative; z-index: 1; }
 
 /* Hero, over a quiet video of Kasi itself. */
 .hero { position: relative; padding: 140px 0 90px; overflow: hidden; }
-.hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.16; filter: blur(3px) saturate(1.2); transform: scale(1.08); }
-[data-theme="light"] .hero-bg { opacity: 0.1; }
+.hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.38; filter: blur(1.5px) saturate(0.9); transform: scale(1.04); }
+[data-theme="light"] .hero-bg { opacity: 0.4; mix-blend-mode: multiply; }
 .hero-shade { position: absolute; inset: 0; background: radial-gradient(80% 70% at 70% 40%, transparent, rgb(var(--shade) / 0.75) 70%), linear-gradient(rgb(var(--shade) / 0.5), rgb(var(--shade)) 96%); }
 .hero-grid { position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
 .hero h1 { font-size: clamp(56px, 8vw, 108px); font-weight: 800; letter-spacing: -0.05em; line-height: 0.96; margin-bottom: 26px; }
