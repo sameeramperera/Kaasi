@@ -23,6 +23,7 @@ import 'accounts_screen.dart' show BigAmountField;
 import 'new_category_sheet.dart' show showNewCategorySheet;
 import 'settings_screen.dart' show KaasiSwitch;
 import 'subscription_analytics.dart';
+import 'subscription_payment_sheet.dart';
 import 'subscription_insights.dart';
 
 DateTime _today() {
@@ -260,16 +261,7 @@ class PayButton extends StatelessWidget {
         shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
-          onTap: done
-              ? null
-              : () {
-                  final ids = store.paySubscription(sub, day);
-                  showToast(
-                    context,
-                    early ? '${sub.name} paid early and added to today\'s expenses.' : '${sub.name} marked paid and added to $month expenses.',
-                    onUndo: () => store.undoSubscriptionPayment(sub, day, ids),
-                  );
-                },
+          onTap: done ? null : () => markSubscriptionPaid(context, sub, day),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
             child: Row(

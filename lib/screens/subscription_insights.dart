@@ -7,6 +7,7 @@ import '../data/subscription.dart';
 import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/common.dart';
+import 'subscription_payment_sheet.dart';
 import '../widgets/layout.dart';
 import 'subscriptions_screen.dart';
 
@@ -169,10 +170,7 @@ class SubscriptionInsights extends StatelessWidget {
                         else
                           InkWell(
                             borderRadius: BorderRadius.circular(8),
-                            onTap: () {
-                              final ids = store.paySubscription(sub, d);
-                              showToast(context, '${DateFormat('MMM').format(d)} marked paid and added to expenses.', onUndo: () => store.undoSubscriptionPayment(sub, d, ids));
-                            },
+                            onTap: () => markSubscriptionPaid(context, sub, d),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                               child: Text('Mark paid', style: ts(12, 700, c.link)),
