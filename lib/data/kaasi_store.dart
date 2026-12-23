@@ -396,19 +396,41 @@ class KaasiStore extends ChangeNotifier {
   ];
 
   /// Writes [day]'s payment as an expense; a payment still ahead is dated today. Returns the ids for [undoAdd].
-  List<String> paySubscription(Subscription x, DateTime day) {
+  /// [amount], [accountId], [date] and [note] override the subscription's own details for this one payment.
+  List<String> paySubscription(Subscription x, DateTime day, {double? amount, String? accountId, DateTime? date, String note = ''}) {
     final today = DateTime(now.year, now.month, now.day);
+    final acc = accountId ?? x.accountId;
     final ids = addEntry(
       kind: EntryKind.expense,
-      amount: x.price,
-      accountId: x.accountId != null && accounts.any((a) => a.id == x.accountId) ? x.accountId! : defaultAccountId(),
+      amount: amount ?? x.price,
+      accountId: acc != null && accounts.any((a) => a.id == acc) ? acc : defaultAccountId(),
       categoryId: category(x.categoryId) == null ? null : x.categoryId,
       title: x.name,
-      date: day.isAfter(today) ? now : DateTime(day.year, day.month, day.day, now.hour, now.minute),
+      note: note,
+      date: date ?? (day.isAfter(today) ? now : DateTime(day.year, day.month, day.day, now.hour, now.minute)),
     );
-    final i = subscriptions.indexWhere((y) => y.id == x.id);
-    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid, payKey(day): ids.first}));
+    _markPaid(x, day, ids.first);
     return ids;
+  }
+
+  /// Marks [day]'s payment as paid by an expense that is already saved; writes nothing new.
+  void linkSubscriptionPayment(Subscription x, DateTime day, String entryId) => _markPaid(x, day, entryId);
+
+  /// Expenses not yet tied to any subscription payment, for linking.
+  List<Entry> linkableExpenses() {
+    final used = {for (final s in subscriptions) ...s.paid.values};
+    return entries.where((e) => e.kind == EntryKind.expense && !used.contains(e.id)).toList();
+  }
+
+  void _markPaid(Subscription x, DateTime day, String entryId) {
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid, payKey(day): entryId}));
+  }
+
+  /// Undoes [linkSubscriptionPayment]; the expense stays.
+  void unlinkSubscriptionPayment(Subscription x, DateTime day) {
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(paid: {...subscriptions[i].paid}..remove(payKey(day))));
   }
 
   void undoSubscriptionPayment(Subscription x, DateTime day, List<String> ids) {

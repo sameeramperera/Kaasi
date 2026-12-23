@@ -126,6 +126,15 @@ abstract final class PhoneSystem {
     }
   }
 
+  /// Starts the quick-add engine once Kaasi has opened the database.
+  static Future<void> warmQuickAdd() async {
+    try {
+      await _channel.invokeMethod('warmQuickAdd');
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
   /// Asks Android 13+ for permission to notify. True when Kaasi may notify.
   static Future<bool> askToNotify() async {
     try {

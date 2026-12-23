@@ -67,7 +67,6 @@ class MainActivity : FlutterFragmentActivity() {
         BackupKit.schedule(this)  // Restores the schedule after an update or a data clear.
         io.execute { Reminders.scheduleAll(this) }  // Reads the database.
         live = this
-        window.decorView.post { QuickAddActivity.warm(this) }  // After Kaasi's first frame.
         // Wallpaper colours, reminders and launches.
         system = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kaasi/system").apply {
             setMethodCallHandler { call, result ->
@@ -77,6 +76,11 @@ class MainActivity : FlutterFragmentActivity() {
                         launch = null
                     }
                     "palette" -> result.success(Palette.read(this@MainActivity))
+                    // Asked by Dart after its first frame, so the two engines never create the database together.
+                    "warmQuickAdd" -> {
+                        QuickAddActivity.warm(this@MainActivity)
+                        result.success(null)
+                    }
                     "setReminders" -> io.execute {
                         Reminders.set(this@MainActivity, call.arguments as String)
                         runOnUiThread { result.success(null) }
