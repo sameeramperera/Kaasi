@@ -125,6 +125,7 @@ abstract final class Rows {
     'category_id': d.suggestedCategoryId,
     'reason': d.reason,
     'to_account_id': d.toAccountId,
+    'category_ids': d.suggestedCategoryIds.length > 1 ? jsonEncode(d.suggestedCategoryIds) : null,
   };
 
   static Detection toDetection(Map<String, Object?> r) => Detection(
@@ -139,6 +140,7 @@ abstract final class Rows {
     suggestedCategoryId: r['category_id'] as String?,
     reason: r['reason'] as String?,
     toAccountId: r['to_account_id'] as String?,
+    suggestedCategoryIds: _ids(r['category_ids']),
   );
 
   static List<String> _ids(Object? raw) {

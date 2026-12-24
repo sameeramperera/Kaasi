@@ -296,6 +296,7 @@ class Detection {
     this.suggestedCategoryId,
     this.reason,
     this.toAccountId,
+    this.suggestedCategoryIds = const [],
   });
 
   final String id;
@@ -309,6 +310,9 @@ class Detection {
 
   final String text;
   final String? suggestedCategoryId;
+
+  /// From a rule with several categories: all of them, for Review to pick one or split between.
+  final List<String> suggestedCategoryIds;
 
   final String? reason;
 

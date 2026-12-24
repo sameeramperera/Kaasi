@@ -693,6 +693,17 @@ class KaasiStore extends ChangeNotifier {
     } else {
       rules[i] = r;
     }
+    if (r.ignore) {
+      // Waiting messages it matches are dropped, as if ignored one by one.
+      final gone = detections.where((d) => r.ignores(app: d.source, title: '', text: d.text)).toList();
+      if (gone.isNotEmpty) {
+        detections.removeWhere(gone.contains);
+        _queue(() async => db?.save(deleteDetections: [for (final d in gone) d.id]));
+      }
+      notifyListeners();
+      _save();
+      return gone.length;
+    }
     final n = _redoWaiting((d) => r.matches(d.merchant, d.text));
     notifyListeners();
     _save();
@@ -1927,6 +1938,7 @@ class KaasiStore extends ChangeNotifier {
 
   /// What Review would get from a captured message: a template's reading first, then the usual one. Null when ignored.
   Detection? readCaptured(String id, String app, String title, String text, DateTime at) {
+    if (_ignoredByRule(app, title, text)) return null;
     final d = _fromTemplate(id, app, title, text, at) ?? _usualReading(id, app, title, text, at);
     return d == null ? null : _applyRules(d, fromTemplate: d.reason?.startsWith('From your template') ?? false);
   }
@@ -1950,14 +1962,25 @@ class KaasiStore extends ChangeNotifier {
     );
   }
 
+  bool _ignoredByRule(String app, String title, String text) => rules.any((r) => r.ignores(app: app, title: title, text: text));
+
+  /// Apps seen in Review, for picking a sender to ignore.
+  List<String> capturedApps() => {for (final d in detections) d.source}.where((s) => s.isNotEmpty).toList()..sort();
+
   /// The first matching rule renames the shop and, unless a template chose one, sets the category.
   Detection _applyRules(Detection d, {required bool fromTemplate}) {
     if (d.toAccountId != null) return d;
-    final r = rules.where((r) => r.matches(d.merchant, d.text)).firstOrNull;
+    final r = rules.where((r) => !r.ignore && r.matches(d.merchant, d.text)).firstOrNull;
     if (r == null) return d;
-    final cat = category(r.categoryId);
-    final useCat = cat != null && !cat.archived && cat.isIncome == d.isIncome && !(fromTemplate && d.suggestedCategoryId != null);
     final name = (r.rename ?? '').trim();
+    // Several categories: Review offers the ones that fit this direction.
+    final offered = [
+      for (final id in r.categoryIds)
+        if (category(id) != null && !category(id)!.archived && category(id)!.isIncome == d.isIncome) id,
+    ];
+    final many = offered.length > 1 && !(fromTemplate && d.suggestedCategoryId != null) ? offered : const <String>[];
+    final cat = category(offered.isNotEmpty ? offered.first : r.categoryId);
+    final useCat = cat != null && !cat.archived && cat.isIncome == d.isIncome && !(fromTemplate && d.suggestedCategoryId != null);
     return Detection(
       id: d.id,
       merchant: name.isEmpty ? d.merchant : name,
@@ -1968,6 +1991,7 @@ class KaasiStore extends ChangeNotifier {
       at: d.at,
       text: d.text,
       suggestedCategoryId: useCat ? cat.id : d.suggestedCategoryId,
+      suggestedCategoryIds: many,
       reason: useCat ? 'From your rule for "${r.contains}"' : d.reason,
     );
   }
