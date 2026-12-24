@@ -30,23 +30,38 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
     final category = widget.category, start = widget.start, end = widget.end, rangeLabel = widget.rangeLabel;
     final sw = c.swatch(category.hue);
     final kind = category.isIncome ? EntryKind.income : EntryKind.expense;
-    final all = store.entries.where((e) => e.kind == kind && store.mainCategory(e.categoryId)?.id == category.id && !e.date.isBefore(start) && e.date.isBefore(end)).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    // A split payment counts here for the parts in this category, not its whole amount.
+    bool inMain(String id) => store.mainCategory(id)?.id == category.id;
+    double partOf(Entry e) => e.shares.where((p) => inMain(p.categoryId)).fold(0.0, (t, p) => t + p.amount);
+    final all =
+        store.entries.where((e) => e.kind == kind && e.shares.any((p) => inMain(p.categoryId)) && !e.date.isBefore(start) && e.date.isBefore(end)).toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
     final parts = <String, double>{};
     for (final e in all) {
-      parts[e.categoryId!] = (parts[e.categoryId!] ?? 0) + e.amount;
+      for (final p in e.shares.where((p) => inMain(p.categoryId))) {
+        parts[p.categoryId] = (parts[p.categoryId] ?? 0) + p.amount;
+      }
     }
-    final list = _only == null ? all : all.where((e) => e.categoryId == _only).toList();
-    final total = list.fold<double>(0, (s, e) => s + e.amount);
+    // A split payment gets a row for each part in this category, so Meat and Buns show separately under Food.
+    final list = <(Entry, String?, double)>[
+      for (final e in all)
+        if (e.isSplit)
+          for (final p in e.splits)
+            if (_only == null ? inMain(p.categoryId) : p.categoryId == _only)
+              (e, p.categoryId, p.amount)
+            else if (_only == null || e.categoryId == _only)
+              (e, null, e.amount),
+    ];
+    final total = list.fold<double>(0, (s, r) => s + r.$3);
 
     final lastMonth = DateTime(end.subtract(const Duration(days: 1)).year, end.subtract(const Duration(days: 1)).month);
-    bool counts(Entry e) => e.kind == kind && (_only == null ? store.mainCategory(e.categoryId)?.id == category.id : e.categoryId == _only);
+    double counted(Entry e) => e.kind != kind ? 0 : (_only == null ? partOf(e) : e.amountIn(_only!));
     final trend = [
       for (var i = 5; i >= 0; i--)
         () {
           final m = DateTime(lastMonth.year, lastMonth.month - i);
           final next = DateTime(m.year, m.month + 1);
-          final sum = store.entries.where((e) => counts(e) && !e.date.isBefore(m) && e.date.isBefore(next)).fold<double>(0, (t, e) => t + e.amount);
+          final sum = store.entries.where((e) => !e.date.isBefore(m) && e.date.isBefore(next)).fold<double>(0, (t, e) => t + counted(e));
           return (m, sum);
         }(),
     ];
@@ -54,8 +69,8 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
     List<double> runningTotal(DateTime m, {int? upToDay}) {
       final n = upToDay ?? DateUtils.getDaysInMonth(m.year, m.month);
       final perDay = List<double>.filled(n, 0);
-      for (final e in store.entries.where(counts)) {
-        if (e.date.year == m.year && e.date.month == m.month && e.date.day <= n) perDay[e.date.day - 1] += e.amount;
+      for (final e in store.entries.where((e) => counted(e) > 0)) {
+        if (e.date.year == m.year && e.date.month == m.month && e.date.day <= n) perDay[e.date.day - 1] += counted(e);
       }
       for (var i = 1; i < n; i++) {
         perDay[i] += perDay[i - 1];
@@ -68,9 +83,9 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
     final curRun = runningTotal(lastMonth, upToDay: isCurrent ? rightNow.day : null);
     final prevRun = runningTotal(DateTime(lastMonth.year, lastMonth.month - 1));
 
-    final days = <DateTime, List<Entry>>{};
-    for (final e in list) {
-      days.putIfAbsent(DateTime(e.date.year, e.date.month, e.date.day), () => []).add(e);
+    final days = <DateTime, List<(Entry, String?, double)>>{};
+    for (final r in list) {
+      days.putIfAbsent(DateTime(r.$1.date.year, r.$1.date.month, r.$1.date.day), () => []).add(r);
     }
     String day(DateTime d) => dayLabel(d, pattern: 'EEEE, d MMMM', otherYear: 'EEEE, d MMMM yyyy');
 
@@ -123,7 +138,11 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  ChoiceChipPill(label: 'All · ${store.money(all.fold<double>(0, (s, e) => s + e.amount))}', selected: _only == null, onTap: () => setState(() => _only = null)),
+                  ChoiceChipPill(
+                    label: 'All · ${store.money(all.fold<double>(0, (s, e) => s + partOf(e)))}',
+                    selected: _only == null,
+                    onTap: () => setState(() => _only = null),
+                  ),
                   for (final p in (parts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
                     ChoiceChipPill(
                       label: '${p.key == category.id ? 'Just ${category.name}' : store.category(p.key)!.name} · ${store.money(p.value)}',
@@ -145,14 +164,16 @@ class _CategoryEntriesScreenState extends State<CategoryEntriesScreen> {
                 child: Row(
                   children: [
                     Expanded(child: Text(day(d.key), style: ts(13, 700, c.muted))),
-                    if (!store.hideAmounts) Text(store.money(d.value.fold<double>(0, (s, e) => s + e.amount)), style: ts(13, 700, c.muted)),
+                    if (!store.hideAmounts) Text(store.money(d.value.fold<double>(0, (s, r) => s + r.$3)), style: ts(13, 700, c.muted)),
                   ],
                 ),
               ),
               KaasiCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 radius: 24,
-                child: Column(children: [for (final e in d.value) EntryRow(entry: e)]),
+                child: Column(
+                  children: [for (final r in d.value) EntryRow(entry: r.$1, part: r.$2 == null ? null : r.$3, partCategoryId: r.$2)],
+                ),
               ),
             ],
           ],
@@ -258,7 +279,10 @@ class _TrendCardState extends State<_TrendCard> {
         children: [
           Row(
             children: [
-              if (!widget.hide && thenV != 0 && diff.abs() >= 0.5) ...[AppIcon(ms(diff > 0 ? 'north_east' : 'south_west'), size: 16, color: tone), const SizedBox(width: 6)],
+              if (!widget.hide && thenV != 0 && diff.abs() >= 0.5) ...[
+                AppIcon(ms(diff > 0 ? 'north_east' : 'south_west'), size: 16, color: tone),
+                const SizedBox(width: 6),
+              ],
               Expanded(child: Text(headline, style: ts(14, 700, tone))),
             ],
           ),
@@ -303,7 +327,14 @@ class _TrendCardState extends State<_TrendCard> {
                             grid: c.border,
                             surface: c.surface,
                           )
-                        : _CompareLinePainter(current: curRun, previous: prevRun, selected: _pickedDay ?? day, color: widget.color, grid: c.border, surface: c.surface),
+                        : _CompareLinePainter(
+                            current: curRun,
+                            previous: prevRun,
+                            selected: _pickedDay ?? day,
+                            color: widget.color,
+                            grid: c.border,
+                            surface: c.surface,
+                          ),
                   ),
                 );
               },
@@ -318,7 +349,11 @@ class _TrendCardState extends State<_TrendCard> {
                     child: Text(
                       short(widget.months[i].$1),
                       textAlign: TextAlign.center,
-                      style: ts(11, i == (_pickedMonth ?? widget.months.length - 1) ? 800 : 600, i == (_pickedMonth ?? widget.months.length - 1) ? c.text : c.muted),
+                      style: ts(
+                        11,
+                        i == (_pickedMonth ?? widget.months.length - 1) ? 800 : 600,
+                        i == (_pickedMonth ?? widget.months.length - 1) ? c.text : c.muted,
+                      ),
                     ),
                   ),
               ],

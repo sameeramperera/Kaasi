@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kaasi/data/capture_rules.dart';
 import 'package:kaasi/data/kaasi_store.dart';
+import 'package:kaasi/data/models.dart';
 import 'package:kaasi/data/message_template.dart';
 import 'package:kaasi/screens/templates_screen.dart';
 import 'package:kaasi/theme/kaasi_theme.dart';
@@ -14,6 +15,59 @@ const card = 'USD 1,750.00 debited from AC **1234 via POS at Corner Cafe 6120095
 Map<String, Object?> notice(String id, String text) => {'id': id, 'app': 'Bank', 'title': '', 'text': text, 'time': DateTime(2026, 12, 8).millisecondsSinceEpoch};
 
 void main() {
+  test('an ignore rule for a whole message matches it whatever the dates and amounts, and only it', () {
+    const sample = 'Dear customer, your bill of LKR 2,450.00 for 0771234567 is due on 12 Dec 2026. Ref 8841AB. Pay at example.com';
+    final r = CaptureRule(id: 'r', contains: sample, ignore: true, by: IgnoreBy.message);
+    bool hit(String t, {String title = ''}) => r.ignores(app: 'SMS', title: title, text: t);
+    expect(hit('Dear customer, your bill of LKR 910.50 for 0779999999 is due on 3 January 2027. Ref 55X1. Pay at example.com'), isTrue);
+    expect(hit('Dear customer, your bill of LKR 910.50 for 0779999999 is overdue. Pay at example.com'), isFalse);
+    expect(hit('USD 1,750.00 debited from AC **1234 via POS at Corner Cafe 61200958'), isFalse);
+    expect(CaptureRule.fromJson(r.toJson())!.by, IgnoreBy.message);
+  });
+
+  test('an ignore rule for a sender matches the app or the heading, not the words', () {
+    final r = CaptureRule(id: 'r', contains: 'Dialog', ignore: true, by: IgnoreBy.sender);
+    expect(r.ignores(app: 'Messages', title: 'dialog', text: 'USD 5 debited'), isTrue);
+    expect(r.ignores(app: 'Dialog', title: '', text: 'USD 5 debited'), isTrue);
+    expect(r.ignores(app: 'Messages', title: 'Bank', text: 'Paid to Dialog USD 5'), isFalse);
+  });
+
+  test('an ignore rule keeps matching messages out of Review, and clears the ones waiting', () {
+    SharedPreferences.setMockInitialValues({});
+    final s = KaasiStore();
+    s.importNotices([notice('n1', card), notice('n2', card.replaceAll('Corner Cafe', 'PROMO OFFER'))]);
+    bool has(String id) => s.detections.any((d) => d.id == id);
+    expect((has('n1'), has('n2')), (true, true));
+    final rule = CaptureRule(id: s.newRuleId(), contains: 'promo', ignore: true);
+    expect(CaptureRule.fromJson(rule.toJson())!.ignore, isTrue);
+    expect(s.saveRule(rule), 1);
+    expect((has('n1'), has('n2')), (true, false));
+    // New messages that match never get in; other ones still do.
+    s.importNotices([notice('n3', card.replaceAll('Corner Cafe', 'Promo Offer 2')), notice('n4', card.replaceAll('1,750', '99'))]);
+    expect((has('n1'), has('n3'), has('n4')), (true, false, true));
+  });
+
+  test('a rule with several categories offers them in Review, and accepting can split or pick one', () {
+    SharedPreferences.setMockInitialValues({});
+    final s = KaasiStore();
+    final rule = CaptureRule(id: s.newRuleId(), contains: 'corner', categoryId: 'groceries', categoryIds: const ['groceries', 'shopping']);
+    expect(CaptureRule.fromJson(rule.toJson())!.categoryIds, ['groceries', 'shopping']);
+    s.importNotices([notice('n1', card)]);
+    s.saveRule(rule);
+    final d = s.detections.firstWhere((d) => d.id == 'n1');
+    expect(d.suggestedCategoryIds, ['groceries', 'shopping']);
+    expect(d.suggestedCategoryId, 'groceries');
+    final ids = s.acceptDetection(d, splits: const [CategoryShare('groceries', 1225), CategoryShare('shopping', 525)]);
+    final e = s.entries.firstWhere((e) => e.id == ids.first);
+    expect((e.amountIn('groceries'), e.amountIn('shopping')), (1225.0, 525.0));
+    // Picking one category by hand gives a plain entry.
+    s.importNotices([notice('n2', card.replaceAll('1,750', '100'))]);
+    final d2 = s.detections.firstWhere((d) => d.id == 'n2');
+    final oneId = s.acceptDetection(d2, categoryId: 'shopping').first;
+    final one = s.entries.firstWhere((e) => e.id == oneId);
+    expect((one.isSplit, one.categoryId), (false, 'shopping'));
+  });
+
   test('masked numbers are found, and a link matches its number but not an amount', () {
     expect(maskedNumbers('Card xx4821 used. A/C ...7788, ending in 1234, **6543'), ['4821', '7788', '1234', '6543']);
     const l = AccountLink(id: 'l', digits: '1234', accountId: 'card');

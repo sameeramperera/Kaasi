@@ -32,10 +32,13 @@ class CategoryHeader extends StatelessWidget {
 
 /// Main categories as icon tiles, 8 to a page.
 class CategoryPages extends StatefulWidget {
-  const CategoryPages({super.key, required this.categories, required this.selected, required this.onPick});
+  const CategoryPages({super.key, required this.categories, required this.selected, required this.onPick, this.marked});
   final List<Category> categories;
   final String? selected;
   final ValueChanged<String> onPick;
+
+  /// Several lit at once, instead of just [selected].
+  final Set<String>? marked;
 
   @override
   State<CategoryPages> createState() => _CategoryPagesState();
@@ -91,7 +94,10 @@ class _CategoryPagesState extends State<CategoryPages> {
                     childAspectRatio: tileW / tileH,
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     physics: const NeverScrollableScrollPhysics(),
-                    children: [for (final cat in slice) CategoryTile(category: cat, selected: cat.id == widget.selected, onTap: () => widget.onPick(cat.id))],
+                    children: [
+                      for (final cat in slice)
+                        CategoryTile(category: cat, selected: widget.marked?.contains(cat.id) ?? cat.id == widget.selected, onTap: () => widget.onPick(cat.id)),
+                    ],
                   );
                 },
               ),
@@ -163,11 +169,15 @@ class CategoryTile extends StatelessWidget {
 
 /// "Just <main>", its sub-categories and a button to add one.
 class SubcategoryRow extends StatelessWidget {
-  const SubcategoryRow({super.key, required this.main, required this.selected, required this.onPick, required this.onAdd});
+  const SubcategoryRow({super.key, required this.main, required this.selected, required this.onPick, required this.onAdd, this.marked, this.showMain = true});
   final Category main;
   final String? selected;
   final ValueChanged<String> onPick;
   final VoidCallback onAdd;
+  final Set<String>? marked;
+
+  /// False hides the "Just <main>" pill when there are sub-categories.
+  final bool showMain;
 
   @override
   Widget build(BuildContext context) {
@@ -179,8 +189,13 @@ class SubcategoryRow extends StatelessWidget {
         spacing: 6,
         runSpacing: 6,
         children: [
-          ChoiceChipPill(label: subs.isEmpty ? main.name : 'Just ${main.name}', selected: selected == main.id, onTap: () => onPick(main.id)),
-          for (final s in subs) ChoiceChipPill(label: s.name, selected: selected == s.id, onTap: () => onPick(s.id)),
+          if (showMain || subs.isEmpty)
+            ChoiceChipPill(
+              label: subs.isEmpty ? main.name : 'Just ${main.name}',
+              selected: marked?.contains(main.id) ?? selected == main.id,
+              onTap: () => onPick(main.id),
+            ),
+          for (final s in subs) ChoiceChipPill(label: s.name, selected: marked?.contains(s.id) ?? selected == s.id, onTap: () => onPick(s.id)),
           Material(
             color: Colors.transparent,
             shape: StadiumBorder(side: BorderSide(color: c.link.withValues(alpha: 0.5), width: 1.2)),

@@ -68,7 +68,7 @@ List<MoneyEvent> billsDue(KaasiStore s, DateTime today, DateTime to) {
   final out = <MoneyEvent>[];
   for (final x in s.subscriptions) {
     for (final d in x.paymentsBetween(from, last)) {
-      if (!s.subscriptionPaid(x, d)) out.add(MoneyEvent(d, x.name, -x.price));
+      if (!s.subscriptionPaid(x, d) && !s.subscriptionSkipped(x, d)) out.add(MoneyEvent(d, x.name, -x.price));
     }
   }
   for (final a in s.accounts) {
@@ -155,7 +155,7 @@ Spendable spendable(KaasiStore s, DateTime today) {
   var saved = 0.0;
   for (final e in s.entries) {
     if (e.date.isBefore(monthStart) || e.date.isAfter(today)) continue;
-    final from = saving.contains(e.accountId), to = saving.contains(e.toAccountId);
+    final from = saving.contains(e.accountId), to = saving.contains(e.toAccountId) || e.toGoalId != null;
     saved += switch (e.kind) {
       EntryKind.income when from => e.amount,
       EntryKind.expense when from => -e.amount,

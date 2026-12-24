@@ -3,6 +3,7 @@ import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../data/capture_rules.dart';
+import '../data/category_split.dart';
 import '../data/kaasi_store.dart';
 import '../data/models.dart';
 import '../data/notice_parser.dart';
@@ -30,7 +31,10 @@ class ReviewScreen extends StatelessWidget {
           const ScreenHeader(title: 'Review'),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Text(n == 0 ? 'Nothing to check right now.' : '$n ${n == 1 ? 'payment' : 'payments'} found. Check them, then add.', style: ts(14, 500, c.muted)),
+            child: Text(
+              n == 0 ? 'Nothing to check right now.' : '$n ${n == 1 ? 'payment' : 'payments'} found. Check them, then add.',
+              style: ts(14, 500, c.muted),
+            ),
           ),
           const SizedBox(height: 16),
           if (n == 0)
@@ -74,6 +78,11 @@ class _DetectionCard extends StatefulWidget {
 class _DetectionCardState extends State<_DetectionCard> {
   String? _pick;
   bool _none = false;
+
+  /// Splitting the payment between the categories a rule offers.
+  bool _splitting = false;
+  final Map<String, double?> _typed = {};
+  final Map<String, TextEditingController> _splitCtl = {};
   bool? _income;
   // Money between own accounts. On when the message says so.
   late bool _transfer =
@@ -91,6 +100,9 @@ class _DetectionCardState extends State<_DetectionCard> {
   @override
   void dispose() {
     _fee.dispose();
+    for (final x in _splitCtl.values) {
+      x.dispose();
+    }
     super.dispose();
   }
 
@@ -110,6 +122,7 @@ class _DetectionCardState extends State<_DetectionCard> {
       setState(() {
         _name = out.$1;
         _amount = out.$2;
+        if (_splitting) _syncSplit(widget.d.suggestedCategoryIds, context.read<KaasiStore>().currency.decimals);
       });
     }
   }
@@ -218,7 +231,9 @@ class _DetectionCardState extends State<_DetectionCard> {
     final f = _feeValue, a = _value;
     final summary = f <= 0
         ? null
-        : (_transfer || !income ? 'You pay ${store.money(a + f)} in total.' : (f >= a ? 'The charge is more than the amount.' : 'You keep ${store.money(a - f)}.'));
+        : (_transfer || !income
+              ? 'You pay ${store.money(a + f)} in total.'
+              : (f >= a ? 'The charge is more than the amount.' : 'You keep ${store.money(a - f)}.'));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -272,8 +287,27 @@ class _DetectionCardState extends State<_DetectionCard> {
     );
   }
 
+  TextEditingController _ctlFor(String id) => _splitCtl.putIfAbsent(id, TextEditingController.new);
+
+  List<double> _splitAmounts(List<String> ids, int decimals) => fillShares(_value, [for (final id in ids) _typed[id]], decimals: decimals);
+
+  /// Amounts you haven't typed follow the total and each other; the one being typed in is left alone.
+  void _syncSplit(List<String> ids, int decimals, {String? editing}) {
+    final a = _splitAmounts(ids, decimals);
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] != editing) _ctlFor(ids[i]).text = plainAmount(a[i], decimals: decimals);
+    }
+  }
+
+  String _splitStatus(KaasiStore store, List<CategoryShare> shares, bool valid) {
+    if (valid) return '${store.money(_value)} of ${store.money(_value)} assigned';
+    final left = _value - shares.fold<double>(0, (t, p) => t + p.amount);
+    return left > 0 ? '${store.money(left)} left to assign' : 'Over by ${store.money(-left)}';
+  }
+
   void _flip(bool income, bool toIncome) => setState(() {
     _transfer = false;
+    _splitting = false;
     _income = toIncome;
     if (toIncome != income) {
       _pick = null;
@@ -282,6 +316,7 @@ class _DetectionCardState extends State<_DetectionCard> {
   });
 
   void _tapCategory(Category? chosenMain, Category cat) => setState(() {
+    _splitting = false;
     if (chosenMain?.id == cat.id) {
       _none = true;
       _pick = null;
@@ -299,6 +334,13 @@ class _DetectionCardState extends State<_DetectionCard> {
     final income = _income ?? d.isIncome;
     // A guess for the other direction doesn't apply after a flip.
     final suggested = income == d.isIncome ? store.category(d.suggestedCategoryId) : null;
+    // A rule with several categories: pick one of them, or split between them.
+    final offered = d.suggestedCategoryIds.length > 1 && income == d.isIncome && !_transfer ? d.suggestedCategoryIds : const <String>[];
+    final splitting = offered.isNotEmpty && _splitting;
+    final shares = splitting
+        ? tidyShares([for (var i = 0; i < offered.length; i++) CategoryShare(offered[i], _splitAmounts(offered, store.currency.decimals)[i])])
+        : const <CategoryShare>[];
+    final splitValid = shares.length > 1 && (shares.fold<double>(0, (t, p) => t + p.amount) - _value).abs() < 0.005;
     final chosen = _none ? null : (_pick ?? suggested?.id);
     final chosenMain = store.mainCategory(chosen);
     final subs = chosenMain == null ? const <Category>[] : store.subcategoriesOf(chosenMain.id);
@@ -330,13 +372,22 @@ class _DetectionCardState extends State<_DetectionCard> {
                   final ids = store.acceptTransfer(d, fromId: fromId, toId: toId, fee: _feeValue, amount: _value);
                   showToast(context, 'Transfer added.', onUndo: () => store.undoAccept(d, ids));
                 })
-        : chosen == null
+        : (chosen == null && !splitting) || (splitting && !splitValid)
         ? null
         : () async {
             final changes = store.balanceChanges(kind: income ? EntryKind.income : EntryKind.expense, amount: _value, accountId: accountId, fee: _feeValue);
             if (!await confirmOverdraw(context, store, changes) || !context.mounted) return;
             final name = _merchant;
-            final ids = store.acceptDetection(d, categoryId: chosen, accountId: accountId, isIncome: income, fee: _feeValue, title: _merchant, amount: _value);
+            final ids = store.acceptDetection(
+              d,
+              categoryId: chosen,
+              accountId: accountId,
+              isIncome: income,
+              fee: _feeValue,
+              title: _merchant,
+              amount: _value,
+              splits: splitting ? shares : const [],
+            );
             showToast(context, '$name added.', onUndo: () => store.undoAccept(d, ids));
           };
 
@@ -430,6 +481,30 @@ class _DetectionCardState extends State<_DetectionCard> {
                 _chargeRow(c, store, income),
                 if (!_transfer) ...[
                   const SizedBox(height: 16),
+                  if (offered.isNotEmpty) ...[
+                    _OfferedCategories(
+                      ids: offered,
+                      chosen: _splitting ? null : chosen,
+                      splitting: _splitting,
+                      controllers: [for (final id in offered) _ctlFor(id)],
+                      typedFlags: [for (final id in offered) _typed[id] != null],
+                      status: _splitStatus(store, shares, splitValid),
+                      onPick: (id) => setState(() {
+                        _splitting = false;
+                        _none = false;
+                        _pick = id;
+                      }),
+                      onSplit: () => setState(() {
+                        _splitting = true;
+                        _syncSplit(offered, store.currency.decimals);
+                      }),
+                      onTyped: (i, t) => setState(() {
+                        _typed[offered[i]] = t.trim().isEmpty ? null : parseAmount(t);
+                        _syncSplit(offered, store.currency.decimals, editing: offered[i]);
+                      }),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   _CategoryHint(reason: suggested != null && _pick == null && !_none ? (d.reason ?? 'Suggested') : null, nothingChosen: chosen == null),
                   const SizedBox(height: 10),
                 ],
@@ -447,7 +522,15 @@ class _DetectionCardState extends State<_DetectionCard> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.icon, required this.iconColor, required this.background, required this.title, required this.subtitle, required this.onEdit, required this.onMore});
+  const _Header({
+    required this.icon,
+    required this.iconColor,
+    required this.background,
+    required this.title,
+    required this.subtitle,
+    required this.onEdit,
+    required this.onMore,
+  });
   final String icon;
   final Color iconColor;
   final Color background;
@@ -799,7 +882,13 @@ class _CategoryBubble extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(category.name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(11, selected ? 800 : 600, selected ? c.text : c.muted)),
+              Text(
+                category.name,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(11, selected ? 800 : 600, selected ? c.text : c.muted),
+              ),
             ],
           ),
         ),
@@ -885,3 +974,76 @@ class _BubblePagesState extends State<_BubblePages> {
 }
 
 Color _red(KaasiColors c) => c.isDark ? const Color(0xFFFF7A7A) : const Color(0xFFC62828);
+
+/// The categories a rule offers: pick one, or split the payment between them.
+class _OfferedCategories extends StatelessWidget {
+  const _OfferedCategories({
+    required this.ids,
+    required this.chosen,
+    required this.splitting,
+    required this.controllers,
+    required this.typedFlags,
+    required this.status,
+    required this.onPick,
+    required this.onSplit,
+    required this.onTyped,
+  });
+  final List<String> ids;
+  final String? chosen;
+  final bool splitting;
+  final List<TextEditingController> controllers;
+  final List<bool> typedFlags;
+  final String status;
+  final void Function(String) onPick;
+  final VoidCallback onSplit;
+  final void Function(int, String) onTyped;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = context.watch<KaasiStore>();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(color: c.accentTint, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Your rule offers', style: ts(12, 700, c.muted)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final id in ids) ChoiceChipPill(label: store.category(id)?.name ?? '', selected: chosen == id, onTap: () => onPick(id)),
+              ChoiceChipPill(label: 'Split', selected: splitting, onTap: onSplit),
+            ],
+          ),
+          if (splitting) ...[
+            const SizedBox(height: 10),
+            for (var i = 0; i < ids.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(store.category(ids[i])?.name ?? '', style: ts(14, 600, c.text))),
+                    SizedBox(
+                      width: 112,
+                      child: TextField(
+                        controller: controllers[i],
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        textAlign: TextAlign.end,
+                        style: ts(14, 700, typedFlags[i] ? c.text : c.muted),
+                        decoration: InputDecoration(isDense: true, prefixText: store.currency.symbol, border: const OutlineInputBorder()),
+                        onChanged: (t) => onTyped(i, t),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Text(status, style: ts(12, 700, c.link)),
+          ],
+        ],
+      ),
+    );
+  }
+}

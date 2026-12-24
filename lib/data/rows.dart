@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import 'models.dart';
@@ -55,10 +57,12 @@ abstract final class Rows {
     'date': _ms(e.date),
     'account_id': e.accountId,
     'to_account_id': e.toAccountId,
+    'to_goal_id': e.toGoalId,
     'category_id': e.categoryId,
     'title': e.title,
     'note': e.note,
     'auto': e.auto ? 1 : 0,
+    'splits': e.isSplit ? jsonEncode([for (final p in e.splits) p.toJson()]) : null,
   };
 
   static Entry toEntry(Map<String, Object?> r) => Entry(
@@ -68,11 +72,24 @@ abstract final class Rows {
     date: _date(r['date'])!,
     accountId: r['account_id'] as String,
     toAccountId: r['to_account_id'] as String?,
+    toGoalId: r['to_goal_id'] as String?,
     categoryId: r['category_id'] as String?,
     title: r['title'] as String,
     note: r['note'] as String,
     auto: r['auto'] == 1,
+    splits: _splits(r['splits']),
   );
+
+  static List<CategoryShare> _splits(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      final j = jsonDecode(raw);
+      if (j is! List) return const [];
+      return tidyShares(j.map(CategoryShare.fromJson).whereType<CategoryShare>());
+    } catch (_) {
+      return const [];
+    }
+  }
 
   static Map<String, Object?> category(Category c) => {
     'id': c.id,
@@ -108,6 +125,7 @@ abstract final class Rows {
     'category_id': d.suggestedCategoryId,
     'reason': d.reason,
     'to_account_id': d.toAccountId,
+    'category_ids': d.suggestedCategoryIds.length > 1 ? jsonEncode(d.suggestedCategoryIds) : null,
   };
 
   static Detection toDetection(Map<String, Object?> r) => Detection(
@@ -122,5 +140,21 @@ abstract final class Rows {
     suggestedCategoryId: r['category_id'] as String?,
     reason: r['reason'] as String?,
     toAccountId: r['to_account_id'] as String?,
+    suggestedCategoryIds: _ids(r['category_ids']),
   );
+
+  static List<String> _ids(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      final j = jsonDecode(raw);
+      return j is List
+          ? [
+              for (final x in j)
+                if (x is String) x,
+            ]
+          : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
 }

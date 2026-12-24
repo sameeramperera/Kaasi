@@ -6,7 +6,7 @@ import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kaasi_theme.dart';
 import '../../widgets/common.dart';
-import '../accounts_screen.dart' show NetWorthSplit, showAddAccountSheet, showLoanSheet, showRepaySheet, showUnarchiveSheet;
+import '../accounts_screen.dart' show NetWorthSplit, showAddAccountSheet, showUnarchiveSheet;
 import 'web_kit.dart';
 
 class WebAccounts extends StatefulWidget {
@@ -25,7 +25,6 @@ class _WebAccountsState extends State<WebAccounts> {
     final c = context.c;
     final nav = WebNav.of(context);
     final accounts = store.moneyAccounts;
-    final loans = store.accounts.where((a) => a.isLoan && !a.archived).toList();
     final picked = accounts.where((a) => a.id == _id).firstOrNull ?? accounts.firstOrNull;
     final now = DateTime.now();
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
@@ -57,7 +56,8 @@ class _WebAccountsState extends State<WebAccounts> {
               StatCard(
                 label: 'You have',
                 value: amt(store.youHave),
-                note: '$have ${have == 1 ? 'account' : 'accounts'}${store.assets.isEmpty ? '' : ' and ${store.assets.length} ${store.assets.length == 1 ? 'asset' : 'assets'}'}',
+                note:
+                    '$have ${have == 1 ? 'account' : 'accounts'}${store.assets.isEmpty ? '' : ' and ${store.assets.length} ${store.assets.length == 1 ? 'asset' : 'assets'}'}',
                 color: c.pos,
               ),
               StatCard(
@@ -70,7 +70,10 @@ class _WebAccountsState extends State<WebAccounts> {
           ),
           const SizedBox(height: 16),
           WebCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const WebLabel('WHAT YOU HAVE'), const SizedBox(height: 12), const NetWorthSplit()]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [const WebLabel('WHAT YOU HAVE'), const SizedBox(height: 12), const NetWorthSplit()],
+            ),
           ),
           const SizedBox(height: 16),
           WebGrid(
@@ -109,61 +112,7 @@ class _WebAccountsState extends State<WebAccounts> {
                 ],
               ),
             ),
-            side: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (picked != null) _FixBalance(key: ValueKey(picked.id), account: picked),
-                const SizedBox(height: 16),
-                WebCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('Lend & borrow', style: ts(16, 700, c.text)),
-                      const SizedBox(height: 6),
-                      Text('Track money you gave or took, and mark it paid back.', style: ts(13, 500, c.muted)),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: WebButton(label: 'I lent', expand: true, onTap: () => showLoanSheet(context)),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: WebButton(label: 'I borrowed', expand: true, onTap: () => showLoanSheet(context, lent: false)),
-                          ),
-                        ],
-                      ),
-                      for (final l in loans) ...[
-                        const SizedBox(height: 8),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => showRepaySheet(context, l),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
-                              children: [
-                                WebIcon(l.icon, l.hue),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(l.name, style: ts(14, 700, c.text)),
-                                      Text(l.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted)),
-                                    ],
-                                  ),
-                                ),
-                                Text(store.hideAmounts ? '••••' : store.money(l.balance.abs()), style: ts(14, 700, l.balance < 0 ? c.warn : c.pos)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            side: picked == null ? const SizedBox.shrink() : _FixBalance(key: ValueKey(picked.id), account: picked),
           ),
         ],
       ),

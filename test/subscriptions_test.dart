@@ -109,16 +109,17 @@ void main() {
     );
     await t.tap(find.text('Add subscription'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Custom'));
+    // Only listed services can be added; there is no custom one.
+    expect(find.text('Custom'), findsNothing);
+    await t.tap(find.text('Spotify'));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).first, 'Music');
     await t.enterText(find.widgetWithText(TextField, '0'), '450');
     await t.tap(find.text('Yearly'));
     await t.pump();
     await t.tap(find.text('Add subscription').last);
     await t.pump(const Duration(seconds: 1));
     final x = s.subscriptions.single;
-    expect((x.name, x.price, x.cycle, x.categoryId), ('Music', 450, BillingCycle.yearly, 'recurring'));
+    expect((x.name, x.price, x.cycle, x.categoryId), ('Spotify', 450, BillingCycle.yearly, 'recurring'));
   });
 
   testWidgets('a popular service is picked from the list and needs no icon or name', (t) async {
@@ -160,6 +161,55 @@ void main() {
     expect(Subscription.fromJson(s.subscriptions.single.toJson())!.paid, {payKey(day): ids.first});
     s.undoSubscriptionPayment(s.subscriptions.single, day, ids);
     expect((s.subscriptionPaid(s.subscriptions.single, day), s.entries.any((e) => e.id == ids.first)), (false, false));
+  });
+
+  test('recurring payments are kept apart from subscriptions in lists and totals', () {
+    SharedPreferences.setMockInitialValues({});
+    final s = KaasiStore();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    s.saveSubscription(sub(id: 'v', price: 942, start: DateTime(now.year, now.month, 1)));
+    s.saveSubscription(
+      Subscription(
+        id: 'rent',
+        name: 'Rent',
+        icon: 'receipt_long',
+        hue: Hue.blue,
+        price: 50000,
+        cycle: BillingCycle.monthly,
+        start: DateTime(now.year, now.month, 1),
+        end: DateTime(now.year, now.month + 2, 1),
+        recurring: true,
+      ),
+    );
+    expect(s.activeSubscriptions(today).map((x) => x.id), ['v']);
+    expect(s.activeSubscriptions(today, recurring: true).map((x) => x.id), ['rent']);
+    expect(s.subscriptionsPerMonth(today), 942);
+    expect(s.subscriptionsPerMonth(today, recurring: true), 50000);
+    expect(s.subscriptionsThisMonth(today, recurring: true).pending, 50000);
+    expect(s.subscriptionsThisMonth(today).pending, 942);
+    final back = Subscription.fromJson(s.subscriptions.last.toJson())!;
+    expect(back.recurring, isTrue);
+    expect(s.subscriptions.first.toJson().containsKey('recurring'), isFalse);
+  });
+
+  test('a skipped month is not due, reminded or counted, and can be undone', () {
+    SharedPreferences.setMockInitialValues({});
+    final s = KaasiStore();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    s.saveSubscription(sub(start: DateTime(now.year, now.month, 1), remind: true));
+    var x = s.subscriptions.single;
+    final day = x.paymentsInMonth(now).single;
+    expect(s.subscriptionsThisMonth(now).pending, 942);
+    s.skipSubscription(x, day);
+    x = s.subscriptions.single;
+    expect(s.subscriptionSkipped(x, day), isTrue);
+    expect(s.subscriptionsThisMonth(now).pending, 0);
+    expect(s.subscriptionNextDue(x, today)?.isAfter(day), isTrue);
+    expect(Subscription.fromJson(x.toJson())!.skipped, {payKey(day)});
+    s.unskipSubscription(x, day);
+    expect((s.subscriptionSkipped(s.subscriptions.single, day), s.subscriptionsThisMonth(now).pending), (false, 942));
   });
 
   test("this month's payments split into paid, early ones too, and still to pay", () {

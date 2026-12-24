@@ -10,7 +10,7 @@ class WebSubscriptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = context.select<KaasiStore, int>((s) => s.subscriptions.length);
+    final n = context.select<KaasiStore, int>((s) => s.subscriptions.where((x) => !x.recurring).length);
     return WebPage(
       title: 'Subscriptions',
       subtitle: n == 0 ? 'What renews, when, and what it costs' : '$n ${n == 1 ? 'subscription' : 'subscriptions'}',
@@ -36,7 +36,7 @@ class _AllSubs extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final far = DateTime(9999);
-    final subs = [...store.subscriptions]..sort((a, b) => (a.nextPayment(today) ?? far).compareTo(b.nextPayment(today) ?? far));
+    final subs = [...store.subscriptions.where((x) => !x.recurring)]..sort((a, b) => (a.nextPayment(today) ?? far).compareTo(b.nextPayment(today) ?? far));
     return WebCard(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
       child: Column(

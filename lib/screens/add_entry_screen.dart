@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:kaasi/widgets/app_icon.dart';
 import 'package:provider/provider.dart';
 
+import '../data/category_split.dart';
 import '../data/kaasi_store.dart';
 import '../data/models.dart';
+import '../data/goal.dart';
 import '../theme/kaasi_theme.dart';
 import '../widgets/amount_keypad.dart';
 import '../widgets/category_picker.dart';
@@ -46,8 +48,15 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   final _chargeKey = GlobalKey();
   Timer? _keyboardSettled;
   String? _categoryId;
+
+  /// Split between categories: each part holds one, with the amount typed or worked out from the rest.
+  bool _split = false;
+  final List<_Part> _parts = [];
   late String _from;
   late String _to;
+
+  /// A transfer into a goal rather than an account.
+  String? _toGoal;
   int _swaps = 0;
   bool _showSumTip = false;
   DateTime _date = DateTime.now();
@@ -81,8 +90,16 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       _amount = a.contains('.') ? a.replaceAll(RegExp(r'0$'), '') : a;
       _keypad = false;
       _categoryId = e.categoryId ?? _categoryId;
+      if (e.isSplit) {
+        _split = true;
+        for (final p in e.splits) {
+          _parts.add(_Part(p.categoryId)..typed = p.amount);
+        }
+        _syncParts();
+      }
       _from = e.accountId;
       _to = e.toAccountId ?? (e.accountId == _to ? _from : _to);
+      _toGoal = e.toGoalId;
       _date = e.date;
       _note.text = e.note;
       // A title that is only the category's name was never typed.
@@ -134,10 +151,14 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     _noteFocus.dispose();
     _party.dispose();
     _partyFocus.dispose();
+    for (final p in _parts) {
+      p.ctl.dispose();
+    }
     super.dispose();
   }
 
   void _setKind(EntryKind k) => setState(() {
+    if (_split) _stopSplit();
     _kind = k;
     if (k != EntryKind.transfer) _categoryId = _cats.first.id;
   });
@@ -180,8 +201,81 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     if (v == null || v <= 0) return false;
     if (_feeOn && _fee.isNotEmpty && _parse(_fee) == null) return false;
     if (_kind == EntryKind.income && _feeValue >= v) return false;
-    if (_kind == EntryKind.transfer) return _from != _to;
+    if (_kind == EntryKind.transfer) return _toGoal != null || _from != _to;
+    if (_split) return _parts.isNotEmpty && _partAmounts.every((a) => a > 0) && _left.abs() < 0.005;
     return _categoryId != null;
+  }
+
+  int get _decimals => context.read<KaasiStore>().currency.decimals;
+
+  List<double> get _partAmounts => fillShares(_value ?? 0, [for (final p in _parts) p.typed], decimals: _decimals);
+
+  /// What the parts still need to add up to the total; negative when they go over.
+  double get _left => (_value ?? 0) - _partAmounts.fold<double>(0, (t, a) => t + a);
+
+  List<CategoryShare> get _shares {
+    if (!_split) return const [];
+    final a = _partAmounts;
+    return [for (var i = 0; i < _parts.length; i++) CategoryShare(_parts[i].id, a[i])];
+  }
+
+  /// Parts you haven't typed follow the total and each other; the one being typed in is left alone.
+  void _syncParts({_Part? editing}) {
+    final a = _partAmounts;
+    for (var i = 0; i < _parts.length; i++) {
+      if (_parts[i] == editing) continue;
+      _parts[i].ctl.text = a[i] > 0 || _parts[i].typed != null ? plainAmount(a[i], decimals: _decimals) : '';
+    }
+  }
+
+  void _startSplit() {
+    if (_categoryId == null) return;
+    _closeInputs();
+    setState(() {
+      _split = true;
+      _parts
+        ..clear()
+        ..add(_Part(_categoryId!));
+      _syncParts();
+    });
+  }
+
+  void _stopSplit() {
+    // The biggest part stays as the one category.
+    final a = _partAmounts;
+    if (_parts.isNotEmpty) {
+      var best = 0;
+      for (var i = 1; i < a.length; i++) {
+        if (a[i] > a[best]) best = i;
+      }
+      _categoryId = _parts[best].id;
+    }
+    for (final p in _parts) {
+      p.ctl.dispose();
+    }
+    _parts.clear();
+    _split = false;
+  }
+
+  void _typedPart(_Part p, String text) {
+    final v = text.trim().isEmpty ? null : parseAmount(text);
+    setState(() {
+      p.typed = v;
+      _syncParts(editing: p);
+    });
+  }
+
+  /// Taking out the last category leaves split mode.
+  void _removePart(_Part p) {
+    setState(() {
+      _parts.remove(p);
+      p.ctl.dispose();
+      if (_parts.isEmpty) {
+        _split = false;
+      } else {
+        _syncParts();
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -192,7 +286,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       kind: _kind,
       amount: v,
       accountId: _from,
-      toAccountId: _kind == EntryKind.transfer ? _to : null,
+      toAccountId: _kind == EntryKind.transfer && _toGoal == null ? _to : null,
       fee: e == null ? _feeValue : 0,
       replacing: e,
     );
@@ -204,8 +298,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
         kind: _kind,
         amount: v,
         accountId: _from,
-        toAccountId: _kind == EntryKind.transfer ? _to : null,
-        categoryId: _kind == EntryKind.transfer ? null : _categoryId,
+        toAccountId: _kind == EntryKind.transfer && _toGoal == null ? _to : null,
+        toGoalId: _kind == EntryKind.transfer ? _toGoal : null,
+        categoryId: _kind == EntryKind.transfer ? null : (_split ? _parts.first.id : _categoryId),
+        splits: _shares,
         note: _note.text.trim(),
         date: DateTime(_date.year, _date.month, _date.day, e.date.hour, e.date.minute),
         // Empty goes back to the category's name; a transfer keeps its title.
@@ -220,8 +316,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       kind: _kind,
       amount: v,
       accountId: _from,
-      toAccountId: _kind == EntryKind.transfer ? _to : null,
-      categoryId: _kind == EntryKind.transfer ? null : _categoryId,
+      toAccountId: _kind == EntryKind.transfer && _toGoal == null ? _to : null,
+      toGoalId: _kind == EntryKind.transfer ? _toGoal : null,
+      categoryId: _kind == EntryKind.transfer ? null : (_split ? _parts.first.id : _categoryId),
+      splits: _shares,
       note: _note.text.trim(),
       date: at,
       fee: _feeValue,
@@ -235,7 +333,11 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
     };
     Navigator.of(context).pop();
     final f = _feeValue;
-    showToast(context, f > 0 ? '$what of ${store.money(v)} saved, with a ${store.money(f)} charge.' : '$what of ${store.money(v)} saved.', onUndo: () => store.undoAdd(ids));
+    showToast(
+      context,
+      f > 0 ? '$what of ${store.money(v)} saved, with a ${store.money(f)} charge.' : '$what of ${store.money(v)} saved.',
+      onUndo: () => store.undoAdd(ids),
+    );
   }
 
   Future<void> _confirmDelete() async {
@@ -251,14 +353,17 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   Future<void> _pickAccount(bool from) async {
     _closeInputs();
     final store = context.read<KaasiStore>();
-    final current = from ? _from : _to;
+    final current = from ? _from : (_toGoal != null ? 'goal:$_toGoal' : _to);
     final picked = await showKaasiSheet<String>(context, (ctx) {
       final c = ctx.c;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(from ? (_kind == EntryKind.income ? 'Received into' : (_kind == EntryKind.transfer ? 'Move from' : 'Paid from')) : 'Move to', style: ts(19, 800, c.text)),
+          Text(
+            from ? (_kind == EntryKind.income ? 'Received into' : (_kind == EntryKind.transfer ? 'Move from' : 'Paid from')) : 'Move to',
+            style: ts(19, 800, c.text),
+          ),
           const SizedBox(height: 8),
           for (final a in store.moneyAccounts)
             ListTile(
@@ -269,11 +374,32 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
               trailing: current == a.id ? AppIcon(ms('check'), color: c.link) : null,
               onTap: () => Navigator.of(ctx).pop(a.id),
             ),
+          // Money can go into a goal too.
+          if (!from && _kind == EntryKind.transfer && store.goals.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+              child: Text('GOALS', style: ts(12, 700, c.muted)),
+            ),
+            for (final g in store.goals)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: IconTile(icon: ms(g.icon), swatch: c.swatch(g.hue), size: 40, iconSize: 20, radius: 13),
+                title: Text(g.name, style: ts(15, 700, c.text)),
+                subtitle: Text('${store.money(store.goalView(g).saved)} of ${store.money(g.target)}', style: ts(12, 500, c.muted)),
+                trailing: current == 'goal:${g.id}' ? AppIcon(ms('check'), color: c.link) : null,
+                onTap: () => Navigator.of(ctx).pop('goal:${g.id}'),
+              ),
+          ],
         ],
       );
     });
     if (picked == null) return;
     setState(() {
+      if (picked.startsWith('goal:')) {
+        _toGoal = picked.substring(5);
+        return;
+      }
+      if (!from) _toGoal = null;
       // Picking the account on the other side swaps them.
       if (_kind == EntryKind.transfer && picked == (from ? _to : _from)) {
         _swapAccounts();
@@ -286,6 +412,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   }
 
   void _swapAccounts() {
+    // A goal can only be the destination.
+    if (_toGoal != null) return;
     _swaps++;
     final f = _from;
     _from = _to;
@@ -312,20 +440,39 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
 
   void _typeKey(String k) {
     final d = context.read<KaasiStore>().currency.decimals;
-    setState(() => _typingFee ? _fee = applyAmountKey(_fee, k, decimals: d) : _amount = applyAmountKey(_amount, k, decimals: d));
+    setState(() {
+      _typingFee ? _fee = applyAmountKey(_fee, k, decimals: d) : _amount = applyAmountKey(_amount, k, decimals: d);
+      if (_split) _syncParts();
+    });
   }
 
-  void _clearAmount() => setState(() => _typingFee ? _fee = '' : _amount = '');
+  void _clearAmount() => setState(() {
+    _typingFee ? _fee = '' : _amount = '';
+    if (_split) _syncParts();
+  });
 
   Future<void> _newCategory({Category? parent}) async {
     _closeInputs();
     final made = await showNewCategorySheet(context, income: _kind == EntryKind.income, parent: parent);
-    if (made != null && mounted) setState(() => _categoryId = made.id);
+    if (made != null && mounted) _pickCategory(made.id);
   }
 
   void _pickCategory(String id) {
     _closeInputs();
-    setState(() => _categoryId = id);
+    setState(() {
+      _categoryId = id;
+      if (!_split) return;
+      // Tapping a category adds it to the split; tapping it again takes it out.
+      final had = _parts.where((p) => p.id == id).firstOrNull;
+      if (had == null) {
+        _parts.add(_Part(id));
+      } else {
+        _parts.remove(had);
+        had.ctl.dispose();
+        if (_parts.isEmpty) _split = false;
+      }
+      _syncParts();
+    });
   }
 
   @override
@@ -390,7 +537,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                       const SizedBox(height: 18),
                       _TransferCard(
                         from: store.account(_from),
-                        to: store.account(_to),
+                        to: _toGoal == null ? store.account(_to) : null,
+                        toGoal: _toGoal == null ? null : store.goals.where((g) => g.id == _toGoal).map(store.goalView).firstOrNull,
                         amount: _value,
                         fee: _feeValue,
                         onPickFrom: () => _pickAccount(true),
@@ -410,6 +558,27 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                           selected: _categoryId,
                           onPick: _pickCategory,
                           onAdd: () => _newCategory(parent: main),
+                        ),
+                      const SizedBox(height: 12),
+                      if (_split)
+                        _SplitCard(
+                          parts: _parts,
+                          amounts: _partAmounts,
+                          left: _left,
+                          total: _value,
+                          onTyped: _typedPart,
+                          onRemove: _removePart,
+                          onStop: () => setState(_stopSplit),
+                          onFocus: _closeInputs,
+                        )
+                      else
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _startSplit,
+                            icon: AppIcon(ms('call_split'), size: 18, color: c.link),
+                            label: Text('Split between categories', style: ts(14, 700, c.link)),
+                          ),
                         ),
                       const SizedBox(height: 16),
                       Row(
@@ -478,7 +647,10 @@ class _TopBar extends StatelessWidget {
           Expanded(
             child: Center(child: Text(title, style: ts(17, 700, c.text))),
           ),
-          if (onDelete case final delete?) RoundIconButton(icon: ms('delete'), label: 'Delete entry', foreground: c.warn, onTap: delete) else const SizedBox(width: 44),
+          if (onDelete case final delete?)
+            RoundIconButton(icon: ms('delete'), label: 'Delete entry', foreground: c.warn, onTap: delete)
+          else
+            const SizedBox(width: 44),
         ],
       ),
     );
@@ -744,7 +916,9 @@ class _AmountDisplayState extends State<_AmountDisplay> with SingleTickerProvide
                   ),
                   if (widget.active)
                     FadeTransition(
-                      opacity: _blink.drive(TweenSequence([TweenSequenceItem(tween: ConstantTween(1.0), weight: 1), TweenSequenceItem(tween: ConstantTween(0.0), weight: 1)])),
+                      opacity: _blink.drive(
+                        TweenSequence([TweenSequenceItem(tween: ConstantTween(1.0), weight: 1), TweenSequenceItem(tween: ConstantTween(0.0), weight: 1)]),
+                      ),
                       child: Container(
                         width: 3,
                         height: size * 0.9,
@@ -766,6 +940,7 @@ class _TransferCard extends StatelessWidget {
   const _TransferCard({
     required this.from,
     required this.to,
+    this.toGoal,
     required this.amount,
     required this.fee,
     required this.onPickFrom,
@@ -774,7 +949,10 @@ class _TransferCard extends StatelessWidget {
     required this.swaps,
   });
   final Account from;
-  final Account to;
+  final Account? to;
+
+  /// Instead of [to]: the goal the money goes into.
+  final Goal? toGoal;
   final double? amount;
   final double fee;
   final VoidCallback onPickFrom;
@@ -786,9 +964,9 @@ class _TransferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final store = context.watch<KaasiStore>();
-    final v = (amount ?? 0) > 0 && from.id != to.id ? amount! : null;
+    final v = (amount ?? 0) > 0 && from.id != to?.id ? amount! : null;
 
-    Widget slot(String label, Account a, VoidCallback onTap, double? after) => Material(
+    Widget slot(String label, String icon, Hue hue, String name, double balance, VoidCallback onTap, double? after) => Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
@@ -796,7 +974,7 @@ class _TransferCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
           child: Row(
             children: [
-              IconTile(icon: a.icon, swatch: c.swatch(a.hue), size: 44, iconSize: 22, radius: 14),
+              IconTile(icon: icon, swatch: c.swatch(hue), size: 44, iconSize: 22, radius: 14),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -804,7 +982,7 @@ class _TransferCard extends StatelessWidget {
                   children: [
                     Text(label, style: ts(12, 600, c.muted)),
                     const SizedBox(height: 2),
-                    Text(a.name, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(name, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -812,8 +990,11 @@ class _TransferCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(store.hideAmounts ? '••••' : store.money(a.balance), style: ts(13, 600, after == null ? c.text : c.muted)),
-                  if (after != null && !store.hideAmounts) ...[const SizedBox(height: 2), Text('→ ${store.money(after)}', style: ts(14, 800, after < a.balance ? c.warn : c.pos))],
+                  Text(store.hideAmounts ? '••••' : store.money(balance), style: ts(13, 600, after == null ? c.text : c.muted)),
+                  if (after != null && !store.hideAmounts) ...[
+                    const SizedBox(height: 2),
+                    Text('→ ${store.money(after)}', style: ts(14, 800, after < balance ? c.warn : c.pos)),
+                  ],
                 ],
               ),
               const SizedBox(width: 6),
@@ -834,9 +1015,12 @@ class _TransferCard extends StatelessWidget {
           children: [
             Column(
               children: [
-                slot('Move from', from, onPickFrom, v == null ? null : from.balance - v - fee),
+                slot('Move from', from.icon, from.hue, from.name, from.balance, onPickFrom, v == null ? null : from.balance - v - fee),
                 Container(height: 1, color: c.border),
-                slot('Move to', to, onPickTo, v == null ? null : to.balance + v),
+                if (toGoal case final g?)
+                  slot('Move to goal', ms(g.icon), g.hue, g.name, g.saved, onPickTo, (amount ?? 0) > 0 ? g.saved + amount! : null)
+                else
+                  slot('Move to', to!.icon, to!.hue, to!.name, to!.balance, onPickTo, v == null ? null : to!.balance + v),
               ],
             ),
             // A 36px button with a 48px tap area.
@@ -983,7 +1167,10 @@ class _ChargeRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text(text.isEmpty ? symbol : '$symbol ${groupDigits(text).replaceAll('+', ' + ').replaceAll('×', ' × ')}', style: ts(17, 800, text.isEmpty ? c.muted : c.text)),
+                  Text(
+                    text.isEmpty ? symbol : '$symbol ${groupDigits(text).replaceAll('+', ' + ').replaceAll('×', ' × ')}',
+                    style: ts(17, 800, text.isEmpty ? c.muted : c.text),
+                  ),
                   Semantics(
                     button: true,
                     label: 'Remove charge',
@@ -1055,11 +1242,127 @@ class _BillBanner extends StatelessWidget {
               children: [
                 Text('Read from your bill', style: ts(12, 700, c.link)),
                 const SizedBox(height: 2),
-                Text(found.isEmpty ? 'Nothing could be read. Fill it in below.' : found.join(' · '), style: ts(14, 700, c.text), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(
+                  found.isEmpty ? 'Nothing could be read. Fill it in below.' : found.join(' · '),
+                  style: ts(14, 700, c.text),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(height: 2),
                 Text(missing.isEmpty ? 'Check it, then save.' : 'No ${missing.join(' or ')} found. Please add it.', style: ts(12, 500, c.muted)),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One category in a split and the amount it got.
+class _Part {
+  _Part(this.id);
+  final String id;
+
+  /// What the person typed; null while it follows the total.
+  double? typed;
+  final ctl = TextEditingController();
+}
+
+class _SplitCard extends StatelessWidget {
+  const _SplitCard({
+    required this.parts,
+    required this.amounts,
+    required this.left,
+    required this.total,
+    required this.onTyped,
+    required this.onRemove,
+    required this.onStop,
+    required this.onFocus,
+  });
+  final List<_Part> parts;
+  final List<double> amounts;
+  final double left;
+  final double? total;
+  final void Function(_Part, String) onTyped;
+  final void Function(_Part) onRemove;
+  final VoidCallback onStop;
+  final VoidCallback onFocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final store = context.watch<KaasiStore>();
+    final ok = left.abs() < 0.005;
+    final status = total == null
+        ? 'Enter the amount first.'
+        : ok
+        ? '${store.money(total!)} of ${store.money(total!)} assigned'
+        : left > 0
+        ? '${store.money(left)} left to assign'
+        : 'Over by ${store.money(-left)}';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Split between', style: ts(13, 700, c.muted))),
+              TextButton(
+                onPressed: onStop,
+                child: Text('One category', style: ts(13, 700, c.link)),
+              ),
+            ],
+          ),
+          for (var i = 0; i < parts.length; i++)
+            Builder(
+              builder: (context) {
+                final cat = store.category(parts[i].id);
+                final label = cat == null ? '' : (cat.isSub ? '${store.category(cat.parentId)?.name} › ${cat.name}' : cat.name);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      if (cat != null) IconTile(icon: cat.icon, swatch: c.swatch(cat.hue), size: 32, iconSize: 18, radius: 10),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(label, style: ts(15, 600, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                      SizedBox(
+                        width: 104,
+                        child: TextField(
+                          controller: parts[i].ctl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          textAlign: TextAlign.end,
+                          style: ts(15, 700, parts[i].typed == null ? c.muted : c.text),
+                          decoration: InputDecoration(isDense: true, prefixText: store.currency.symbol, border: const OutlineInputBorder()),
+                          onTap: onFocus,
+                          onChanged: (t) => onTyped(parts[i], t),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Remove ${cat?.name ?? ''}',
+                        onPressed: () => onRemove(parts[i]),
+                        icon: AppIcon(ms('close'), size: 18, color: c.muted),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6, top: 2),
+            child: Text(status, style: ts(13, 700, ok ? c.pos : c.warn)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 6, top: 4),
+            child: Text('Tap categories above to add or remove them. Amounts you leave alone share what is left.', style: ts(12, 500, c.muted)),
           ),
         ],
       ),

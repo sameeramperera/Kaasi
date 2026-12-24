@@ -88,15 +88,10 @@ class AccountsScreen extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Row(
-              children: [
-                action(ms('handshake'), 'Lend & borrow', c.swatch(Hue.green), () => showLoanSheet(context)),
-                const SizedBox(width: 10),
-                action(ms('add'), 'Add account', Swatch(c.link, c.accentTint), () => showAddAccountSheet(context)),
-              ],
-            ),
+            child: Row(children: [action(ms('add'), 'Add account', Swatch(c.link, c.accentTint), () => showAddAccountSheet(context))]),
           ),
-          for (final g in AccountGroup.values)
+          // Loans have their own page, Lend & borrow.
+          for (final g in AccountGroup.values.where((g) => g != AccountGroup.loans))
             if (store.accounts.any((a) => a.group == g && !a.archived)) ...[
               Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: SectionLabel(g.label)),
               Padding(
@@ -109,7 +104,7 @@ class AccountsScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(24),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Column(children: [for (final a in store.accounts.where((a) => a.group == g && !a.archived)) _AccountRow(account: a)]),
+                      child: Column(children: [for (final a in store.accounts.where((a) => a.group == g && !a.archived)) AccountRow(account: a)]),
                     ),
                   ),
                 ),
@@ -128,7 +123,7 @@ class AccountsScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(24),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Column(children: [for (final a in store.archivedAccounts) _AccountRow(account: a)]),
+                      child: Column(children: [for (final a in store.archivedAccounts) AccountRow(account: a)]),
                     ),
                   ),
                 ),
@@ -246,8 +241,9 @@ class _HaveOwe extends StatelessWidget {
   );
 }
 
-class _AccountRow extends StatelessWidget {
-  const _AccountRow({required this.account});
+/// One account or loan: tapping a loan records a payment on it.
+class AccountRow extends StatelessWidget {
+  const AccountRow({super.key, required this.account});
   final Account account;
 
   @override
@@ -257,7 +253,9 @@ class _AccountRow extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => account.archived ? showUnarchiveSheet(context, account) : (account.isLoan ? showRepaySheet(context, account) : showAddAccountSheet(context, editing: account)),
+        onTap: () => account.archived
+            ? showUnarchiveSheet(context, account)
+            : (account.isLoan ? showRepaySheet(context, account) : showAddAccountSheet(context, editing: account)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Row(
@@ -359,9 +357,18 @@ Future<void> showFixBalanceSheet(BuildContext context, Account account) {
                 ],
               ),
               const SizedBox(height: 12),
-              Row(children: [mode(false, 'Balance fix', 'Not in your spending'), const SizedBox(width: 8), mode(true, diff < 0 ? 'Expense' : 'Income', 'Shows in Analytics')]),
+              Row(
+                children: [
+                  mode(false, 'Balance fix', 'Not in your spending'),
+                  const SizedBox(width: 8),
+                  mode(true, diff < 0 ? 'Expense' : 'Income', 'Shows in Analytics'),
+                ],
+              ),
             ] else
-              Text(actual == null ? 'Type the amount you can see in your bank app or wallet.' : 'Matches the app. Nothing to fix.', style: ts(14, 500, c.muted)),
+              Text(
+                actual == null ? 'Type the amount you can see in your bank app or wallet.' : 'Matches the app. Nothing to fix.',
+                style: ts(14, 500, c.muted),
+              ),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -598,7 +605,10 @@ Future<void> showAddAccountSheet(BuildContext context, {Account? editing}) {
                       ],
                     ),
                   ),
-                  Text(store.money(e != null ? e.balance : (credit ? -v.abs() : v)), style: ts(15, 800, (e != null ? e.balance < 0 : credit && v > 0) ? c.warn : c.text)),
+                  Text(
+                    store.money(e != null ? e.balance : (credit ? -v.abs() : v)),
+                    style: ts(15, 800, (e != null ? e.balance < 0 : credit && v > 0) ? c.warn : c.text),
+                  ),
                 ],
               ),
             ),
@@ -894,7 +904,10 @@ Future<void> showUnarchiveSheet(BuildContext context, Account a) {
           ],
         ),
         const SizedBox(height: 10),
-        Text('Archived. Its $n ${n == 1 ? 'entry stays' : 'entries stay'} in your history. Bring it back to use it again.', style: ts(14, 500, c.muted, height: 1.4)),
+        Text(
+          'Archived. Its $n ${n == 1 ? 'entry stays' : 'entries stay'} in your history. Bring it back to use it again.',
+          style: ts(14, 500, c.muted, height: 1.4),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -964,7 +977,11 @@ Future<void> showRepaySheet(BuildContext context, Account loan) {
               spacing: 6,
               children: [
                 ChoiceChipPill(label: 'Full · ${store.money(owed)}', selected: valid && paid == owed, onTap: () => set(() => amount.text = plainAmount(owed))),
-                ChoiceChipPill(label: 'Half · ${store.money(owed / 2)}', selected: valid && v == owed / 2, onTap: () => set(() => amount.text = plainAmount(owed / 2))),
+                ChoiceChipPill(
+                  label: 'Half · ${store.money(owed / 2)}',
+                  selected: valid && v == owed / 2,
+                  onTap: () => set(() => amount.text = plainAmount(owed / 2)),
+                ),
               ],
             ),
             const SizedBox(height: 12),

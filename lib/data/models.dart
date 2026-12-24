@@ -109,8 +109,10 @@ enum ReminderKind {
 class Reminder {
   const Reminder({required this.on, required this.minutes});
 
-  factory Reminder.fromJson(Map<Object?, Object?> j, Reminder fallback) =>
-      Reminder(on: j['on'] is bool ? j['on'] as bool : fallback.on, minutes: j['minutes'] is num ? (j['minutes'] as num).toInt().clamp(0, 24 * 60 - 1) : fallback.minutes);
+  factory Reminder.fromJson(Map<Object?, Object?> j, Reminder fallback) => Reminder(
+    on: j['on'] is bool ? j['on'] as bool : fallback.on,
+    minutes: j['minutes'] is num ? (j['minutes'] as num).toInt().clamp(0, 24 * 60 - 1) : fallback.minutes,
+  );
 
   final bool on;
 
@@ -130,7 +132,16 @@ class Reminder {
 }
 
 class Category {
-  const Category({required this.id, required this.name, required this.icon, required this.hue, this.isIncome = false, this.parentId, this.archived = false, this.deleted = false});
+  const Category({
+    required this.id,
+    required this.name,
+    required this.icon,
+    required this.hue,
+    this.isIncome = false,
+    this.parentId,
+    this.archived = false,
+    this.deleted = false,
+  });
   final String id;
   final String name;
   final String icon;
@@ -200,6 +211,20 @@ class Account {
   String note = '';
 }
 
+/// How much of a split payment went to one category.
+class CategoryShare {
+  const CategoryShare(this.categoryId, this.amount);
+  final String categoryId;
+  final double amount;
+
+  Map<String, Object?> toJson() => {'c': categoryId, 'a': amount};
+
+  static CategoryShare? fromJson(Object? j) {
+    if (j is! Map || j['c'] is! String || j['a'] is! num) return null;
+    return CategoryShare(j['c'] as String, (j['a'] as num).toDouble());
+  }
+}
+
 class Entry {
   Entry({
     required this.id,
@@ -208,10 +233,12 @@ class Entry {
     required this.date,
     required this.accountId,
     this.toAccountId,
+    this.toGoalId,
     this.categoryId,
     this.title = '',
     this.note = '',
     this.auto = false,
+    this.splits = const [],
   });
 
   final String id;
@@ -222,12 +249,37 @@ class Entry {
   final DateTime date;
   final String accountId;
   final String? toAccountId;
+
+  /// A transfer into a goal instead of an account: the money leaves [accountId] and counts towards that goal.
+  final String? toGoalId;
   final String? categoryId;
   final String title;
   final String note;
 
   /// From a notification or a scanned bill.
   final bool auto;
+
+  /// Two or more parts that add up to [amount]. Empty for a payment in one category, and then [categoryId] holds it.
+  /// With parts, [categoryId] is the biggest, so anything that only knows one category still works.
+  final List<CategoryShare> splits;
+
+  bool get isSplit => splits.length > 1;
+
+  /// Where the money went: the parts, or the whole amount in [categoryId]. Empty when it has no category.
+  List<CategoryShare> get shares => isSplit ? splits : [if (categoryId != null) CategoryShare(categoryId!, amount)];
+
+  /// What this payment put in [categoryId]; 0 if none.
+  double amountIn(String categoryId) => shares.where((s) => s.categoryId == categoryId).fold(0.0, (t, s) => t + s.amount);
+}
+
+/// Parts for a split, biggest first, merged per category and with empty parts dropped. Fewer than two means no split.
+List<CategoryShare> tidyShares(Iterable<CategoryShare> parts) {
+  final m = <String, double>{};
+  for (final p in parts) {
+    if (p.amount > 0) m[p.categoryId] = (m[p.categoryId] ?? 0) + p.amount;
+  }
+  final list = [for (final e in m.entries) CategoryShare(e.key, e.value)]..sort((a, b) => b.amount.compareTo(a.amount));
+  return list.length > 1 ? list : const [];
 }
 
 /// A payment found in a notification, waiting in Review.
@@ -244,6 +296,7 @@ class Detection {
     this.suggestedCategoryId,
     this.reason,
     this.toAccountId,
+    this.suggestedCategoryIds = const [],
   });
 
   final String id;
@@ -257,6 +310,9 @@ class Detection {
 
   final String text;
   final String? suggestedCategoryId;
+
+  /// From a rule with several categories: all of them, for Review to pick one or split between.
+  final List<String> suggestedCategoryIds;
 
   final String? reason;
 

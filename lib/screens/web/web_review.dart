@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/category_split.dart';
 import '../../data/kaasi_store.dart';
 import '../../data/models.dart';
 import '../../theme/kaasi_theme.dart';
@@ -129,8 +130,27 @@ class _DetailState extends State<_Detail> {
   late final _name = TextEditingController(text: widget.d.merchant);
   late final _amount = TextEditingController(text: groupDigits(plainAmount(widget.d.amount)));
 
+  /// Splitting between the categories a rule offers.
+  bool _splitting = false;
+  final Map<String, double?> _typed = {};
+  final Map<String, TextEditingController> _splitCtl = {};
+
+  TextEditingController _ctlFor(String id) => _splitCtl.putIfAbsent(id, TextEditingController.new);
+
+  List<double> _splitAmounts(List<String> ids, double total, int decimals) => fillShares(total, [for (final id in ids) _typed[id]], decimals: decimals);
+
+  void _syncSplit(List<String> ids, double total, int decimals, {String? editing}) {
+    final a = _splitAmounts(ids, total, decimals);
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] != editing) _ctlFor(ids[i]).text = plainAmount(a[i], decimals: decimals);
+    }
+  }
+
   @override
   void dispose() {
+    for (final x in _splitCtl.values) {
+      x.dispose();
+    }
     _name.dispose();
     _amount.dispose();
     super.dispose();
@@ -154,7 +174,16 @@ class _DetailState extends State<_Detail> {
     }
     final cat = cats.containsKey(_cat) ? _cat! : '';
     final other = _other ?? accounts.keys.firstWhere((id) => id != _account, orElse: () => _account);
-    final canAdd = (amount ?? 0) > 0 && (_as == _As.transfer ? other != _account : cat.isNotEmpty);
+    // A rule with several categories: pick one of them, or split between them.
+    final offered = d.suggestedCategoryIds.length > 1 && income == d.isIncome && _as != _As.transfer ? d.suggestedCategoryIds : const <String>[];
+    final splitting = offered.isNotEmpty && _splitting;
+    final total = amount ?? 0;
+    final shares = splitting
+        ? tidyShares([for (var i = 0; i < offered.length; i++) CategoryShare(offered[i], _splitAmounts(offered, total, store.currency.decimals)[i])])
+        : const <CategoryShare>[];
+    final splitValid = shares.length > 1 && (shares.fold<double>(0, (t, p) => t + p.amount) - total).abs() < 0.005;
+    final splitLeft = total - shares.fold<double>(0, (t, p) => t + p.amount);
+    final canAdd = total > 0 && (_as == _As.transfer ? other != _account : (splitting ? splitValid : cat.isNotEmpty));
     Widget field(String label, Widget child) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [WebLabel(label), const SizedBox(height: 6), child]);
 
     return WebCard(
@@ -200,6 +229,57 @@ class _DetailState extends State<_Detail> {
               child: Text('Not sure about this one. What was it?', style: ts(13, 600, c.muted)),
             ),
           if (d.text.isNotEmpty) ...[const SizedBox(height: 12), Text('"${d.text}"', maxLines: 3, overflow: TextOverflow.ellipsis, style: ts(12, 500, c.muted, height: 1.4))],
+          if (offered.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const WebLabel('YOUR RULE OFFERS'),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: WebTabs<String>(
+                options: {for (final id in offered) id: store.category(id)?.name ?? '', 'split': 'Split'},
+                value: splitting ? 'split' : (offered.contains(_cat) ? _cat! : ''),
+                onChanged: (v) => setState(() {
+                  if (v == 'split') {
+                    _splitting = true;
+                    _syncSplit(offered, total, store.currency.decimals);
+                  } else {
+                    _splitting = false;
+                    _cat = v;
+                  }
+                }),
+              ),
+            ),
+            if (splitting) ...[
+              const SizedBox(height: 10),
+              for (var i = 0; i < offered.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(store.category(offered[i])?.name ?? '', style: ts(14, 600, c.text))),
+                      SizedBox(
+                        width: 140,
+                        child: TextField(
+                          controller: _ctlFor(offered[i]),
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          textAlign: TextAlign.end,
+                          onChanged: (t) => setState(() {
+                            _typed[offered[i]] = t.trim().isEmpty ? null : parseAmount(t);
+                            _syncSplit(offered, total, store.currency.decimals, editing: offered[i]);
+                          }),
+                          style: ts(14, 700, _typed[offered[i]] == null ? c.muted : c.text),
+                          decoration: webInput(context, prefix: store.currency.symbol),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Text(
+                splitValid ? '${store.money(total)} of ${store.money(total)} assigned' : (splitLeft > 0 ? '${store.money(splitLeft)} left to assign' : 'Over by ${store.money(-splitLeft)}'),
+                style: ts(12, 700, splitValid ? c.pos : c.warn),
+              ),
+            ],
+          ],
           const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,6 +325,7 @@ class _DetailState extends State<_Detail> {
               value: _as,
               onChanged: (v) => setState(() {
                 if ((v == _As.income) != (_as == _As.income)) _cat = null;
+                _splitting = false;
                 _as = v;
               }),
             ),
@@ -276,7 +357,10 @@ class _DetailState extends State<_Detail> {
                   ]
                 : [
                     Expanded(
-                      child: WebSelect<String>(label: 'Category', items: cats, value: cat, width: double.infinity, onChanged: (v) => setState(() => _cat = v.isEmpty ? null : v)),
+                      child: WebSelect<String>(label: 'Category', items: cats, value: cat, width: double.infinity, onChanged: (v) => setState(() {
+                        _splitting = false;
+                        _cat = v.isEmpty ? null : v;
+                      })),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -332,7 +416,7 @@ class _DetailState extends State<_Detail> {
                         if (!await confirmOverdraw(context, store, changes) || !context.mounted) return;
                         final ids = transfer
                             ? store.acceptTransfer(d, fromId: from, toId: to, amount: amount)
-                            : store.acceptDetection(d, categoryId: cat, accountId: _account, isIncome: income, title: name, amount: amount);
+                            : store.acceptDetection(d, categoryId: splitting ? shares.first.categoryId : cat, accountId: _account, isIncome: income, title: name, amount: amount, splits: splitting ? shares : const []);
                         showToast(context, 'Added ${transfer ? 'transfer' : name}.', onUndo: () => store.undoAccept(d, ids));
                       },
               ),

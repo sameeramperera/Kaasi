@@ -54,7 +54,7 @@ class _AppLockGateState extends State<AppLockGate> {
   Future<void> _unlock() async {
     if (_asking) return;
     setState(() => _asking = true);
-    final ok = await AppLock.check('Unlock Kaasi');
+    final ok = await AppLock.check('Authenticate using your biometric credentials');
     if (mounted) {
       setState(() {
         _asking = false;
