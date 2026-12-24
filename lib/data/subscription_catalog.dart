@@ -63,6 +63,7 @@ const subCatalog = [
   SubService('1password', '1Password', 'Cloud & apps', 0x145FE4),
   SubService('bitwarden', 'Bitwarden', 'Cloud & apps', 0x175DDC),
   SubService('proton', 'Proton', 'Cloud & apps', 0x6D4AFF),
+  SubService('tuta', 'Tuta', 'Cloud & apps', 0x850122, symbol: 'mail'),
   SubService('nordvpn', 'NordVPN', 'Cloud & apps', 0x4687FF),
   SubService('expressvpn', 'ExpressVPN', 'Cloud & apps', 0xDA3940),
   SubService('playstation', 'PlayStation Plus', 'Games', 0x0070D1),
