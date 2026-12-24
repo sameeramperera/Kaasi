@@ -47,7 +47,7 @@ class _SubscriptionAnalyticsState extends State<SubscriptionAnalytics> {
     final c = context.c;
     final n = DateTime.now();
     final today = DateTime(n.year, n.month, n.day);
-    final subs = store.subscriptions;
+    final subs = store.subscriptions.where((x) => !x.recurring).toList();
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);
 
     double total(DateTime p) {

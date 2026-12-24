@@ -540,7 +540,8 @@ class KaasiStore extends ChangeNotifier {
   }
 
   /// Not ended, cheapest per month last.
-  List<Subscription> activeSubscriptions(DateTime today) => subscriptions.where((x) => !x.isEnded(today)).toList()..sort((a, b) => b.monthlyCost.compareTo(a.monthlyCost));
+  List<Subscription> activeSubscriptions(DateTime today, {bool recurring = false}) =>
+      subscriptions.where((x) => x.recurring == recurring && !x.isEnded(today)).toList()..sort((a, b) => b.monthlyCost.compareTo(a.monthlyCost));
 
   /// Renewal reminders for the next 400 days, worded here so Android only posts them.
   List<Map<String, String>> subscriptionReminders(DateTime today) {
@@ -550,11 +551,12 @@ class KaasiStore extends ChangeNotifier {
       for (final pay in x.paymentsBetween(today, today.add(const Duration(days: 400)))) {
         if (subscriptionSkipped(x, pay)) continue;
         final on = DateTime(pay.year, pay.month, pay.day - x.remindDays);
+        final verb = x.recurring ? 'is due' : 'renews';
         final when = switch (x.remindDays) {
-          0 => 'renews today',
-          1 => 'renews tomorrow',
-          7 => 'renews in a week',
-          final n => 'renews in $n days',
+          0 => '$verb today',
+          1 => '$verb tomorrow',
+          7 => '$verb in a week',
+          final n => '$verb in $n days',
         };
         final account = accounts.where((a) => a.id == x.accountId).firstOrNull;
         out.add({
@@ -567,12 +569,12 @@ class KaasiStore extends ChangeNotifier {
     return out;
   }
 
-  double subscriptionsPerMonth(DateTime today) => activeSubscriptions(today).fold(0, (s, x) => s + x.monthlyCost);
+  double subscriptionsPerMonth(DateTime today, {bool recurring = false}) => activeSubscriptions(today, recurring: recurring).fold(0, (s, x) => s + x.monthlyCost);
 
   /// What falls due in [today]'s month: marked paid (early ones too), and still to pay.
-  ({double paid, double pending}) subscriptionsThisMonth(DateTime today) {
+  ({double paid, double pending}) subscriptionsThisMonth(DateTime today, {bool recurring = false}) {
     var paid = 0.0, pending = 0.0;
-    for (final x in subscriptions) {
+    for (final x in subscriptions.where((x) => x.recurring == recurring)) {
       for (final d in x.paymentsInMonth(today)) {
         if (subscriptionSkipped(x, d)) continue;
         if (subscriptionPaid(x, d)) {

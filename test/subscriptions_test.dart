@@ -113,7 +113,6 @@ void main() {
     expect(find.text('Custom'), findsNothing);
     await t.tap(find.text('Spotify'));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).first, 'Music');
     await t.enterText(find.widgetWithText(TextField, '0'), '450');
     await t.tap(find.text('Yearly'));
     await t.pump();
