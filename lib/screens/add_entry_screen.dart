@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../data/kaasi_store.dart';
 import '../data/models.dart';
+import '../data/goal.dart';
 import '../theme/kaasi_theme.dart';
 import '../widgets/amount_keypad.dart';
 import '../widgets/category_picker.dart';
@@ -48,6 +49,9 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   String? _categoryId;
   late String _from;
   late String _to;
+
+  /// A transfer into a goal rather than an account.
+  String? _toGoal;
   int _swaps = 0;
   bool _showSumTip = false;
   DateTime _date = DateTime.now();
@@ -83,6 +87,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       _categoryId = e.categoryId ?? _categoryId;
       _from = e.accountId;
       _to = e.toAccountId ?? (e.accountId == _to ? _from : _to);
+      _toGoal = e.toGoalId;
       _date = e.date;
       _note.text = e.note;
       // A title that is only the category's name was never typed.
@@ -192,7 +197,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
       kind: _kind,
       amount: v,
       accountId: _from,
-      toAccountId: _kind == EntryKind.transfer ? _to : null,
+      toAccountId: _kind == EntryKind.transfer && _toGoal == null ? _to : null,
       fee: e == null ? _feeValue : 0,
       replacing: e,
     );
@@ -251,7 +256,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   Future<void> _pickAccount(bool from) async {
     _closeInputs();
     final store = context.read<KaasiStore>();
-    final current = from ? _from : _to;
+    final current = from ? _from : (_toGoal != null ? 'goal:$_toGoal' : _to);
     final picked = await showKaasiSheet<String>(context, (ctx) {
       final c = ctx.c;
       return Column(
@@ -269,11 +274,32 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
               trailing: current == a.id ? AppIcon(ms('check'), color: c.link) : null,
               onTap: () => Navigator.of(ctx).pop(a.id),
             ),
+          // Money can go into a goal too.
+          if (!from && _kind == EntryKind.transfer && store.goals.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+              child: Text('GOALS', style: ts(12, 700, c.muted)),
+            ),
+            for (final g in store.goals)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: IconTile(icon: ms(g.icon), swatch: c.swatch(g.hue), size: 40, iconSize: 20, radius: 13),
+                title: Text(g.name, style: ts(15, 700, c.text)),
+                subtitle: Text('${store.money(store.goalView(g).saved)} of ${store.money(g.target)}', style: ts(12, 500, c.muted)),
+                trailing: current == 'goal:${g.id}' ? AppIcon(ms('check'), color: c.link) : null,
+                onTap: () => Navigator.of(ctx).pop('goal:${g.id}'),
+              ),
+          ],
         ],
       );
     });
     if (picked == null) return;
     setState(() {
+      if (picked.startsWith('goal:')) {
+        _toGoal = picked.substring(5);
+        return;
+      }
+      if (!from) _toGoal = null;
       // Picking the account on the other side swaps them.
       if (_kind == EntryKind.transfer && picked == (from ? _to : _from)) {
         _swapAccounts();
@@ -286,6 +312,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
   }
 
   void _swapAccounts() {
+    // A goal can only be the destination.
+    if (_toGoal != null) return;
     _swaps++;
     final f = _from;
     _from = _to;
@@ -390,7 +418,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> with WidgetsBindingObse
                       const SizedBox(height: 18),
                       _TransferCard(
                         from: store.account(_from),
-                        to: store.account(_to),
+                        to: _toGoal == null ? store.account(_to) : null,
+                        toGoal: _toGoal == null ? null : store.goals.where((g) => g.id == _toGoal).map(store.goalView).firstOrNull,
                         amount: _value,
                         fee: _feeValue,
                         onPickFrom: () => _pickAccount(true),
@@ -766,6 +795,7 @@ class _TransferCard extends StatelessWidget {
   const _TransferCard({
     required this.from,
     required this.to,
+    this.toGoal,
     required this.amount,
     required this.fee,
     required this.onPickFrom,
@@ -774,7 +804,10 @@ class _TransferCard extends StatelessWidget {
     required this.swaps,
   });
   final Account from;
-  final Account to;
+  final Account? to;
+
+  /// Instead of [to]: the goal the money goes into.
+  final Goal? toGoal;
   final double? amount;
   final double fee;
   final VoidCallback onPickFrom;
@@ -786,9 +819,9 @@ class _TransferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final store = context.watch<KaasiStore>();
-    final v = (amount ?? 0) > 0 && from.id != to.id ? amount! : null;
+    final v = (amount ?? 0) > 0 && from.id != to?.id ? amount! : null;
 
-    Widget slot(String label, Account a, VoidCallback onTap, double? after) => Material(
+    Widget slot(String label, String icon, Hue hue, String name, double balance, VoidCallback onTap, double? after) => Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
@@ -796,7 +829,7 @@ class _TransferCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
           child: Row(
             children: [
-              IconTile(icon: a.icon, swatch: c.swatch(a.hue), size: 44, iconSize: 22, radius: 14),
+              IconTile(icon: icon, swatch: c.swatch(hue), size: 44, iconSize: 22, radius: 14),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -804,7 +837,7 @@ class _TransferCard extends StatelessWidget {
                   children: [
                     Text(label, style: ts(12, 600, c.muted)),
                     const SizedBox(height: 2),
-                    Text(a.name, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(name, style: ts(16, 800, c.text), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -812,8 +845,11 @@ class _TransferCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(store.hideAmounts ? '••••' : store.money(a.balance), style: ts(13, 600, after == null ? c.text : c.muted)),
-                  if (after != null && !store.hideAmounts) ...[const SizedBox(height: 2), Text('→ ${store.money(after)}', style: ts(14, 800, after < a.balance ? c.warn : c.pos))],
+                  Text(store.hideAmounts ? '••••' : store.money(balance), style: ts(13, 600, after == null ? c.text : c.muted)),
+                  if (after != null && !store.hideAmounts) ...[
+                    const SizedBox(height: 2),
+                    Text('→ ${store.money(after)}', style: ts(14, 800, after < balance ? c.warn : c.pos)),
+                  ],
                 ],
               ),
               const SizedBox(width: 6),
@@ -834,9 +870,12 @@ class _TransferCard extends StatelessWidget {
           children: [
             Column(
               children: [
-                slot('Move from', from, onPickFrom, v == null ? null : from.balance - v - fee),
+                slot('Move from', from.icon, from.hue, from.name, from.balance, onPickFrom, v == null ? null : from.balance - v - fee),
                 Container(height: 1, color: c.border),
-                slot('Move to', to, onPickTo, v == null ? null : to.balance + v),
+                if (toGoal case final g?)
+                  slot('Move to goal', ms(g.icon), g.hue, g.name, g.saved, onPickTo, (amount ?? 0) > 0 ? g.saved + amount! : null)
+                else
+                  slot('Move to', to!.icon, to!.hue, to!.name, to!.balance, onPickTo, v == null ? null : to!.balance + v),
               ],
             ),
             // A 36px button with a 48px tap area.

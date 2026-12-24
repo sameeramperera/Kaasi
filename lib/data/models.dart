@@ -208,6 +208,7 @@ class Entry {
     required this.date,
     required this.accountId,
     this.toAccountId,
+    this.toGoalId,
     this.categoryId,
     this.title = '',
     this.note = '',
@@ -222,6 +223,9 @@ class Entry {
   final DateTime date;
   final String accountId;
   final String? toAccountId;
+
+  /// A transfer into a goal instead of an account: the money leaves [accountId] and counts towards that goal.
+  final String? toGoalId;
   final String? categoryId;
   final String title;
   final String note;

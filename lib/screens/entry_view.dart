@@ -147,7 +147,7 @@ class _EntryView extends StatelessWidget {
         Divider(height: 1, color: c.border),
         row('Type', kind),
         if (cat != null) row('Category', parent == null ? cat.name : '${parent.name} › ${cat.name}', icon: cat.icon),
-        if (tr) ...[row('From', name(e.accountId)), row('To', name(e.toAccountId))] else row(isIn ? 'Received into' : 'Paid from', name(e.accountId)),
+        if (tr) ...[row('From', name(e.accountId)), row('To', e.toGoalId != null ? (store.transferTarget(e) ?? '?') : name(e.toAccountId))] else row(isIn ? 'Received into' : 'Paid from', name(e.accountId)),
         row('When', '$day, ${store.time(e.date)}'),
         if (e.note.trim().isNotEmpty) row('Note', e.note.trim()),
         if (e.auto) row('Added from', 'A notification or a scanned bill'),

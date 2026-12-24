@@ -27,7 +27,7 @@ String entriesCsv(KaasiStore store, List<Entry> list) {
         q(e.title),
         q(cat(e.categoryId)),
         q(acct(e.accountId)),
-        q(acct(e.toAccountId)),
+        q(e.toGoalId != null ? (store.transferTarget(e) ?? '') : acct(e.toAccountId)),
         (e.kind == EntryKind.expense ? -e.amount : e.amount).toStringAsFixed(2),
         store.currency.code,
         q(e.note),

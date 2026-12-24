@@ -155,7 +155,7 @@ Spendable spendable(KaasiStore s, DateTime today) {
   var saved = 0.0;
   for (final e in s.entries) {
     if (e.date.isBefore(monthStart) || e.date.isAfter(today)) continue;
-    final from = saving.contains(e.accountId), to = saving.contains(e.toAccountId);
+    final from = saving.contains(e.accountId), to = saving.contains(e.toAccountId) || e.toGoalId != null;
     saved += switch (e.kind) {
       EntryKind.income when from => e.amount,
       EntryKind.expense when from => -e.amount,

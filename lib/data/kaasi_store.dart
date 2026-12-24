@@ -11,6 +11,7 @@ import '../theme/kaasi_theme.dart';
 import 'bill_parser.dart';
 import 'kaasi_data.dart';
 import 'capture_rules.dart';
+import 'goal.dart';
 import 'insights.dart' show defaultEssentials;
 import 'message_template.dart';
 import 'subscription.dart';
@@ -111,6 +112,7 @@ class KaasiStore extends ChangeNotifier {
       'accountLinks': data.settings['accountLinks'] ?? const <Object>[],
       'rules': data.settings['rules'] ?? const <Object>[],
       'subscriptions': data.settings['subscriptions'] ?? const <Object>[],
+      'goals': data.settings['goals'] ?? const <Object>[],
     }, replace: true);
   }
 
@@ -269,6 +271,7 @@ class KaasiStore extends ChangeNotifier {
     _readLinks(p.getString('accountLinks'));
     _readRules(p.getString('rules'));
     _readSubscriptions(p.getString('subscriptions'));
+    _readGoals(p.getString('goals'));
     customCategories
       ..clear()
       ..addAll(_decodeCategories(p.getString('customCategories')));
@@ -341,9 +344,88 @@ class KaasiStore extends ChangeNotifier {
     'accountLinks': [for (final l in accountLinks) l.toJson()],
     'rules': [for (final r in rules) r.toJson()],
     'subscriptions': [for (final x in subscriptions) x.toJson()],
+    'goals': [for (final g in goals) g.toJson()],
   };
 
   final List<Subscription> subscriptions = [];
+
+  /// Things being saved for.
+  final List<Goal> goals = [];
+
+  void _readGoals(Object? raw) {
+    Object? j = raw;
+    if (raw is String) {
+      try {
+        j = jsonDecode(raw);
+      } catch (_) {
+        return;
+      }
+    }
+    if (j is! List) return;
+    goals
+      ..clear()
+      ..addAll(j.map(Goal.fromJson).whereType<Goal>());
+  }
+
+  String newGoalId() => _next('goal');
+
+  void saveGoal(Goal g) {
+    final i = goals.indexWhere((x) => x.id == g.id);
+    if (i < 0) {
+      goals.add(g);
+    } else {
+      goals[i] = g;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  /// Money moved from accounts into [goalId] by transfers.
+  double goalHeld(String goalId) => entries.where((e) => e.kind == EntryKind.transfer && e.toGoalId == goalId).fold(0.0, (t, e) => t + e.amount);
+
+  /// All of it, for net worth: it left the accounts but is still yours.
+  double get goalsHeld => goals.fold(0.0, (t, g) => t + goalHeld(g.id));
+
+  /// [g] with the transfers into it counted among its savings.
+  Goal goalView(Goal g) {
+    final moved = [
+      for (final e in entries)
+        if (e.kind == EntryKind.transfer && e.toGoalId == g.id) GoalSaving(id: 'e:${e.id}', date: e.date, amount: e.amount, note: 'From ${account(e.accountId).name}'),
+    ];
+    return moved.isEmpty ? g : g.copyWith(savings: [...g.savings, ...moved]);
+  }
+
+  /// The name of where a transfer went: an account or a goal.
+  String? transferTarget(Entry e) => e.toGoalId != null ? goals.where((g) => g.id == e.toGoalId).firstOrNull?.name : accounts.where((a) => a.id == e.toAccountId).firstOrNull?.name;
+
+  /// Deleting a goal sends what was moved into it back to the accounts it came from.
+  void deleteGoal(String id) {
+    for (final e in entries.where((e) => e.toGoalId == id).toList()) {
+      deleteEntry(e.id);
+    }
+    goals.removeWhere((g) => g.id == id);
+    notifyListeners();
+    _save();
+  }
+
+  /// Puts [amount] towards the goal, or takes it back out when negative. Returns the new saving's id, for undo.
+  String? addToGoal(String goalId, double amount, {String note = '', DateTime? date}) {
+    final i = goals.indexWhere((g) => g.id == goalId);
+    if (i < 0 || amount == 0) return null;
+    final s = GoalSaving(id: _next('gs'), date: date ?? now, amount: amount, note: note);
+    goals[i] = goals[i].copyWith(savings: [...goals[i].savings, s]);
+    notifyListeners();
+    _save();
+    return s.id;
+  }
+
+  void removeGoalSaving(String goalId, String savingId) {
+    final i = goals.indexWhere((g) => g.id == goalId);
+    if (i < 0) return;
+    goals[i] = goals[i].copyWith(savings: [for (final s in goals[i].savings) if (s.id != savingId) s]);
+    notifyListeners();
+    _save();
+  }
 
   void _readSubscriptions(Object? raw) {
     Object? j = raw;
@@ -786,6 +868,7 @@ class KaasiStore extends ChangeNotifier {
     if (s['accountLinks'] is List) _readLinks(s['accountLinks']);
     if (s['rules'] is List) _readRules(s['rules']);
     if (s['subscriptions'] is List) _readSubscriptions(s['subscriptions']);
+    if (s['goals'] is List) _readGoals(s['goals']);
     if (s['mutedApps'] is List) {
       mutedApps
         ..clear()
@@ -833,6 +916,7 @@ class KaasiStore extends ChangeNotifier {
     await p.setString('accountLinks', jsonEncode([for (final l in accountLinks) l.toJson()]));
     await p.setString('rules', jsonEncode([for (final r in rules) r.toJson()]));
     await p.setString('subscriptions', jsonEncode([for (final x in subscriptions) x.toJson()]));
+    await p.setString('goals', jsonEncode([for (final g in goals) g.toJson()]));
   }
 
   void setThemeMode(ThemeMode m) {
@@ -1078,7 +1162,7 @@ class KaasiStore extends ChangeNotifier {
   double get totalBalance => moneyAccounts.fold(0, (s, a) => s + a.balance);
 
   /// Assets count as something you have.
-  double get youHave => accounts.where((a) => a.balance > 0).fold<double>(0, (s, a) => s + a.balance) + assetsTotal;
+  double get youHave => accounts.where((a) => a.balance > 0).fold<double>(0, (s, a) => s + a.balance) + assetsTotal + goalsHeld;
   double get youOwe => accounts.where((a) => a.balance < 0).fold(0, (s, a) => s - a.balance);
   double get netWorth => youHave - youOwe;
 
@@ -1115,7 +1199,7 @@ class KaasiStore extends ChangeNotifier {
       cat?.name,
       category(cat?.parentId)?.name,
       acct(e.accountId),
-      acct(e.toAccountId),
+      transferTarget(e) ?? acct(e.toAccountId),
       plainAmount(e.amount),
     ].whereType<String>().join(' ').toLowerCase();
     return q.toLowerCase().replaceAll(',', '').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).every(text.contains);
@@ -1136,6 +1220,7 @@ class KaasiStore extends ChangeNotifier {
     required double amount,
     required String accountId,
     String? toAccountId,
+    String? toGoalId,
     String? categoryId,
     String title = '',
     String note = '',
@@ -1325,6 +1410,7 @@ class KaasiStore extends ChangeNotifier {
     required double amount,
     required String accountId,
     String? toAccountId,
+    String? toGoalId,
     String? categoryId,
     String note = '',
     required DateTime date,
@@ -1334,6 +1420,7 @@ class KaasiStore extends ChangeNotifier {
     final old = entries[i];
     if (!canEdit(old)) return;
     _applyBalance(old, -1);
+    final toGoal = kind == EntryKind.transfer && goals.any((g) => g.id == toGoalId);
     // A title that was only the old category's name follows the new category.
     final titleWasCategory = old.title == (category(old.categoryId)?.name ?? (old.kind == EntryKind.transfer ? 'Transfer' : ''));
     final follow = category(categoryId)?.name ?? (kind == EntryKind.transfer ? 'Transfer' : '');
@@ -1344,7 +1431,8 @@ class KaasiStore extends ChangeNotifier {
       amount: amount,
       date: date,
       accountId: accountId,
-      toAccountId: kind == EntryKind.transfer ? toAccountId : null,
+      toAccountId: kind == EntryKind.transfer && !toGoal ? toAccountId : null,
+      toGoalId: toGoal ? toGoalId : null,
       categoryId: kind == EntryKind.transfer ? null : categoryId,
       title: newTitle,
       note: note,
