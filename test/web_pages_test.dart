@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kaasi/data/goal.dart';
 import 'package:kaasi/data/kaasi_store.dart';
 import 'package:kaasi/data/models.dart';
 import 'package:kaasi/screens/desktop_shell.dart';
@@ -45,6 +46,9 @@ void main() {
       ('Assets', 'No assets yet'),
       ('Review', 'Found payments'),
       ('Subscriptions', 'No subscriptions yet'),
+      ('Goals', 'No goals yet'),
+      ('Bills', 'No bills yet'),
+      ('Lend & borrow', 'Owed to you'),
       ('Settings', 'Time format'),
     ]) {
       await t.tap(find.text(page).first);
@@ -78,6 +82,44 @@ void main() {
     expect(s.entries.length, before + 1);
     final e = s.entries.last;
     expect((e.kind, e.amount, e.categoryId, e.title), (EntryKind.expense, 1250, 'food', 'Fresh Mart'));
+  });
+
+  testWidgets('New entry can be split between categories, and a transfer can go into a goal', (t) async {
+    final s = await _open(t);
+    s.saveGoal(
+      Goal(id: 'g', name: 'Laptop', icon: 'savings', hue: Hue.green, target: 50000),
+    );
+    await t.tap(find.text('New entry'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).at(1), 'Fresh Mart');
+    await t.enterText(find.byType(TextField).at(2), '1000');
+    await t.tap(find.text('Groceries').last);
+    await t.pump();
+    await t.tap(find.text('Split between categories'));
+    await t.pump();
+    await t.tap(find.text('Food').last);
+    await t.pump();
+    expect(find.text('SPLIT BETWEEN'), findsOneWidget);
+    expect(find.text('Rs 1,000.00 of Rs 1,000.00 assigned'), findsOneWidget);
+    await t.tap(find.text('Save expense'));
+    await t.pumpAndSettle();
+    final e = s.entries.last;
+    expect((e.isSplit, e.amountIn('groceries'), e.amountIn('food')), (true, 500, 500));
+
+    await t.tap(find.text('New entry'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Transfer'));
+    await t.pump();
+    await t.enterText(find.byType(TextField).at(1), '300');
+    await t.pump();
+    await t.tap(find.text(s.account(s.defaultAccountId(1)).name).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Goal · Laptop'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save transfer'));
+    await t.pumpAndSettle();
+    final tr = s.entries.last;
+    expect((tr.kind, tr.toGoalId, tr.toAccountId, tr.amount), (EntryKind.transfer, 'g', null, 300));
   });
 
   testWidgets('Accounts: Delete explains why an account with entries can only be archived', (t) async {

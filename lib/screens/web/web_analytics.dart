@@ -67,9 +67,11 @@ class _WebAnalyticsState extends State<WebAnalytics> {
     // Days so far: the whole period, or up to today if it isn't over.
     final days = math.max(1, (now.isBefore(end) ? DateTime(now.year, now.month, now.day + 1) : end).difference(start).inDays);
     final byCat = <String, double>{};
-    for (final e in inRange.where((e) => e.kind == EntryKind.expense && e.categoryId != null)) {
-      final id = store.mainCategory(e.categoryId)!.id;
-      byCat[id] = (byCat[id] ?? 0) + e.amount;
+    for (final e in inRange.where((e) => e.kind == EntryKind.expense)) {
+      for (final p in e.shares) {
+        final id = store.mainCategory(p.categoryId)?.id;
+        if (id != null) byCat[id] = (byCat[id] ?? 0) + p.amount;
+      }
     }
     final spending = byCat.entries.map((t) => MapEntry(store.category(t.key)!, t.value)).toList()..sort((a, b) => b.value.compareTo(a.value));
     String amt(double v) => store.hideAmounts ? '••••' : store.money(v);

@@ -12,7 +12,7 @@ import '../../widgets/common.dart';
 import '../entry_view.dart';
 import '../notifications_screen.dart';
 
-enum WebTab { overview, transactions, analytics, accounts, assets, subscriptions, review, settings }
+enum WebTab { overview, transactions, analytics, accounts, goals, subscriptions, bills, lend, assets, review, settings }
 
 class WebNav extends InheritedWidget {
   const WebNav({super.key, required super.child, required this.go, required this.search, required this.entry, required this.showCategory});
@@ -539,7 +539,13 @@ class _Row extends StatelessWidget {
     final icon = cat?.icon ?? ms(fix ? 'tune' : 'swap_horiz');
     final hue = cat?.hue ?? Hue.gray;
     final amount = store.hideAmounts ? '••••' : '${isIn ? '+' : (e.kind == EntryKind.expense ? '−' : '')}${store.number(e.amount)}';
-    final catName = tr ? 'Transfer' : (fix ? 'Balance fix' : (cat == null ? '—' : (cat.isSub ? '${store.category(cat.parentId)?.name} › ${cat.name}' : cat.name)));
+    final catName = tr
+        ? 'Transfer'
+        : (fix
+              ? 'Balance fix'
+              : (e.isSplit
+                    ? e.splits.map((p) => store.category(p.categoryId)?.name).whereType<String>().join(' + ')
+                    : (cat == null ? '—' : (cat.isSub ? '${store.category(cat.parentId)?.name} › ${cat.name}' : cat.name))));
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -568,7 +574,7 @@ class _Row extends StatelessWidget {
               ],
             ),
             Text(catName, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, 500, c.muted)),
-            Text(tr ? '${name(e.accountId)} → ${name(e.toAccountId)}' : name(e.accountId), maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14, 500, c.muted)),
+            Text(tr ? '${name(e.accountId)} → ${e.toGoalId != null ? (store.transferTarget(e) ?? '?') : name(e.toAccountId)}' : name(e.accountId), maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(14, 500, c.muted)),
             Text(amount, style: ts(14, 700, isIn ? c.pos : c.text)),
           ], ts(14, 500, c.text)),
         ),

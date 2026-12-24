@@ -16,6 +16,9 @@ import 'web/web_kit.dart';
 import 'web/web_overview.dart';
 import 'web/web_review.dart';
 import 'web/web_settings.dart';
+import 'web/web_bills.dart';
+import 'web/web_goals.dart';
+import 'web/web_lend_borrow.dart';
 import 'web/web_subscriptions.dart';
 import 'web/web_transactions.dart';
 
@@ -74,8 +77,11 @@ class _DesktopShellState extends State<DesktopShell> {
                   WebTab.transactions => WebTransactions(query: _query, preset: _preset),
                   WebTab.analytics => const WebAnalytics(),
                   WebTab.accounts => const WebAccounts(),
-                  WebTab.assets => const WebAssets(),
+                  WebTab.goals => const WebGoals(),
                   WebTab.subscriptions => const WebSubscriptions(),
+                  WebTab.bills => const WebBills(),
+                  WebTab.lend => const WebLendBorrow(),
+                  WebTab.assets => const WebAssets(),
                   WebTab.review => const WebReview(),
                   WebTab.settings => const WebSettings(),
                 },
@@ -97,7 +103,8 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final review = context.select<KaasiStore, int>((s) => s.detections.length);
-    Widget item(WebTab t, String icon, String label, {int badge = 0}) => _NavItem(icon: icon, label: label, badge: badge, selected: tab == t, onTap: () => onTab(t));
+    Widget item(WebTab t, String icon, String label, {int badge = 0}) =>
+        _NavItem(icon: icon, label: label, badge: badge, selected: tab == t, onTap: () => onTab(t));
     return Container(
       width: 232,
       decoration: BoxDecoration(
@@ -122,8 +129,11 @@ class _Sidebar extends StatelessWidget {
           item(WebTab.transactions, 'history', 'Transactions'),
           item(WebTab.analytics, 'bar_chart', 'Analytics'),
           item(WebTab.accounts, 'account_balance_wallet', 'Accounts'),
-          item(WebTab.assets, 'real_estate_agent', 'Assets'),
+          item(WebTab.goals, 'flag', 'Goals'),
           item(WebTab.subscriptions, 'autorenew', 'Subscriptions'),
+          item(WebTab.bills, 'receipt_long', 'Bills'),
+          item(WebTab.lend, 'handshake', 'Lend & borrow'),
+          item(WebTab.assets, 'real_estate_agent', 'Assets'),
           // Opens as a dialog over the page, like the phone's menu does.
           _NavItem(icon: 'call_split', label: 'Quick split', selected: false, onTap: () => openQuickSplit(context)),
           item(WebTab.review, 'inbox', 'Review', badge: review),
