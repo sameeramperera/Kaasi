@@ -240,7 +240,7 @@ class PayButton extends StatelessWidget {
   /// The payment to offer: one this month, the first not yet written first; null when none.
   static DateTime? dayFor(KaasiStore store, Subscription sub, DateTime today) {
     final days = sub.paymentsInMonth(today);
-    return days.where((d) => !store.subscriptionPaid(sub, d)).firstOrNull ?? days.lastOrNull;
+    return days.where((d) => !store.subscriptionPaid(sub, d) && !store.subscriptionSkipped(sub, d)).firstOrNull ?? days.lastOrNull;
   }
 
   static bool isThisMonth(DateTime day, DateTime today) => day.year == today.year && day.month == today.month;
@@ -254,7 +254,32 @@ class PayButton extends StatelessWidget {
     final done = store.subscriptionPaid(sub, day);
     final early = !done && !isDueSoon(day, _today());
     final month = DateFormat('MMM').format(day);
-    return Semantics(
+    final skipped = store.subscriptionSkipped(sub, day);
+    if (skipped) {
+      return Material(
+        color: c.surface2,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () {
+            store.unskipSubscription(sub, day);
+            showToast(context, '$month is due again.');
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(ms('undo'), size: 16, color: c.muted),
+                const SizedBox(width: 4),
+                Text('$month skipped · Undo', style: ts(12, 700, c.muted)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final pill = Semantics(
       button: !done,
       child: Material(
         color: done ? c.posTint : c.accentTint,
@@ -282,6 +307,30 @@ class PayButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (done) return pill;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        pill,
+        Material(
+          color: c.surface2,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              store.skipSubscription(sub, day);
+              showToast(context, '$month skipped. It won\'t be due or counted.', onUndo: () => store.unskipSubscription(sub, day));
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Text('Skip $month', style: ts(12, 700, c.muted)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1370,6 +1419,7 @@ class _SubscriptionEditorState extends State<SubscriptionEditor> {
                       remindDays: _remindDays,
                       service: _service,
                       paid: _old?.paid ?? const {},
+                      skipped: _old?.skipped ?? const {},
                     ),
                   );
                   Navigator.of(context).pop();

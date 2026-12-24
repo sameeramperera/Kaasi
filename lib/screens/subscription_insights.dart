@@ -39,7 +39,10 @@ class SubscriptionInsights extends StatelessWidget {
     if (sub == null) {
       return Row(
         children: [
-          if (!isDesktop(context)) ...[RoundIconButton(icon: ms('chevron_left'), label: 'Back', onTap: () => Navigator.of(context).pop()), const SizedBox(width: 12)],
+          if (!isDesktop(context)) ...[
+            RoundIconButton(icon: ms('chevron_left'), label: 'Back', onTap: () => Navigator.of(context).pop()),
+            const SizedBox(width: 12),
+          ],
           Expanded(child: Text('This subscription was deleted.', style: ts(15, 600, c.muted))),
         ],
       );
@@ -100,7 +103,10 @@ class SubscriptionInsights extends StatelessWidget {
       children: [
         Row(
           children: [
-            if (!isDesktop(context)) ...[RoundIconButton(icon: ms('chevron_left'), label: 'Back', onTap: () => Navigator.of(context).pop()), const SizedBox(width: 12)],
+            if (!isDesktop(context)) ...[
+              RoundIconButton(icon: ms('chevron_left'), label: 'Back', onTap: () => Navigator.of(context).pop()),
+              const SizedBox(width: 12),
+            ],
             const Spacer(),
             RoundIconButton(
               icon: ms('edit'),
@@ -165,19 +171,49 @@ class SubscriptionInsights extends StatelessWidget {
                     child: Row(
                       children: [
                         Expanded(child: Text(DateFormat('EEE d MMM yyyy').format(d), style: ts(14, 600, c.text))),
-                        if (store.subscriptionPaid(sub, d))
-                          Text('Paid', style: ts(12, 800, c.pos))
-                        else
-                          InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => markSubscriptionPaid(context, sub, d),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              child: Text('Mark paid', style: ts(12, 700, c.link)),
+                        Flexible(
+                          flex: 3,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (store.subscriptionPaid(sub, d))
+                                  Text('Paid', style: ts(12, 800, c.pos))
+                                else if (store.subscriptionSkipped(sub, d))
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => store.unskipSubscription(sub, d),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                      child: Text('Skipped · Undo', style: ts(12, 700, c.muted)),
+                                    ),
+                                  )
+                                else ...[
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => store.skipSubscription(sub, d),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                      child: Text('Skip', style: ts(12, 700, c.muted)),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => markSubscriptionPaid(context, sub, d),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                      child: Text('Mark paid', style: ts(12, 700, c.link)),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 12),
+                                Text(amt(sub.price), style: ts(14, 800, c.text)),
+                              ],
                             ),
                           ),
-                        const SizedBox(width: 12),
-                        Text(amt(sub.price), style: ts(14, 800, c.text)),
+                        ),
                       ],
                     ),
                   ),

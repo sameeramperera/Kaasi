@@ -68,7 +68,7 @@ List<MoneyEvent> billsDue(KaasiStore s, DateTime today, DateTime to) {
   final out = <MoneyEvent>[];
   for (final x in s.subscriptions) {
     for (final d in x.paymentsBetween(from, last)) {
-      if (!s.subscriptionPaid(x, d)) out.add(MoneyEvent(d, x.name, -x.price));
+      if (!s.subscriptionPaid(x, d) && !s.subscriptionSkipped(x, d)) out.add(MoneyEvent(d, x.name, -x.price));
     }
   }
   for (final a in s.accounts) {

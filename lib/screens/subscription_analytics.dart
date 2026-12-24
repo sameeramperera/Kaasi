@@ -52,13 +52,13 @@ class _SubscriptionAnalyticsState extends State<SubscriptionAnalytics> {
 
     double total(DateTime p) {
       final (a, b) = _range(p);
-      return subs.fold(0, (s, x) => s + x.paymentsBetween(a, b).length * x.price);
+      return subs.fold(0, (s, x) => s + x.paymentsBetween(a, b).where((d) => !store.subscriptionSkipped(x, d)).length * x.price);
     }
 
     final (from, to) = _range(_picked);
     final rows = [
       for (final x in subs)
-        if (x.paymentsBetween(from, to).toList() case final days when days.isNotEmpty) (x, days.length * x.price, days.where((d) => store.subscriptionPaid(x, d)).length * x.price),
+        if (x.paymentsBetween(from, to).where((d) => !store.subscriptionSkipped(x, d)).toList() case final days when days.isNotEmpty) (x, days.length * x.price, days.where((d) => store.subscriptionPaid(x, d)).length * x.price),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     final estimate = rows.fold<double>(0, (s, r) => s + r.$2);
     final spent = rows.fold<double>(0, (s, r) => s + r.$3);

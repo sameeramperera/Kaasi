@@ -472,9 +472,22 @@ class KaasiStore extends ChangeNotifier {
     return id != null && entries.any((e) => e.id == id);
   }
 
-  /// The next payment on or after [today] not yet marked paid; null once ended.
+  bool subscriptionSkipped(Subscription x, DateTime day) => x.skipped.contains(payKey(day)) && !subscriptionPaid(x, day);
+
+  /// [day] won't be paid: it stops being due, reminded or counted as spend. Paying it later takes the skip back.
+  void skipSubscription(Subscription x, DateTime day) {
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(skipped: {...subscriptions[i].skipped, payKey(day)}));
+  }
+
+  void unskipSubscription(Subscription x, DateTime day) {
+    final i = subscriptions.indexWhere((y) => y.id == x.id);
+    if (i >= 0) saveSubscription(subscriptions[i].copyWith(skipped: {...subscriptions[i].skipped}..remove(payKey(day))));
+  }
+
+  /// The next payment on or after [today] not yet marked paid or skipped; null once ended.
   DateTime? subscriptionNextDue(Subscription x, DateTime today) =>
-      x.paymentsBetween(today, DateTime(today.year + 2, today.month, today.day)).where((d) => !subscriptionPaid(x, d)).firstOrNull;
+      x.paymentsBetween(today, DateTime(today.year + 2, today.month, today.day)).where((d) => !subscriptionPaid(x, d) && !subscriptionSkipped(x, d)).firstOrNull;
 
   /// Payments due by [today], plus any later ones already marked paid.
   List<DateTime> subscriptionPastPayments(Subscription x, DateTime today) => [
@@ -535,6 +548,7 @@ class KaasiStore extends ChangeNotifier {
     final out = <Map<String, String>>[];
     for (final x in subscriptions.where((x) => x.remind)) {
       for (final pay in x.paymentsBetween(today, today.add(const Duration(days: 400)))) {
+        if (subscriptionSkipped(x, pay)) continue;
         final on = DateTime(pay.year, pay.month, pay.day - x.remindDays);
         final when = switch (x.remindDays) {
           0 => 'renews today',
@@ -560,6 +574,7 @@ class KaasiStore extends ChangeNotifier {
     var paid = 0.0, pending = 0.0;
     for (final x in subscriptions) {
       for (final d in x.paymentsInMonth(today)) {
+        if (subscriptionSkipped(x, d)) continue;
         if (subscriptionPaid(x, d)) {
           paid += x.price;
         } else {

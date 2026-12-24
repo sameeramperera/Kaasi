@@ -58,6 +58,8 @@ class Subscription {
     this.remindDays = 1,
     this.service,
     this.paid = const {},
+    this.skipped = const {},
+    this.recurring = false,
   });
 
   final String id;
@@ -89,7 +91,13 @@ class Subscription {
   /// Payment day (yyyy-mm-dd) to the expense written for it.
   final Map<String, String> paid;
 
-  Subscription copyWith({Map<String, String>? paid}) => Subscription(
+  /// Payment days ([payKey]) the person is not paying: no due date, reminder or spend for them.
+  final Set<String> skipped;
+
+  /// A regular obligation (rent, insurance, a bill) rather than a service you could cancel. Listed under Bills.
+  final bool recurring;
+
+  Subscription copyWith({Map<String, String>? paid, Set<String>? skipped}) => Subscription(
     id: id,
     name: name,
     icon: icon,
@@ -106,6 +114,8 @@ class Subscription {
     remindDays: remindDays,
     service: service,
     paid: paid ?? this.paid,
+    skipped: skipped ?? this.skipped,
+    recurring: recurring,
   );
 
   DateTime get firstPayment => _day(trialEnd ?? start);
@@ -154,6 +164,8 @@ class Subscription {
     'remindDays': remindDays,
     if (service != null) 'service': service,
     if (paid.isNotEmpty) 'paid': paid,
+    if (skipped.isNotEmpty) 'skipped': skipped.toList(),
+    if (recurring) 'recurring': true,
   };
 
   static DateTime? _date(Object? v) => v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt()) : null;
@@ -180,6 +192,13 @@ class Subscription {
           ? {
               for (final e in (j['paid'] as Map).entries)
                 if (e.key is String && e.value is String) e.key as String: e.value as String,
+            }
+          : const {},
+      recurring: j['recurring'] == true,
+      skipped: j['skipped'] is List
+          ? {
+              for (final k in j['skipped'] as List)
+                if (k is String) k,
             }
           : const {},
     );
