@@ -1,0 +1,6 @@
+* Goals: save up for something, add money or move it in from an account
+* Bills for rent and other regular payments, apart from Subscriptions
+* Split one expense or income between several categories
+* Rules can offer several categories, or ignore messages by words, a whole message or sender
+* Skip a subscription month you do not pay
+* Lend & borrow has its own page, and the menu scrolls
