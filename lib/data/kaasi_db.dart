@@ -16,7 +16,7 @@ class KaasiDb implements KaasiStorage {
     final file = path ?? p.join(await f.getDatabasesPath(), 'kaasi.db');
     final db = await f.openDatabase(
       file,
-      options: OpenDatabaseOptions(version: 9, onCreate: _create, onUpgrade: _upgrade),
+      options: OpenDatabaseOptions(version: 13, onCreate: _create, onUpgrade: _upgrade),
     );
     return KaasiDb(db);
   }
@@ -53,7 +53,9 @@ class KaasiDb implements KaasiStorage {
         category_id TEXT,
         title TEXT NOT NULL DEFAULT '',
         note TEXT NOT NULL DEFAULT '',
-        auto INTEGER NOT NULL DEFAULT 0
+        auto INTEGER NOT NULL DEFAULT 0,
+        splits TEXT,
+        to_goal_id TEXT
       )''');
     await db.execute('CREATE INDEX entries_date ON entries(date)');
     await db.execute('''
@@ -82,7 +84,8 @@ class KaasiDb implements KaasiStorage {
         text TEXT NOT NULL DEFAULT '',
         category_id TEXT,
         reason TEXT,
-        to_account_id TEXT
+        to_account_id TEXT,
+        category_ids TEXT
       )''');
 
   /// Each step checks first, so an interrupted upgrade can run again.
@@ -106,9 +109,13 @@ class KaasiDb implements KaasiStorage {
       await db.execute("UPDATE accounts SET savings = 1 WHERE lower(name) LIKE '%saving%' AND grp != 'credit' AND is_loan = 0");
     }
     if (from < 9) await add('accounts', 'note', "TEXT NOT NULL DEFAULT ''");
+    if (from < 10) await add('entries', 'splits', 'TEXT');
+    if (from < 12) await add('detections', 'category_ids', 'TEXT');
+    if (from < 13) await add('entries', 'to_goal_id', 'TEXT');
   }
 
-  static Future<bool> _hasColumn(Database db, String table, String column) async => (await db.rawQuery('PRAGMA table_info($table)')).any((r) => r['name'] == column);
+  static Future<bool> _hasColumn(Database db, String table, String column) async =>
+      (await db.rawQuery('PRAGMA table_info($table)')).any((r) => r['name'] == column);
 
   Future<void> close() => _db.close();
 

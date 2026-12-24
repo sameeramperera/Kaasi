@@ -272,24 +272,36 @@ class _AccountCard extends StatelessWidget {
 
 /// Tapping it shows the entry; editing is a tap on the pencil there.
 class EntryRow extends StatelessWidget {
-  const EntryRow({super.key, required this.entry});
+  const EntryRow({super.key, required this.entry, this.part, this.partCategoryId});
   final Entry entry;
+
+  /// For a split payment seen from one category: what went there. The whole amount is shown small underneath.
+  final double? part;
+
+  /// With [part]: the category that part went to, shown in place of the split.
+  final String? partCategoryId;
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<KaasiStore>();
     final c = context.c;
-    final cat = store.category(entry.categoryId);
+    final cat = store.category(partCategoryId ?? entry.categoryId);
     String? name(String? id) => store.accounts.where((a) => a.id == id).firstOrNull?.name;
     final isIn = entry.kind == EntryKind.income;
     final tr = entry.kind == EntryKind.transfer;
     final fix = entry.kind == EntryKind.balanceFix;
     final icon = cat?.icon ?? ms(fix ? 'tune' : 'swap_horiz');
     final sw = c.swatch(cat?.hue ?? (tr ? Hue.blue : Hue.gray));
-    final amount = store.hideAmounts ? '••••' : '${isIn ? '+' : (entry.kind == EntryKind.expense ? '−' : '')}${store.number(entry.amount)}';
+    final shown = part ?? entry.amount;
+    final amount = store.hideAmounts ? '••••' : '${isIn ? '+' : (entry.kind == EntryKind.expense ? '−' : '')}${store.number(shown)}';
     final where = tr
-        ? '${name(entry.accountId) ?? '?'} → ${name(entry.toAccountId) ?? '?'}'
-        : [cat == null ? null : (cat.isSub ? '${store.category(cat.parentId)?.name} › ${cat.name}' : cat.name), name(entry.accountId)].whereType<String>().join(' · ');
+        ? '${name(entry.accountId) ?? '?'} → ${(entry.toGoalId != null ? store.transferTarget(entry) : name(entry.toAccountId)) ?? '?'}'
+        : [
+            entry.isSplit && partCategoryId == null
+                ? entry.splits.map((p) => store.category(p.categoryId)?.name).whereType<String>().join(' + ')
+                : (cat == null ? null : (cat.isSub ? '${store.category(cat.parentId)?.name} › ${cat.name}' : cat.name)),
+            name(entry.accountId),
+          ].whereType<String>().join(' · ');
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -341,7 +353,7 @@ class EntryRow extends StatelessWidget {
                 children: [
                   Text(amount, style: ts(15, 700, isIn ? c.pos : c.text)),
                   const SizedBox(height: 3),
-                  Text(store.time(entry.date), style: ts(11, 500, c.muted)),
+                  Text(part != null && !store.hideAmounts ? 'of ${store.number(entry.amount)}' : store.time(entry.date), style: ts(11, 500, c.muted)),
                 ],
               ),
             ],

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../theme/kaasi_theme.dart';
 import '../widgets/app_icon.dart';
 import 'models.dart';
@@ -60,6 +62,7 @@ abstract final class Rows {
     'title': e.title,
     'note': e.note,
     'auto': e.auto ? 1 : 0,
+    'splits': e.isSplit ? jsonEncode([for (final p in e.splits) p.toJson()]) : null,
   };
 
   static Entry toEntry(Map<String, Object?> r) => Entry(
@@ -74,7 +77,19 @@ abstract final class Rows {
     title: r['title'] as String,
     note: r['note'] as String,
     auto: r['auto'] == 1,
+    splits: _splits(r['splits']),
   );
+
+  static List<CategoryShare> _splits(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      final j = jsonDecode(raw);
+      if (j is! List) return const [];
+      return tidyShares(j.map(CategoryShare.fromJson).whereType<CategoryShare>());
+    } catch (_) {
+      return const [];
+    }
+  }
 
   static Map<String, Object?> category(Category c) => {
     'id': c.id,
@@ -125,4 +140,19 @@ abstract final class Rows {
     reason: r['reason'] as String?,
     toAccountId: r['to_account_id'] as String?,
   );
+
+  static List<String> _ids(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      final j = jsonDecode(raw);
+      return j is List
+          ? [
+              for (final x in j)
+                if (x is String) x,
+            ]
+          : const [];
+    } catch (_) {
+      return const [];
+    }
+  }
 }

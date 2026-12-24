@@ -60,9 +60,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final spent = store.entries.where((e) => e.kind == EntryKind.expense && inRange(e)).fold<double>(0, (s, e) => s + e.amount);
     final income = store.entries.where((e) => e.kind == EntryKind.income && inRange(e)).fold<double>(0, (s, e) => s + e.amount);
     final byCat = <String, double>{};
-    for (final e in store.entries.where((e) => e.kind == EntryKind.expense && inRange(e) && e.categoryId != null)) {
-      final main = store.mainCategory(e.categoryId)!.id;
-      byCat[main] = (byCat[main] ?? 0) + e.amount;
+    for (final e in store.entries.where((e) => e.kind == EntryKind.expense && inRange(e))) {
+      for (final p in e.shares) {
+        final main = store.mainCategory(p.categoryId)?.id;
+        if (main != null) byCat[main] = (byCat[main] ?? 0) + p.amount;
+      }
     }
     final cats = byCat.entries.map((t) => MapEntry(store.category(t.key)!, t.value)).toList()..sort((a, b) => b.value.compareTo(a.value));
     final saved = income - spent;

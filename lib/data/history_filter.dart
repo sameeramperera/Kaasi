@@ -23,16 +23,18 @@ class HistoryFilter {
 
   final Set<String> accountIds;
 
-  int get activeCount => (period != HistoryPeriod.all ? 1 : 0) + (kinds.isNotEmpty ? 1 : 0) + (categoryIds.isNotEmpty ? 1 : 0) + (accountIds.isNotEmpty ? 1 : 0);
+  int get activeCount =>
+      (period != HistoryPeriod.all ? 1 : 0) + (kinds.isNotEmpty ? 1 : 0) + (categoryIds.isNotEmpty ? 1 : 0) + (accountIds.isNotEmpty ? 1 : 0);
 
-  HistoryFilter copyWith({HistoryPeriod? period, DateTime? from, DateTime? to, Set<EntryKind>? kinds, Set<String>? categoryIds, Set<String>? accountIds}) => HistoryFilter(
-    period: period ?? this.period,
-    from: from ?? this.from,
-    to: to ?? this.to,
-    kinds: kinds ?? this.kinds,
-    categoryIds: categoryIds ?? this.categoryIds,
-    accountIds: accountIds ?? this.accountIds,
-  );
+  HistoryFilter copyWith({HistoryPeriod? period, DateTime? from, DateTime? to, Set<EntryKind>? kinds, Set<String>? categoryIds, Set<String>? accountIds}) =>
+      HistoryFilter(
+        period: period ?? this.period,
+        from: from ?? this.from,
+        to: to ?? this.to,
+        kinds: kinds ?? this.kinds,
+        categoryIds: categoryIds ?? this.categoryIds,
+        accountIds: accountIds ?? this.accountIds,
+      );
 
   /// Start (included) and end (excluded), or null for all time.
   (DateTime, DateTime)? range(DateTime now, {int weekStart = DateTime.monday}) {
@@ -77,8 +79,7 @@ class HistoryFilter {
     if (r != null && (e.date.isBefore(r.$1) || !e.date.isBefore(r.$2))) return false;
     if (kinds.isNotEmpty && !kinds.contains(e.kind)) return false;
     if (categoryIds.isNotEmpty) {
-      final id = e.categoryId;
-      if (id == null || !(categoryIds.contains(id) || categoryIds.contains(parentOf(id)))) return false;
+      if (!e.shares.any((p) => categoryIds.contains(p.categoryId) || categoryIds.contains(parentOf(p.categoryId)))) return false;
     }
     if (accountIds.isNotEmpty && !(accountIds.contains(e.accountId) || accountIds.contains(e.toAccountId))) return false;
     return true;
