@@ -23,6 +23,16 @@ class HomeScreen extends StatelessWidget {
     final c = context.c;
     final now = DateTime.now();
     final today = store.entriesOn(now);
+    // A split payment shows a row for each category it went to.
+    final rows = <(Entry, String?, double)>[
+      for (final e in today)
+        if (e.isSplit)
+          for (final p in e.splits) (e, p.categoryId, p.amount)
+        else
+          (e, null, e.amount),
+    ];
+    // Income minus expenses; transfers and balance fixes aren't money earned or spent.
+    final net = today.fold<double>(0, (t, e) => e.kind == EntryKind.income ? t + e.amount : (e.kind == EntryKind.expense ? t - e.amount : t));
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -65,7 +75,15 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Expanded(child: Text('Today', style: ts(17, 700, c.text, spacing: -0.2))),
+                Text('Today', style: ts(17, 700, c.text, spacing: -0.2)),
+                if (today.any((e) => e.kind == EntryKind.income || e.kind == EntryKind.expense)) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    store.hideAmounts ? '••••' : '${net > 0 ? '+' : (net < 0 ? '−' : '')}${store.money(net.abs())}',
+                    style: ts(15, 700, net > 0 ? c.pos : c.muted),
+                  ),
+                ],
+                const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HistoryScreen())),
                   child: Text('History', style: ts(14, 600, c.link)),
@@ -84,7 +102,9 @@ class HomeScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(20),
                       child: Text('Nothing recorded today yet. Tap + to add your first entry.', style: ts(14, 500, c.muted)),
                     )
-                  : Column(children: [for (final e in today) EntryRow(entry: e)]),
+                  : Column(
+                      children: [for (final r in rows) EntryRow(entry: r.$1, part: r.$2 == null ? null : r.$3, partCategoryId: r.$2)],
+                    ),
             ),
           ),
         ],
