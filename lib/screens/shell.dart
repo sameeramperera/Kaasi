@@ -15,6 +15,8 @@ import '../services/phone_system.dart';
 import '../widgets/common.dart';
 import '../widgets/layout.dart';
 import 'accounts_screen.dart';
+import 'goals_screen.dart';
+import 'lend_borrow_screen.dart';
 import 'add_entry_screen.dart';
 import 'analytics_screen.dart';
 import 'assets_screen.dart';
@@ -205,6 +207,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         openQuickSplit(context);
                       },
                       onSubscriptions: () => _open(const SubscriptionsScreen(), page: true),
+                      onRecurring: () => _open(const RecurringScreen(), page: true),
+                      onGoals: () => _open(const GoalsScreen(), page: true),
+                      onLend: () => _open(const LendBorrowScreen(), page: true),
                       onSettings: () => _open(const SettingsScreen(), page: true),
                     ),
             ),
@@ -382,7 +387,13 @@ class _AddMenu extends StatelessWidget {
       children: [
         _MenuRow(ms('north_east'), c.swatch(Hue.orange), 'Add expense', 'Money you spent', () => onPick(const AddEntryScreen(kind: EntryKind.expense))),
         _MenuRow(ms('south_west'), c.swatch(Hue.green), 'Add income', 'Money you received', () => onPick(const AddEntryScreen(kind: EntryKind.income))),
-        _MenuRow(ms('swap_horiz'), c.swatch(Hue.purple), 'Transfer', 'Move money between your accounts', () => onPick(const AddEntryScreen(kind: EntryKind.transfer))),
+        _MenuRow(
+          ms('swap_horiz'),
+          c.swatch(Hue.purple),
+          'Transfer',
+          'Move money between your accounts',
+          () => onPick(const AddEntryScreen(kind: EntryKind.transfer)),
+        ),
         if (onScan != null) _MenuRow(ms('photo_camera'), Swatch(c.link, c.accentTint), 'Scan a bill', 'Take a photo, we fill in the details', onScan!),
       ],
     );
@@ -397,6 +408,9 @@ class _MoreMenu extends StatelessWidget {
     required this.onCapture,
     required this.onSplit,
     required this.onSubscriptions,
+    required this.onRecurring,
+    required this.onGoals,
+    required this.onLend,
     required this.onSettings,
   });
   final bool accountsOpen;
@@ -405,27 +419,53 @@ class _MoreMenu extends StatelessWidget {
   final VoidCallback onCapture;
   final VoidCallback onSplit;
   final VoidCallback onSubscriptions;
+  final VoidCallback onRecurring;
+  final VoidCallback onGoals;
+  final VoidCallback onLend;
   final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return _MenuCard(
+      pinned: [_MenuRow(ms('settings'), c.swatch(Hue.gray), 'Settings', 'Preferences and backup', onSettings)],
+      // The first few show; the rest scroll. Settings stays in reach below.
       children: [
-        _MenuRow(ms('account_balance_wallet'), c.swatch(Hue.blue), 'Accounts', 'Balances, cards and loans', onAccounts, selected: accountsOpen),
-        _MenuRow(ms('real_estate_agent'), c.swatch(Hue.orange), 'Assets', 'Property, vehicles, gold and investments', onAssets),
-        _MenuRow(ms('autorenew'), c.swatch(Hue.pink), 'Subscriptions', 'What renews, when, and what it costs a month', onSubscriptions),
-        _MenuRow(ms('call_split'), c.swatch(Hue.orange), 'Quick split', 'Share a bill and see who owes you', onSplit),
-        _MenuRow(ms('sms'), c.swatch(Hue.blue), 'Smart capture', 'Templates, linked accounts and rules', onCapture),
-        _MenuRow(ms('settings'), c.swatch(Hue.gray), 'Settings', 'Theme, reminders, backup and more', onSettings),
+        _MenuRow(ms('account_balance_wallet'), c.swatch(Hue.blue), 'Accounts', 'Cash, banks and cards', onAccounts, selected: accountsOpen),
+        _MenuRow(ms('flag'), c.swatch(Hue.green), 'Goals', 'Save up for something', onGoals),
+        _MenuRow(ms('autorenew'), c.swatch(Hue.pink), 'Subscriptions', 'Netflix, Spotify, iCloud', onSubscriptions),
+        _MenuRow(ms('receipt_long'), c.swatch(Hue.blue), 'Bills', 'Rent, insurance, electricity', onRecurring),
+        _MenuRow(ms('handshake'), c.swatch(Hue.green), 'Lend & borrow', 'Who owes whom', onLend),
+        _MenuRow(ms('real_estate_agent'), c.swatch(Hue.orange), 'Assets', 'What you own', onAssets),
+        _MenuRow(ms('call_split'), c.swatch(Hue.orange), 'Quick split', 'Share a bill', onSplit),
+        _MenuRow(ms('sms'), c.swatch(Hue.blue), 'Smart capture', 'Read bank messages', onCapture),
       ],
     );
   }
 }
 
-class _MenuCard extends StatelessWidget {
-  const _MenuCard({required this.children});
+class _MenuCard extends StatefulWidget {
+  const _MenuCard({required this.children, this.pinned = const []});
   final List<Widget> children;
+
+  /// Always visible under the scrolling rows.
+  final List<Widget> pinned;
+
+  @override
+  State<_MenuCard> createState() => _MenuCardState();
+}
+
+class _MenuCardState extends State<_MenuCard> {
+  final _scroll = ScrollController();
+
+  /// About five rows; the next one peeks out so it is clear there is more.
+  static const _visible = 5.5 * 66.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +478,22 @@ class _MenuCard extends StatelessWidget {
         border: Border.all(color: c.border),
         boxShadow: const [BoxShadow(color: Color(0x47000000), blurRadius: 60, offset: Offset(0, 24))],
       ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: _visible),
+            child: Scrollbar(
+              controller: _scroll,
+              child: SingleChildScrollView(
+                controller: _scroll,
+                child: Column(mainAxisSize: MainAxisSize.min, children: widget.children),
+              ),
+            ),
+          ),
+          if (widget.pinned.isNotEmpty) ...[Divider(height: 9, indent: 12, endIndent: 12, color: c.border), ...widget.pinned],
+        ],
+      ),
     );
   }
 }
