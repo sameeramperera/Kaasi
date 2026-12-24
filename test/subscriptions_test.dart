@@ -109,7 +109,9 @@ void main() {
     );
     await t.tap(find.text('Add subscription'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Custom'));
+    // Only listed services can be added; there is no custom one.
+    expect(find.text('Custom'), findsNothing);
+    await t.tap(find.text('Spotify'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).first, 'Music');
     await t.enterText(find.widgetWithText(TextField, '0'), '450');
@@ -118,7 +120,7 @@ void main() {
     await t.tap(find.text('Add subscription').last);
     await t.pump(const Duration(seconds: 1));
     final x = s.subscriptions.single;
-    expect((x.name, x.price, x.cycle, x.categoryId), ('Music', 450, BillingCycle.yearly, 'recurring'));
+    expect((x.name, x.price, x.cycle, x.categoryId), ('Spotify', 450, BillingCycle.yearly, 'recurring'));
   });
 
   testWidgets('a popular service is picked from the list and needs no icon or name', (t) async {

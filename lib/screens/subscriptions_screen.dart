@@ -109,7 +109,7 @@ class SubIcon extends StatelessWidget {
   }
 }
 
-/// Popular services by group, with a custom one first.
+/// Popular services by group.
 class ServicePicker extends StatelessWidget {
   const ServicePicker({super.key});
 
@@ -139,7 +139,7 @@ class _ServiceGridState extends State<_ServiceGrid> {
     final c = context.c;
     final q = _search.text.trim().toLowerCase();
     final hits = subCatalog.where((x) => q.isEmpty || x.name.toLowerCase().contains(q)).toList();
-    void pick(SubService? s) => Navigator.of(context).pop(_Pick(s));
+    void pick(SubService s) => Navigator.of(context).pop(_Pick(s));
     // Columns fill the whole width.
     final cols = math.max(3, (widget.width / 84).floor());
     final cell = widget.width / cols;
@@ -159,21 +159,6 @@ class _ServiceGridState extends State<_ServiceGrid> {
           ),
         ),
       ),
-    );
-    final custom = tile(
-      'Custom',
-      Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: c.surface2,
-          border: Border.all(color: c.border),
-        ),
-        alignment: Alignment.center,
-        child: AppIcon(ms('add'), size: 24, color: c.link),
-      ),
-      () => pick(null),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,7 +195,6 @@ class _ServiceGridState extends State<_ServiceGrid> {
           ),
         ),
         const SizedBox(height: 8),
-        Wrap(children: [custom]),
         for (final g in subGroups)
           if (hits.any((x) => x.group == g)) ...[
             const SizedBox(height: 10),
@@ -221,7 +205,7 @@ class _ServiceGridState extends State<_ServiceGrid> {
         if (hits.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text('Not in the list; tap Custom to make your own.', textAlign: TextAlign.center, style: ts(13, 500, c.muted)),
+            child: Text('Not in the list.', textAlign: TextAlign.center, style: ts(13, 500, c.muted)),
           ),
       ],
     );
