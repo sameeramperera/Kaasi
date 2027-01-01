@@ -59,7 +59,7 @@ class ReviewScreen extends StatelessWidget {
             for (final d in store.detections)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: _DetectionCard(d: d),
+                child: _DetectionCard(key: ValueKey(d.id), d: d),
               ),
         ],
       ),
@@ -68,7 +68,7 @@ class ReviewScreen extends StatelessWidget {
 }
 
 class _DetectionCard extends StatefulWidget {
-  const _DetectionCard({required this.d});
+  const _DetectionCard({super.key, required this.d});
   final Detection d;
 
   @override
