@@ -2,7 +2,7 @@ name: kaasi
 description: "Kaasi - Make every cent count."
 publish_to: 'none'
 
-version: 2.1.0+8
+version: 2.1.1+9
 
 environment:
   sdk: ^3.14.0
